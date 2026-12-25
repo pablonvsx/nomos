@@ -113,7 +113,7 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | Component | Specification | Replaces or affects |
 |---|---|---|
 | `Button` | Height 48, radius 14, `smallBold`. `primary` (fill), `secondary` (`surfaceRaised` + border), `link` (transparent, `primarySoft`), `destructive` (`danger` fill, `onStatus` text). Pressed opacity 0.8, disabled 0.4, busy label while saving | Paper `Button` |
-| `Card` | `surface`, hairline `border`, radius 20, padding 16, gap 8, optional `subtitle` title | Paper `Card` |
+| `Card` | `surface`, hairline `border`, radius 20, padding 16, gap 8, optional `subtitle` title. With a press action, pressed opacity 0.8; as a selectable option, 2 px `primary` border when chosen | Paper `Card` |
 | `Chip`, `ChipGroup`, `MultiChipGroup` | Height 40, round. Off: `surfaceRaised` + border. On: `primary` + `onPrimary`. Tap again clears a single choice where the field is optional | `SurveySelect`, `SurfaceCoverInput`, option chips |
 | `TextField` | `small` label above, optional hint and unit, box 48, radius 12, `surfaceRaised`, `borderStrong`; `danger` border and message on error | Paper `TextInput` |
 | `SelectField` | Looks like `TextField`, opens a modal | Pickers |
@@ -123,7 +123,7 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `ListRow` | At least 48 high: icon in `textSecondary`, title in `default`, description in `small` `textSecondary`, element on the right; a checked row works as a radio option. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
 | `StatRow` | Label left in `textSecondary`, value right in `smallBold` | Detail screens |
 | `ProgressBar` | Height 8, round, `surfaceRaised` track, `primary` fill | Paper `ProgressBar` |
-| `EmptyState` | One sentence in `textSecondary` saying what to do | Empty lists |
+| `EmptyState` | Optional `subtitle` title and one sentence in `textSecondary` saying what to do | Empty lists |
 | Navigation frame | Header on `background` with no shadow line; tab bar on `surface` with a top `border`; active tab `primarySoft` | `app/_layout.tsx`, `app/(tabs)/_layout.tsx` |
 
 Domain components keep their behavior and take the tokens: `KuchlerMatrix`, `SoilProfileInput`, `ImpactList`, `SpeciesInput`, `PhotoInput`, `AudioNotesInput`, `MapLegend`, `LayerMenu`, `ErrorBoundary`.

@@ -1,23 +1,53 @@
 import React from "react";
-import { StyleSheet, View, type ViewProps } from "react-native";
+import { Pressable, StyleSheet, View, type ViewProps } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
-import { radius, spacing } from "@/constants/tokens";
+import { borderWidth, opacity, radius, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 
-export type CardProps = ViewProps & { title?: string };
+export type CardProps = ViewProps & {
+  title?: string;
+  /** Makes the whole card a button. */
+  onPress?: () => void;
+  /** Makes a pressable card one option of a single choice, outlined when chosen. */
+  selected?: boolean;
+};
 
-export function Card({ title, style, children, ...rest }: CardProps) {
+export function Card({ title, onPress, selected, style, children, ...rest }: CardProps) {
   const tokens = useTokens();
+  const option = selected !== undefined;
 
-  return (
-    <View
-      {...rest}
-      style={[styles.card, { backgroundColor: tokens.surface, borderColor: tokens.border }, style]}
-    >
+  const look = [
+    styles.card,
+    { backgroundColor: tokens.surface, borderColor: selected ? tokens.primary : tokens.border },
+    selected && styles.selected,
+    style,
+  ];
+  const content = (
+    <>
       {title ? <AppText variant="subtitle">{title}</AppText> : null}
       {children}
-    </View>
+    </>
+  );
+
+  if (!onPress) {
+    return (
+      <View {...rest} style={look}>
+        {content}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      {...rest}
+      accessibilityRole={option ? "radio" : "button"}
+      accessibilityState={option ? { checked: selected } : undefined}
+      onPress={onPress}
+      style={({ pressed }) => [look, pressed && { opacity: opacity.pressed }]}
+    >
+      {content}
+    </Pressable>
   );
 }
 
@@ -27,5 +57,10 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.three,
     gap: spacing.two,
+  },
+  selected: {
+    borderWidth: borderWidth.selected,
+    // Gives back the extra border, so the content does not move.
+    padding: spacing.three - (borderWidth.selected - StyleSheet.hairlineWidth),
   },
 });
