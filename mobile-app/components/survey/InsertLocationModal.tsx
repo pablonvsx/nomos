@@ -1,6 +1,6 @@
 import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { View, StyleSheet, Modal, InteractionManager, Platform } from "react-native";
+import { View, StyleSheet, Modal, Platform } from "react-native";
 import { IconButton, Text, FAB, useTheme } from "react-native-paper";
 import MapView, {
   Marker,
@@ -128,10 +128,10 @@ export function LocationPickerModal({
   // Delays heavy rendering of the map content to smooth the Modal animation
   useEffect(() => {
     if (visible) {
-      const task = InteractionManager.runAfterInteractions(() => {
+      const task = requestIdleCallback(() => {
         setIsMapReady(true);
       });
-      return () => task.cancel();
+      return () => cancelIdleCallback(task);
     } else {
       setIsMapReady(false);
     }

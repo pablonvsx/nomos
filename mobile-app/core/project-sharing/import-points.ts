@@ -194,10 +194,11 @@ async function restoreModuleMedia(
 }
 
 /** The first `length` bytes of a file, without reading the rest (a points package can be large). */
-function readFileStart(file: File, length: number): Uint8Array {
+async function readFileStart(file: File, length: number): Promise<Uint8Array> {
   const handle = file.open();
   try {
-    return handle.readBytes(length);
+    // Awaited inside the try, so the handle is only closed after the read ends.
+    return await handle.readBytes(length);
   } finally {
     handle.close();
   }
@@ -236,7 +237,7 @@ export async function importPointsPackage(
     if (!cacheZip.exists || cacheZip.size === 0) {
       throw new Error("O arquivo selecionado está vazio ou não pôde ser lido.");
     }
-    if (!hasZipSignature(readFileStart(cacheZip, ZIP_SIGNATURE_LENGTH))) {
+    if (!hasZipSignature(await readFileStart(cacheZip, ZIP_SIGNATURE_LENGTH))) {
       throw new NotAZipFileError();
     }
   } catch (error) {

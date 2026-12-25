@@ -1,6 +1,6 @@
 import { formatPointName } from '@/core/points/point-label';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { View, StyleSheet, ActivityIndicator, InteractionManager, Platform } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import MapView, { Marker, MapType, Geojson, Region } from 'react-native-maps';
 import { ErrorBoundaryThemed as ErrorBoundary } from '@/components/ErrorBoundary';
 import { useLocalSearchParams, Stack } from 'expo-router';
@@ -169,8 +169,8 @@ function ViewMapScreen() {
           });
         }
 
-        // Defer heavy rendering until after interactions
-        InteractionManager.runAfterInteractions(() => {
+        // Defer heavy rendering until the JS thread is idle
+        requestIdleCallback(() => {
           if (!mounted) return;
           setLayerData(finalLayer as any);
           setRouteData(finalRoute as any);

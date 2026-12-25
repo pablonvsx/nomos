@@ -58,7 +58,7 @@ export class FakeFile {
   open() {
     const content = fsState.get(this.uri)?.content ?? "";
     return {
-      readBytes: (length: number) => Uint8Array.from(content.slice(0, length), (ch) => ch.charCodeAt(0) & 0xff),
+      readBytes: async (length: number) => Uint8Array.from(content.slice(0, length), (ch) => ch.charCodeAt(0) & 0xff),
       close: () => undefined,
     };
   }
