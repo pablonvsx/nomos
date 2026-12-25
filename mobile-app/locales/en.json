@@ -960,5 +960,19 @@
     "errorIncompleteManifest": "This project's manifest file is incomplete or corrupted.",
     "errorProtocolNotFound": "This project's custom protocol was not found on Drive.",
     "errorUnsupportedFormatVersion": "This project was created by a newer version of Nomos and can't be restored on this device."
+  },
+  "sampleData": {
+    "sectionTitle": "Development",
+    "title": "Generate sample data",
+    "description": "Creates a PAISAGEO project with 3 made-up points",
+    "done": "Sample project created with 3 points.",
+    "failed": "The sample data could not be created.",
+    "projectName": "Sample project",
+    "projectDescription": "Made-up data for testing the app.",
+    "noteForest": "Made-up point: forest fragment.",
+    "noteShrubland": "Made-up point: shrubland regrowth.",
+    "notePasture": "Made-up point: area converted to pasture.",
+    "fireDetails": "Old fire marks in part of the plot.",
+    "erosionDetails": "Erosion rills near the drainage line."
   }
 }

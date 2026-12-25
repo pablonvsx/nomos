@@ -960,5 +960,19 @@
     "errorIncompleteManifest": "O arquivo de manifesto deste projeto está incompleto ou corrompido.",
     "errorProtocolNotFound": "Protocolo personalizado deste projeto não encontrado no Drive.",
     "errorUnsupportedFormatVersion": "Este projeto foi criado por uma versão mais nova do Nomos e não pode ser restaurado neste aparelho."
+  },
+  "sampleData": {
+    "sectionTitle": "Desenvolvimento",
+    "title": "Gerar dados de exemplo",
+    "description": "Cria um projeto PAISAGEO com 3 pontos fictícios",
+    "done": "Projeto de exemplo criado com 3 pontos.",
+    "failed": "Não foi possível criar os dados de exemplo.",
+    "projectName": "Projeto de exemplo",
+    "projectDescription": "Dados fictícios para testar o app.",
+    "noteForest": "Ponto fictício: fragmento de floresta.",
+    "noteShrubland": "Ponto fictício: vegetação arbustiva em regeneração.",
+    "notePasture": "Ponto fictício: área convertida em pasto.",
+    "fireDetails": "Marcas de fogo antigas em parte da parcela.",
+    "erosionDetails": "Sulcos de erosão junto à drenagem."
   }
 }

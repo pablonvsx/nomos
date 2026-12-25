@@ -3,20 +3,23 @@ import React from "react";
 
 import { HapticTab } from "@/components/HapticTab";
 import { IconSymbol } from "@/components/ui/IconSymbol";
-import { Colors } from "@/constants/theme";
+import { themeColors } from "@/constants/tokens";
 import { useTheme } from "@/contexts/theme-context";
 import { useI18n } from "@/contexts/i18n-context";
 
 export default function TabLayout() {
   const { colorScheme } = useTheme();
   const { t } = useI18n();
+  const tokens = themeColors[colorScheme];
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme].tint,
+        tabBarActiveTintColor: tokens.primarySoft,
+        tabBarInactiveTintColor: tokens.textSecondary,
         tabBarStyle: {
-          backgroundColor: Colors[colorScheme].background,
+          backgroundColor: tokens.surface,
+          borderTopColor: tokens.border,
         },
         headerShown: false,
         tabBarButton: HapticTab,

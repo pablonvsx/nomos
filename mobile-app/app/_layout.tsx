@@ -10,6 +10,7 @@ import { DialogProvider } from "../hooks/use-dialog";
 import { BackupModal } from "@/components/drive-sync/BackupModal";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
 import { ProtocolKernelProvider } from "@/contexts/protocol-registry-context";
+import { paperColors } from "@/constants/paper-colors";
 import "react-native-reanimated";
 
 export default function RootLayout() {
@@ -30,46 +31,11 @@ function ThemedApp() {
   const { isDarkMode } = useTheme();
   const { isReady } = useAppBootstrap();
 
-  // Balanced palette derived from the app logo's turquoise edge tone.
-  const customLightTheme = {
-    ...MD3LightTheme,
-    colors: {
-      ...MD3LightTheme.colors,
-      primary: "#2A8F88",
-      primaryContainer: "#C5E3DE",
-      secondary: "#287A74",
-      secondaryContainer: "#C6DFDB",
-      tertiary: "#1F6661",
-      outline: "#5A8E88",
-      outlineVariant: "#9FC4BF",
-      surfaceVariant: "#E7F3F1",
-      onPrimary: "#FFFFFF",
-      onSecondary: "#ffffff",
-      onPrimaryContainer: "#0D2D2A",
-      onSecondaryContainer: "#0F2C29",
-    },
+  const colorMode = isDarkMode ? "dark" : "light";
+  const paperTheme = {
+    ...(isDarkMode ? MD3DarkTheme : MD3LightTheme),
+    colors: paperColors(colorMode),
   };
-
-  const customDarkTheme = {
-    ...MD3DarkTheme,
-    colors: {
-      ...MD3DarkTheme.colors,
-      primary: "#7FD1C8",
-      primaryContainer: "#1B4F4B",
-      secondary: "#96D8D1",
-      secondaryContainer: "#245E5A",
-      tertiary: "#70B9B2",
-      outline: "#6BA8A1",
-      outlineVariant: "#3E6F6A",
-      surfaceVariant: "#173A37",
-      onPrimary: "#041514",
-      onSecondary: "#07201E",
-      onPrimaryContainer: "#D8F1ED",
-      onSecondaryContainer: "#D9F0EC",
-    },
-  };
-
-  const paperTheme = isDarkMode ? customDarkTheme : customLightTheme;
 
   // Condition 1: If database is NOT ready, show a Loading Spinner
   // This prevents the UI from trying to fetch data from non-existent tables
@@ -77,8 +43,15 @@ function ThemedApp() {
     return (
       <>
         <StatusBar style={isDarkMode ? "light" : "dark"} />
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator size="large" color="#2A8F88" />
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: paperTheme.colors.background,
+          }}
+        >
+          <ActivityIndicator size="large" color={paperTheme.colors.primary} />
         </View>
       </>
     );
@@ -92,8 +65,9 @@ function ThemedApp() {
         <Stack
           screenOptions={{
             headerStyle: {
-              backgroundColor: paperTheme.colors.surface,
+              backgroundColor: paperTheme.colors.background,
             },
+            headerShadowVisible: false,
             headerTintColor: paperTheme.colors.onSurface,
             headerTitleStyle: {
               fontWeight: "bold",
