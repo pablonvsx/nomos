@@ -1,8 +1,14 @@
 // src/components/survey/SurveySelect.tsx
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { View, StyleSheet } from "react-native";
-import { RadioButton, Checkbox, Text, useTheme, IconButton } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+
+import { AppText } from "@/components/ui/AppText";
+import { ChipGroup, MultiChipGroup } from "@/components/ui/Chip";
+import { IconAction } from "@/components/ui/IconAction";
+import { ListRow } from "@/components/ui/ListRow";
+import { size, spacing, typography } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
+import { hasDescriptions, toggleValue } from "@/core/ui/selection";
 
 type SelectOption = string | { label: string; value?: string; desc?: string };
 
@@ -12,7 +18,6 @@ interface Props {
   onChange: (val: string | string[]) => void;
   label: string;
   multiple?: boolean;
-  singleColumn?: boolean;
   hideLabel?: boolean;
   desc?: string;
   onInfoPress?: (text: string) => void;
@@ -34,15 +39,14 @@ function SurveySelect({
   onChange,
   label,
   multiple = false,
-  singleColumn = false,
   hideLabel = false,
   desc,
   onInfoPress,
   inlineDesc = false,
 }: Props) {
-  const theme = useTheme();
   const { t } = useI18n();
 
+  // Kept locally so the mark shows on the tap, before the form re-renders.
   const [localMultipleValue, setLocalMultipleValue] = useState<string[]>(
     Array.isArray(value) ? value : []
   );
@@ -58,156 +62,90 @@ function SurveySelect({
     setLocalSingleValue(typeof value === "string" ? value : "");
   }, [multiple, value]);
 
-  const handleMultipleToggle = useCallback((optValue: string) => {
-    const currentValues = localMultipleValue;
-    const newValues = currentValues.includes(optValue)
-      ? currentValues.filter((v) => v !== optValue)
-      : [...currentValues, optValue];
-
+  const handleMultipleChange = useCallback((newValues: string[]) => {
     setLocalMultipleValue(newValues);
     onChange(newValues);
-  }, [localMultipleValue, onChange]);
+  }, [onChange]);
 
   const handleSingleChange = useCallback((optValue: string) => {
     setLocalSingleValue(optValue);
     onChange(optValue);
   }, [onChange]);
 
-  const midPoint = useMemo(() => Math.ceil(options.length / 2), [options.length]);
-  const leftColumn = useMemo(() => options.slice(0, midPoint), [options, midPoint]);
-  const rightColumn = useMemo(() => options.slice(midPoint), [options, midPoint]);
+  const resolved = useMemo(() => options.map(resolveOption), [options]);
 
-  const renderOptionRow = useCallback((opt: SelectOption, mode: "radio" | "checkbox") => {
-    const { label: optLabel, value: optValue, desc: optDesc } = resolveOption(opt);
-    const isSelected =
-      mode === "checkbox"
-        ? localMultipleValue.includes(optValue)
-        : localSingleValue === optValue;
+  const renderRows = () => (
+    <View>
+      {resolved.map((option) => {
+        const checked = multiple
+          ? localMultipleValue.includes(option.value)
+          : localSingleValue === option.value;
+        const optionDesc = option.desc;
 
-    const handlePress = () =>
-      mode === "checkbox" ? handleMultipleToggle(optValue) : handleSingleChange(optValue);
-
-    if (inlineDesc) {
-      return (
-        <View key={optValue} style={styles.optionBlock}>
-          <View style={styles.optionRow}>
-            {mode === "checkbox" ? (
-              <Checkbox status={isSelected ? "checked" : "unchecked"} onPress={handlePress} />
-            ) : (
-              <RadioButton value={optValue} />
-            )}
-            <Text
-              onPress={handlePress}
-              style={[styles.optionText, { color: theme.colors.onSurface }]}
-            >
-              {optLabel}
-            </Text>
+        return (
+          <View key={option.value} style={styles.optionRow}>
+            <View style={styles.flex}>
+              <ListRow
+                title={option.label}
+                description={inlineDesc ? optionDesc : undefined}
+                indicator={multiple ? "checkbox" : "radio"}
+                checked={checked}
+                onPress={() =>
+                  multiple
+                    ? handleMultipleChange(toggleValue(localMultipleValue, option.value))
+                    : handleSingleChange(option.value)
+                }
+              />
+            </View>
+            {!inlineDesc && optionDesc && onInfoPress ? (
+              <IconAction
+                icon="information-outline"
+                accessibilityLabel={t("common.info")}
+                onPress={() => onInfoPress(optionDesc)}
+              />
+            ) : null}
           </View>
-          {optDesc && (
-            <Text
-              variant="bodySmall"
-              style={[styles.optionDescText, { color: theme.colors.onSurfaceVariant }]}
-            >
-              {optDesc}
-            </Text>
-          )}
-        </View>
-      );
-    }
+        );
+      })}
+    </View>
+  );
 
-    return (
-      <View key={optValue} style={styles.optionRow}>
-        {mode === "checkbox" ? (
-          <Checkbox status={isSelected ? "checked" : "unchecked"} onPress={handlePress} />
-        ) : (
-          <RadioButton value={optValue} />
-        )}
-        <Text
-          onPress={handlePress}
-          style={[styles.optionText, { color: theme.colors.onSurface }]}
-        >
-          {optLabel}
-        </Text>
-        {optDesc && onInfoPress ? (
-          <IconButton
-            accessibilityLabel={t("common.info")}
-            icon="information-outline"
-            size={14}
-            iconColor={theme.colors.secondary}
-            style={styles.inlineInfoBtn}
-            onPress={() => onInfoPress(optDesc)}
-          />
-        ) : null}
-      </View>
+  const renderChips = () =>
+    multiple ? (
+      <MultiChipGroup options={resolved} values={localMultipleValue} onChange={handleMultipleChange} />
+    ) : (
+      <ChipGroup
+        options={resolved}
+        value={localSingleValue || null}
+        onChange={handleSingleChange}
+      />
     );
-  }, [localMultipleValue, localSingleValue, handleMultipleToggle, handleSingleChange, theme.colors.onSurface, theme.colors.secondary, theme.colors.onSurfaceVariant, inlineDesc, onInfoPress]);
 
   return (
     <View style={styles.container}>
       {/* Label row with optional section-level info */}
       {!hideLabel && (
         <View style={styles.labelRow}>
-          <Text variant="titleSmall" style={[styles.label, { color: theme.colors.primary }]}>
+          <AppText variant="small" style={styles.flex}>
             {label}
-          </Text>
+          </AppText>
           {desc && onInfoPress && !inlineDesc ? (
-            <IconButton
-              accessibilityLabel={t("common.info")}
+            <IconAction
               icon="information-outline"
-              size={16}
-              iconColor={theme.colors.secondary}
-              style={styles.inlineInfoBtn}
+              accessibilityLabel={t("common.info")}
               onPress={() => onInfoPress(desc)}
+              style={styles.labelInfo}
             />
           ) : null}
         </View>
       )}
       {inlineDesc && desc && (
-        <Text variant="bodySmall" style={[styles.fieldDescText, { color: theme.colors.onSurfaceVariant }]}>
+        <AppText variant="small" color="textSecondary">
           {desc}
-        </Text>
+        </AppText>
       )}
 
-      <View style={styles.optionsContainer}>
-        {multiple ? (
-          // Checkboxes: no RadioButton.Group wrapper here, to avoid unnecessary re-renders
-          singleColumn ? (
-            <View>
-              {options.map((opt) => renderOptionRow(opt, "checkbox"))}
-            </View>
-          ) : (
-            <View style={styles.twoColumnGrid}>
-              <View style={styles.column}>
-                {leftColumn.map((opt) => renderOptionRow(opt, "checkbox"))}
-              </View>
-              <View style={styles.column}>
-                {rightColumn.map((opt) => renderOptionRow(opt, "checkbox"))}
-              </View>
-            </View>
-          )
-        ) : (
-          // Radio buttons: keep RadioButton.Group for native functionality
-          <RadioButton.Group
-            onValueChange={(val) => handleSingleChange(val)}
-            value={localSingleValue}
-          >
-            {singleColumn ? (
-              <View>
-                {options.map((opt) => renderOptionRow(opt, "radio"))}
-              </View>
-            ) : (
-              <View style={styles.twoColumnGrid}>
-                <View style={styles.column}>
-                  {leftColumn.map((opt) => renderOptionRow(opt, "radio"))}
-                </View>
-                <View style={styles.column}>
-                  {rightColumn.map((opt) => renderOptionRow(opt, "radio"))}
-                </View>
-              </View>
-            )}
-          </RadioButton.Group>
-        )}
-      </View>
+      {hasDescriptions(resolved) ? renderRows() : renderChips()}
     </View>
   );
 }
@@ -219,7 +157,6 @@ export default React.memo(SurveySelect, (prevProps, nextProps) => {
     prevProps.onChange === nextProps.onChange &&
     prevProps.label === nextProps.label &&
     prevProps.multiple === nextProps.multiple &&
-    prevProps.singleColumn === nextProps.singleColumn &&
     prevProps.hideLabel === nextProps.hideLabel &&
     prevProps.desc === nextProps.desc &&
     prevProps.onInfoPress === nextProps.onInfoPress &&
@@ -228,20 +165,10 @@ export default React.memo(SurveySelect, (prevProps, nextProps) => {
 });
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 16 },
-  labelRow: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
-  label: { flex: 1 },
-  fieldDescText: { marginTop: -2, marginBottom: 8 },
-  optionsContainer: { paddingLeft: 4 },
-  twoColumnGrid: { flexDirection: "row", gap: 8 },
-  column: { flex: 1 },
-  optionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  optionBlock: { marginBottom: 4 },
-  optionText: { flex: 1, flexShrink: 1 },
-  optionDescText: { marginLeft: 40, marginTop: -2, marginBottom: 4 },
-  inlineInfoBtn: { margin: 0, padding: 0 },
+  container: { gap: spacing.two },
+  labelRow: { flexDirection: "row", alignItems: "center" },
+  // The touch area is taller than the label and must not stretch its row.
+  labelInfo: { marginVertical: -(size.control - typography.small.lineHeight) / 2 },
+  optionRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
+  flex: { flex: 1 },
 });

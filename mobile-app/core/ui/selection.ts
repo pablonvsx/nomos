@@ -17,3 +17,8 @@ export function toggleChoice<T>(current: T | null, tapped: T, optional: boolean)
 export function toggleValue<T>(values: readonly T[], tapped: T): T[] {
   return values.includes(tapped) ? values.filter((value) => value !== tapped) : [...values, tapped];
 }
+
+/** Options that explain themselves are listed as rows; bare ones fit in chips. */
+export function hasDescriptions(options: readonly { desc?: string }[]): boolean {
+  return options.some((option) => Boolean(option.desc));
+}

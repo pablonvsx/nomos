@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -33,6 +34,43 @@ export function Chip({ label, selected, onPress }: ChipProps) {
         {label}
       </AppText>
     </Pressable>
+  );
+}
+
+/** A typed item, with a button that takes it away. */
+export function RemovableChip({
+  label,
+  onRemove,
+  removeLabel,
+}: {
+  label: string;
+  onRemove: () => void;
+  /** Read aloud for the button, for example "Remove: granite". */
+  removeLabel: string;
+}) {
+  const tokens = useTokens();
+
+  return (
+    <View
+      style={[
+        styles.chip,
+        styles.removable,
+        { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border },
+      ]}
+    >
+      <AppText variant="small" style={styles.removableLabel}>
+        {label}
+      </AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={removeLabel}
+        onPress={onRemove}
+        hitSlop={spacing.two}
+        style={({ pressed }) => [styles.remove, pressed && { opacity: opacity.pressed }]}
+      >
+        <MaterialCommunityIcons name="close" size={16} color={tokens.textSecondary} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -102,6 +140,20 @@ const styles = StyleSheet.create({
   },
   label: {
     textAlign: "center",
+  },
+  removable: {
+    flexDirection: "row",
+    paddingRight: spacing.one,
+    gap: spacing.one,
+  },
+  removableLabel: {
+    flexShrink: 1,
+  },
+  remove: {
+    width: spacing.five,
+    height: spacing.five,
+    alignItems: "center",
+    justifyContent: "center",
   },
   group: {
     flexDirection: "row",

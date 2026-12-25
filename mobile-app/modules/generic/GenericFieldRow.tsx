@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
-import { View } from "react-native";
-import { Text, useTheme } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { AppText } from "@/components/ui/AppText";
+import { spacing } from "@/constants/tokens";
 import type { FieldSchema, LanguageCode } from "@/protocol-kernel/types";
 import FieldRenderer from "./FieldRenderer";
 
@@ -52,7 +53,6 @@ export function resolveOptions(field: FieldSchema, language: LanguageCode): any[
 // every select/checkbox/radio/confirm_checkbox row would re-render and defeat
 // FieldRenderer's/SurveySelect's own memoization on every unrelated change.
 export const GenericFieldRow = React.memo(function GenericFieldRow({ field, value, onChange, language, projectId, surveyPointId, onInfoPress }: Props) {
-  const theme = useTheme();
   const renderAs = field.renderAs ?? field.type;
   const label = field.label[language] ?? field.label["pt"] ?? field.id;
   const description = field.description ? (field.description[language] ?? field.description["pt"]) : undefined;
@@ -96,12 +96,17 @@ export const GenericFieldRow = React.memo(function GenericFieldRow({ field, valu
   );
 
   return (
-    <View style={{ marginBottom: 16 }}>
+    <View style={styles.row}>
       {TYPES_NEEDING_EXTERNAL_LABEL.has(renderAs) && (
-        <Text variant="bodyMedium" style={{ marginBottom: 8, color: theme.colors.primary }}>
+        <AppText variant="small" style={styles.label}>
           {label}
-          {field.required && <Text style={{ color: theme.colors.error }}> *</Text>}
-        </Text>
+          {field.required && (
+            <AppText variant="small" color="danger">
+              {" "}
+              *
+            </AppText>
+          )}
+        </AppText>
       )}
       <FieldRenderer
         field={rendererField}
@@ -112,10 +117,16 @@ export const GenericFieldRow = React.memo(function GenericFieldRow({ field, valu
         surveyPointId={surveyPointId}
       />
       {showsCaption && description && (
-        <Text variant="bodySmall" style={{ marginTop: 4, fontStyle: "italic", color: theme.colors.outline }}>
+        <AppText variant="small" color="textSecondary" style={styles.caption}>
           {description}
-        </Text>
+        </AppText>
       )}
     </View>
   );
+});
+
+const styles = StyleSheet.create({
+  row: { marginBottom: spacing.three },
+  label: { marginBottom: spacing.two },
+  caption: { marginTop: spacing.one, fontStyle: "italic" },
 });

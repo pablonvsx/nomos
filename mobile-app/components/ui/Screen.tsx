@@ -11,8 +11,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FieldFocusContext } from "@/components/ui/FieldFocusContext";
+import ScrollJumpButtons from "@/components/ui/ScrollJumpButtons";
 import { maxWidth, spacing } from "@/constants/tokens";
 import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
+import { useScrollOverflow } from "@/hooks/use-scroll-overflow";
 import { useScrollToInput } from "@/hooks/use-scroll-to-input";
 import { useTokens } from "@/hooks/use-tokens";
 
@@ -24,15 +26,28 @@ export interface ScreenProps {
   contentStyle?: StyleProp<ViewStyle>;
   /** Stays fixed below the scrolling content, usually the main action. */
   footer?: React.ReactNode;
+  /** Buttons that jump to the top and the bottom, for long forms. */
+  scrollJumps?: boolean;
 }
+
+/** Room below the content so the jump buttons do not cover its end. */
+const JUMP_BUTTONS_CLEARANCE = 120;
 
 /**
  * The scrolling body of a screen: theme background, standard spacing, a single
  * centered column, and the keyboard and safe area handling of the form screens.
  */
-export function Screen({ children, insetTop = false, contentStyle, footer }: ScreenProps) {
+export function Screen({
+  children,
+  insetTop = false,
+  contentStyle,
+  footer,
+  scrollJumps = false,
+}: ScreenProps) {
   const tokens = useTokens();
   const insets = useSafeAreaInsets();
+  const { canScroll, onContentSizeChange, onLayout } = useScrollOverflow();
+  const showJumps = scrollJumps && canScroll;
   const bottomPadding = useBottomContentPadding();
   const { scrollViewRef, handleFocus } = useScrollToInput();
 
@@ -46,11 +61,17 @@ export function Screen({ children, insetTop = false, contentStyle, footer }: Scr
         <FieldFocusContext.Provider value={handleFocus}>
           <ScrollView
             ref={scrollViewRef}
+            onContentSizeChange={scrollJumps ? onContentSizeChange : undefined}
+            onLayout={scrollJumps ? onLayout : undefined}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[
               styles.content,
               // With a footer, the safe area is the footer's to keep.
-              { paddingBottom: footer ? spacing.three : Math.max(spacing.six, bottomPadding) },
+              {
+                paddingBottom: footer
+                  ? spacing.three
+                  : Math.max(spacing.six, bottomPadding + (showJumps ? JUMP_BUTTONS_CLEARANCE : 0)),
+              },
               insetTop && { paddingTop: insets.top + spacing.three },
               contentStyle,
             ]}
@@ -58,6 +79,14 @@ export function Screen({ children, insetTop = false, contentStyle, footer }: Scr
             {children}
           </ScrollView>
         </FieldFocusContext.Provider>
+
+        {scrollJumps ? (
+          <ScrollJumpButtons
+            visible={canScroll}
+            onScrollToTop={() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })}
+            onScrollToBottom={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+          />
+        ) : null}
       </KeyboardAvoidingView>
 
       {footer ? (

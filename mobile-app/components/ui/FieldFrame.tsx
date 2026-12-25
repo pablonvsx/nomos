@@ -5,7 +5,8 @@ import { AppText } from "@/components/ui/AppText";
 import { spacing } from "@/constants/tokens";
 
 export interface FieldFrameProps {
-  label: string;
+  /** Left out where the caller already shows the name of the field. */
+  label?: string;
   /** Shown on the label row. */
   hint?: string;
   error?: string;
@@ -16,16 +17,18 @@ export interface FieldFrameProps {
 export function FieldFrame({ label, hint, error, children }: FieldFrameProps) {
   return (
     <View style={styles.field}>
-      <View style={styles.labelRow}>
-        <AppText variant="small" style={styles.text}>
-          {label}
-        </AppText>
-        {hint ? (
-          <AppText variant="small" color="textSecondary" style={styles.text}>
-            {hint}
+      {label ? (
+        <View style={styles.labelRow}>
+          <AppText variant="small" style={styles.text}>
+            {label}
           </AppText>
-        ) : null}
-      </View>
+          {hint ? (
+            <AppText variant="small" color="textSecondary" style={styles.text}>
+              {hint}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
       {children}
       {error ? (
         <AppText variant="small" color="danger" accessibilityLiveRegion="polite">

@@ -77,6 +77,8 @@
     "fieldRoute": "Ruta"
   },
   "survey": {
+    "savingPlot": "Guardando...",
+    "landUseRequired": "Seleccione el uso del suelo antes de guardar.",
     "fillForm": "Rellenar Formulario",
     "editPlot": "Editar Punto de Recolección",
     "loadingPlot": "Cargando datos del punto de recolección...",
@@ -564,6 +566,8 @@
     }
   },
   "audio": {
+    "deleteNote": "Eliminar nota de audio",
+    "deleteNoteConfirm": "¿Desea eliminar esta nota de audio?",
     "sectionTitle": "Notas de Audio",
     "recordNew": "Grabar nota de audio",
     "stopRecording": "Detener",

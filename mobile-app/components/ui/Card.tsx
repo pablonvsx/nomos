@@ -2,18 +2,21 @@ import React from "react";
 import { Pressable, StyleSheet, View, type ViewProps } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
-import { borderWidth, opacity, radius, spacing } from "@/constants/tokens";
+import { IconAction } from "@/components/ui/IconAction";
+import { borderWidth, opacity, radius, size, spacing, typography } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 
 export type CardProps = ViewProps & {
   title?: string;
+  /** An information button at the end of the title. */
+  info?: { onPress: () => void; accessibilityLabel: string };
   /** Makes the whole card a button. */
   onPress?: () => void;
   /** Makes a pressable card one option of a single choice, outlined when chosen. */
   selected?: boolean;
 };
 
-export function Card({ title, onPress, selected, style, children, ...rest }: CardProps) {
+export function Card({ title, info, onPress, selected, style, children, ...rest }: CardProps) {
   const tokens = useTokens();
   const option = selected !== undefined;
 
@@ -25,7 +28,21 @@ export function Card({ title, onPress, selected, style, children, ...rest }: Car
   ];
   const content = (
     <>
-      {title ? <AppText variant="subtitle">{title}</AppText> : null}
+      {title && info ? (
+        <View style={styles.titleRow}>
+          <AppText variant="subtitle" style={styles.title}>
+            {title}
+          </AppText>
+          <IconAction
+            icon="information-outline"
+            onPress={info.onPress}
+            accessibilityLabel={info.accessibilityLabel}
+            style={styles.info}
+          />
+        </View>
+      ) : title ? (
+        <AppText variant="subtitle">{title}</AppText>
+      ) : null}
       {children}
     </>
   );
@@ -57,6 +74,19 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.three,
     gap: spacing.two,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.two,
+  },
+  title: {
+    flex: 1,
+  },
+  info: {
+    // The touch area is taller than the title and must not stretch its row.
+    marginVertical: -(size.control - typography.subtitle.lineHeight) / 2,
+    marginRight: -spacing.two,
   },
   selected: {
     borderWidth: borderWidth.selected,

@@ -77,6 +77,8 @@
     "fieldRoute": "Itinéraire"
   },
   "survey": {
+    "savingPlot": "Enregistrement...",
+    "landUseRequired": "Sélectionnez l’utilisation du sol avant d’enregistrer.",
     "fillForm": "Remplir le Formulaire",
     "editPlot": "Modifier le Point de Collecte",
     "loadingPlot": "Chargement des données du point de collecte...",
@@ -564,6 +566,8 @@
     }
   },
   "audio": {
+    "deleteNote": "Supprimer la note audio",
+    "deleteNoteConfirm": "Voulez-vous supprimer cette note audio ?",
     "sectionTitle": "Notes Audio",
     "recordNew": "Enregistrer une note audio",
     "stopRecording": "Arrêter",
