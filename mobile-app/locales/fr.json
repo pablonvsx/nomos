@@ -960,5 +960,19 @@
     "errorIncompleteManifest": "Le fichier manifeste de ce projet est incomplet ou corrompu.",
     "errorProtocolNotFound": "Le protocole personnalisé de ce projet n'a pas été trouvé sur Drive.",
     "errorUnsupportedFormatVersion": "Ce projet a été créé par une version plus récente de Nomos et ne peut pas être restauré sur cet appareil."
+  },
+  "sampleData": {
+    "sectionTitle": "Développement",
+    "title": "Générer des données d’exemple",
+    "description": "Crée un projet PAISAGEO avec 3 points fictifs",
+    "done": "Projet d’exemple créé avec 3 points.",
+    "failed": "Impossible de créer les données d’exemple.",
+    "projectName": "Projet d’exemple",
+    "projectDescription": "Données fictives pour tester l’application.",
+    "noteForest": "Point fictif : fragment de forêt.",
+    "noteShrubland": "Point fictif : végétation arbustive en régénération.",
+    "notePasture": "Point fictif : zone convertie en pâturage.",
+    "fireDetails": "Traces de feu anciennes dans une partie de la parcelle.",
+    "erosionDetails": "Rigoles d’érosion près du drainage."
   }
 }

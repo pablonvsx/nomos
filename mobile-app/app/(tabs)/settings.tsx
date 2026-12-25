@@ -26,6 +26,7 @@ import { CollectorCodeModal } from "@/components/local-identity/CollectorCodeMod
 import { GoogleConnectionModal } from "@/components/google-account/GoogleConnectionModal";
 import { useGoogleAccount } from "@/hooks/use-google-account";
 import { driveAvailable } from "@/core/platform/native-features";
+import { createSampleProject } from "@/core/dev/sample-data";
 
 export default function SettingsScreen() {
   const paperTheme = usePaperTheme();
@@ -49,6 +50,15 @@ export default function SettingsScreen() {
   );
 
   const availableLanguages = getAvailableLanguages();
+
+  const generateSampleData = async () => {
+    const projectId = await createSampleProject({ t, lang: currentLanguage });
+    showDialog({
+      title: t(projectId ? "common.success" : "common.error"),
+      message: t(projectId ? "sampleData.done" : "sampleData.failed"),
+      buttons: [{ label: t("common.ok"), onPress: () => {} }],
+    });
+  };
 
   const openGitHub = () => {
     Linking.openURL("https://github.com/pablonvsx/nomos");
@@ -268,6 +278,30 @@ export default function SettingsScreen() {
             descriptionNumberOfLines={0}
           />
         </List.Section>
+
+        {__DEV__ && (
+          <>
+            <Divider />
+
+            {/* Development builds and Expo Go only */}
+            <List.Section>
+              <List.Subheader
+                style={[styles.subheader, { color: paperTheme.colors.primary }]}
+              >
+                {t("sampleData.sectionTitle")}
+              </List.Subheader>
+              <List.Item
+                title={t("sampleData.title")}
+                description={t("sampleData.description")}
+                left={(props) => <List.Icon {...props} icon="database-plus" />}
+                onPress={generateSampleData}
+                titleStyle={styles.itemTitle}
+                descriptionStyle={styles.itemDescription}
+                descriptionNumberOfLines={0}
+              />
+            </List.Section>
+          </>
+        )}
 
       </View>
 

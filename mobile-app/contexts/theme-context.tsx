@@ -25,7 +25,7 @@ const THEME_STORAGE_KEY = "@nomos_theme_preference";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemColorScheme = useSystemColorScheme();
-  const [themeMode, setThemeModeState] = useState<ThemeMode>("auto");
+  const [themeMode, setThemeModeState] = useState<ThemeMode>("dark");
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Determine actual color scheme based on mode

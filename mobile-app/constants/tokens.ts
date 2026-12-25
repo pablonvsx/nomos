@@ -1,0 +1,113 @@
+// Visual tokens of the 2.0 design system (docs/15_DESIGN_SYSTEM.md).
+// This is the only file that holds color values.
+
+export type ColorMode = "light" | "dark";
+
+export interface ThemeTokens {
+  // Surfaces and text
+  background: string;
+  surface: string;
+  surfaceRaised: string;
+  border: string;
+  borderStrong: string;
+  text: string;
+  textSecondary: string;
+  primary: string;
+  onPrimary: string;
+  primarySoft: string;
+  primaryContainer: string;
+  onPrimaryContainer: string;
+  // Status
+  success: string;
+  warning: string;
+  danger: string;
+  info: string;
+  onStatus: string;
+  // Overlay behind modals and sheets
+  scrim: string;
+}
+
+export const themeColors: Record<ColorMode, ThemeTokens> = {
+  dark: {
+    background: "#08161A",
+    surface: "#0F2126",
+    surfaceRaised: "#172F36",
+    border: "#2A4A52",
+    borderStrong: "#5B858C",
+    text: "#E8F2F0",
+    textSecondary: "#A0BCBA",
+    primary: "#B5D3CC",
+    onPrimary: "#0A252C",
+    primarySoft: "#8FCFC3",
+    primaryContainer: "#15596A",
+    onPrimaryContainer: "#EAF6F4",
+    success: "#4ADE80",
+    warning: "#FACC15",
+    danger: "#F87171",
+    info: "#60A5FA",
+    onStatus: "#08161A",
+    scrim: "rgba(8, 22, 26, 0.85)",
+  },
+  light: {
+    background: "#F2F7F6",
+    surface: "#FFFFFF",
+    surfaceRaised: "#E8F1EF",
+    border: "#C6DAD6",
+    borderStrong: "#5F827F",
+    text: "#0E252B",
+    textSecondary: "#47636A",
+    primary: "#15596A",
+    onPrimary: "#FFFFFF",
+    primarySoft: "#15596A",
+    primaryContainer: "#B5D3CC",
+    onPrimaryContainer: "#0A252C",
+    success: "#15703A",
+    warning: "#855400",
+    danger: "#B3261E",
+    info: "#1D5FBF",
+    onStatus: "#FFFFFF",
+    scrim: "rgba(14, 37, 43, 0.45)",
+  },
+};
+
+/** Colors that are the same in both themes. */
+export const fixedColors = {
+  mapLayer: "#4A90E2",
+  mapRoute: "#FF0000",
+  mapCurrentPoint: "#00C853",
+  mapPoint: "#FFD700",
+  logoPlate: "#FFFFFF",
+  shadow: "#000000",
+} as const;
+
+export const radius = {
+  small: 12,
+  button: 14,
+  card: 20,
+  full: 999,
+} as const;
+
+export const spacing = {
+  half: 2,
+  one: 4,
+  two: 8,
+  three: 16,
+  four: 24,
+  five: 32,
+  six: 64,
+} as const;
+
+/** Default borders use StyleSheet.hairlineWidth. */
+export const borderWidth = {
+  selected: 2,
+} as const;
+
+/** Text scale on the system font. */
+export const typography = {
+  title: { fontSize: 32, lineHeight: 40, fontWeight: "700" },
+  subtitle: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
+  default: { fontSize: 16, lineHeight: 24, fontWeight: "500" },
+  small: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
+  smallBold: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
+  caption: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
+} as const;
