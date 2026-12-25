@@ -6,6 +6,7 @@ import { ModalActions } from "@/components/ui/ModalActions";
 import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
 import { MODAL_SHAPE_STYLE } from "@/constants/shape";
 import { useI18n } from "@/contexts/i18n-context";
+import { driveAvailable } from "@/core/platform/native-features";
 import type { ExportGateReason } from "@/core/project-sharing/export-gate";
 
 interface Props {
@@ -32,9 +33,9 @@ export function ExportWarningDialog({ warning, onDismiss, onExportAnyway, onBack
               ? t("driveBackup.exportWarning.pending")
               : t("driveBackup.exportWarning.unverifiable")}
           </Text>
-          {warning && !warning.canBackup && (
+          {warning && (!driveAvailable || !warning.canBackup) && (
             <Text variant="bodySmall" style={[styles.note, { color: theme.colors.error }]}>
-              {t("driveBackup.exportWarning.offline")}
+              {driveAvailable ? t("driveBackup.exportWarning.offline") : t("common.unavailableInExpoGo")}
             </Text>
           )}
         </ModalBody>
@@ -43,7 +44,7 @@ export function ExportWarningDialog({ warning, onDismiss, onExportAnyway, onBack
           onCancel={onExportAnyway}
           confirmLabel={t("driveBackup.exportWarning.backup")}
           onConfirm={onBackup}
-          confirmDisabled={warning !== null && !warning.canBackup}
+          confirmDisabled={!driveAvailable || (warning !== null && !warning.canBackup)}
         />
       </Dialog>
     </Portal>

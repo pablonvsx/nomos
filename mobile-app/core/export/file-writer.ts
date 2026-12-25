@@ -1,8 +1,8 @@
 import { File, Directory, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { zip } from "react-native-zip-archive";
 import { createMediaPathAllocator } from "@/core/media-layout/allocator";
 import type { MediaLabelIndex } from "@/core/media-layout/labels";
+import { zip } from "@/core/platform/zip-archive";
 import { MediaFiles } from "./types";
 
 export function escapeCsv(value: unknown): string {

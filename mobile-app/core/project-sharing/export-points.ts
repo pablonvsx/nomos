@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { zip } from "react-native-zip-archive";
 import { getLocalCollectorCode } from "@/core/local-identity/collector-code";
+import { zip } from "@/core/platform/zip-archive";
 import { ensureProjectUuid, getProjectById } from "@/db/queries/projects";
 import {
   ensurePointUuid,

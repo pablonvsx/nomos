@@ -33,7 +33,8 @@
     "exporting": "Exportando...",
     "importing": "Importando...",
     "processing": "Processando...",
-    "slowConnection": "A conexão está lenta ou instável. Tente novamente com uma conexão melhor."
+    "slowConnection": "A conexão está lenta ou instável. Tente novamente com uma conexão melhor.",
+    "unavailableInExpoGo": "Indisponível no Expo Go"
   },
   "home": {
     "title": "Nomos",
