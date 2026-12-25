@@ -168,6 +168,20 @@ function Gallery() {
         <TextField label={t("gallery.unit")} unit="m²" keyboardType="decimal-pad" {...field("unit")} />
         <TextField label={t("gallery.error")} error={t("gallery.errorMessage")} {...field("error")} />
         <TextField label={t("gallery.notes")} multiline {...field("notes")} />
+        <TextField
+          controlled
+          label={t("insertLocation.latitude")}
+          keyboardType="decimal-pad"
+          {...field("coordinate")}
+          action={{
+            icon: texts.coordinate?.startsWith("-") ? "plus" : "minus",
+            accessibilityLabel: t("insertLocation.toggleSign", { field: t("insertLocation.latitude") }),
+            onPress: () => {
+              const value = texts.coordinate ?? "";
+              field("coordinate").onChangeText(value.startsWith("-") ? value.slice(1) : `-${value}`);
+            },
+          }}
+        />
       </Card>
 
       <Card title="SelectField">

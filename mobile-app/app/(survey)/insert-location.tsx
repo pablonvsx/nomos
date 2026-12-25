@@ -1,26 +1,11 @@
 import React, { useState, useEffect, useCallback } from "react";
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-  Platform,
-  KeyboardAvoidingView,
-} from "react-native";
-import {
-  Card,
-  Text,
-  Button,
-  TextInput,
-  useTheme as usePaperTheme,
-} from "react-native-paper";
+import { View, StyleSheet, ActivityIndicator, Platform } from "react-native";
 import {
   Stack,
   useLocalSearchParams,
   useRouter,
   useFocusEffect,
 } from "expo-router";
-import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
 import * as Location from "expo-location";
 
 // DB Imports
@@ -32,13 +17,18 @@ import { useI18n } from "@/contexts/i18n-context";
 import { useMapData } from "@/contexts/map-data-context";
 import { useProtocolRegistry, resolveManifestId } from "@/contexts/protocol-registry-context";
 import { useDialog } from "@/hooks/use-dialog";
-import { useScrollToInput } from "@/hooks/use-scroll-to-input";
 import { useLocationPermission } from "@/hooks/use-location-permission";
 import { ErrorBoundaryThemed as ErrorBoundary } from "@/components/ErrorBoundary";
 
 // Components Imports
 import { LocationPickerModal } from "@/components/survey/InsertLocationModal";
-import { BUTTON_RADIUS } from "@/constants/shape";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Screen } from "@/components/ui/Screen";
+import { TextField } from "@/components/ui/TextField";
+import { spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 
 // Accepts "", "-", and partial decimals ("12.", "-12.34") so the user can keep
 // typing; rejects any character that isn't a digit, "-", or ".".
@@ -94,11 +84,9 @@ function InsertLocationScreen() {
   const { t, currentLanguage } = useI18n();
   const { loadGeoJSONFile } = useMapData();
   const registry = useProtocolRegistry();
-  const theme = usePaperTheme();
-  const bottomPadding = useBottomContentPadding();
+  const tokens = useTokens();
   const router = useRouter();
   const { showDialog } = useDialog();
-  const { scrollViewRef, handleFocus } = useScrollToInput();
   const { ensurePermission: ensureLocationPermission } = useLocationPermission();
 
   // UI/Form States
@@ -322,139 +310,93 @@ function InsertLocationScreen() {
   // Rendering
   if (isLoading)
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+      <View style={[styles.center, { backgroundColor: tokens.background }]}>
+        <ActivityIndicator size="large" color={tokens.primary} />
       </View>
     );
 
+  /** The button that changes a coordinate's sign, for keyboards without a minus key. */
+  const signAction = (labelKey: string, value: string, setter: (next: string) => void) => ({
+    icon: value.startsWith("-") ? ("plus" as const) : ("minus" as const),
+    accessibilityLabel: t("insertLocation.toggleSign", { field: t(labelKey) }),
+    onPress: () => setter(toggleCoordinateSign(value)),
+  });
+
   return (
-    <View
-      style={[styles.container, { backgroundColor: theme.colors.background }]}
-    >
-      <Stack.Screen
-        options={{
-          title: t(isEditMode ? "insertLocation.editTitle" : "insertLocation.title"),
-          headerShown: true,
-        }}
-      />
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 80}
-        style={{ flex: 1 }}
+    <>
+      <Screen
+        footer={
+          <Button
+            label={t(isEditMode ? "insertLocation.confirmLocation" : "insertLocation.advance")}
+            icon={isEditMode ? "check" : "arrow-right"}
+            onPress={handleAdvance}
+            disabled={isNavigating}
+          />
+        }
       >
-        <ScrollView ref={scrollViewRef} contentContainerStyle={styles.content}>
-          {!isEditMode && (
-            <>
-              <Card style={[styles.card, { backgroundColor: theme.colors.surface }]}>
-                <Card.Title title={project?.name} subtitle={protocolName} />
-              </Card>
+        <Stack.Screen
+          options={{
+            title: t(isEditMode ? "insertLocation.editTitle" : "insertLocation.title"),
+            headerShown: true,
+          }}
+        />
 
-              <Card style={[styles.card, { backgroundColor: theme.colors.surface }]}>
-                <Card.Content>
-                  <Text style={{ textAlign: "justify" }}>{instructions}</Text>
-                </Card.Content>
-              </Card>
-            </>
-          )}
+        {!isEditMode && (
+          <>
+            <Card title={project?.name}>
+              <AppText color="textSecondary">{protocolName}</AppText>
+            </Card>
 
-          <Card style={[styles.card, { backgroundColor: theme.colors.surface }]}>
-            <Card.Title title={t("insertLocation.location")} />
-            <Card.Content>
-              <View style={styles.row}>
-                <Button
-                  mode="contained"
-                  icon="crosshairs-gps"
-                  onPress={handleCaptureLocation}
-                  loading={isCapturing}
-                  style={[styles.flex, { borderRadius: BUTTON_RADIUS }]}
-                >
-                  {t("insertLocation.captureDevice")}
-                </Button>
-                <Button
-                  mode="contained"
-                  icon="map"
-                  onPress={handleOpenMap}
-                  loading={!isMapDataLoaded && mapModalVisible} // Shows loading only if opened before finishing
-                  style={[styles.flex, { borderRadius: BUTTON_RADIUS }]}
-                >
-                  {t("insertLocation.insertOnMap")}
-                </Button>
-              </View>
+            <Card>
+              <AppText>{instructions}</AppText>
+            </Card>
+          </>
+        )}
 
-              <TextInput
-                label={t("insertLocation.latitude")}
-                value={latitude}
-                onChangeText={handleLatitudeChange}
-                onFocus={handleFocus}
-                keyboardType={COORDINATE_KEYBOARD_TYPE}
-                mode="outlined"
-                style={styles.input}
-                right={
-                  <TextInput.Icon
-                    icon={latitude.startsWith("-") ? "plus" : "minus"}
-                    onPress={() => setLatitude(toggleCoordinateSign(latitude))}
-                    forceTextInputFocus={false}
-                  />
-                }
-              />
-              <TextInput
-                label={t("insertLocation.longitude")}
-                value={longitude}
-                onChangeText={handleLongitudeChange}
-                onFocus={handleFocus}
-                keyboardType={COORDINATE_KEYBOARD_TYPE}
-                mode="outlined"
-                style={styles.input}
-                right={
-                  <TextInput.Icon
-                    icon={longitude.startsWith("-") ? "plus" : "minus"}
-                    onPress={() => setLongitude(toggleCoordinateSign(longitude))}
-                    forceTextInputFocus={false}
-                  />
-                }
-              />
-              <TextInput
-                label={t("insertLocation.altitude")}
-                value={altitude}
-                onChangeText={handleAltitudeChange}
-                onFocus={handleFocus}
-                keyboardType={COORDINATE_KEYBOARD_TYPE}
-                mode="outlined"
-                style={styles.input}
-                right={
-                  <TextInput.Icon
-                    icon={altitude.startsWith("-") ? "plus" : "minus"}
-                    onPress={() => setAltitude(toggleCoordinateSign(altitude))}
-                    forceTextInputFocus={false}
-                  />
-                }
-              />
-            </Card.Content>
-          </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <Card title={t("insertLocation.location")}>
+          <View style={styles.row}>
+            <Button
+              label={t("insertLocation.captureDevice")}
+              icon="crosshairs-gps"
+              onPress={handleCaptureLocation}
+              busy={isCapturing}
+              style={styles.flex}
+            />
+            <Button
+              label={t("insertLocation.insertOnMap")}
+              icon="map"
+              onPress={handleOpenMap}
+              busy={!isMapDataLoaded && mapModalVisible} // Shows loading only if opened before finishing
+              style={styles.flex}
+            />
+          </View>
 
-      <View
-        style={[
-          styles.footer,
-          {
-            paddingBottom: bottomPadding,
-            backgroundColor: theme.colors.surface,
-          },
-        ]}
-      >
-        <Button
-          mode="contained"
-          icon={isEditMode ? "check" : "arrow-right"}
-          onPress={handleAdvance}
-          disabled={isNavigating}
-          contentStyle={{ height: 48 }}
-          style={{ borderRadius: BUTTON_RADIUS }}
-        >
-          {t(isEditMode ? "insertLocation.confirmLocation" : "insertLocation.advance")}
-        </Button>
-      </View>
+          <TextField
+            controlled
+            label={t("insertLocation.latitude")}
+            value={latitude}
+            onChangeText={handleLatitudeChange}
+            keyboardType={COORDINATE_KEYBOARD_TYPE}
+            action={signAction("insertLocation.latitude", latitude, setLatitude)}
+          />
+          <TextField
+            controlled
+            label={t("insertLocation.longitude")}
+            value={longitude}
+            onChangeText={handleLongitudeChange}
+            keyboardType={COORDINATE_KEYBOARD_TYPE}
+            action={signAction("insertLocation.longitude", longitude, setLongitude)}
+          />
+          <TextField
+            controlled
+            label={t("insertLocation.altitude")}
+            value={altitude}
+            onChangeText={handleAltitudeChange}
+            keyboardType={COORDINATE_KEYBOARD_TYPE}
+            action={signAction("insertLocation.altitude", altitude, setAltitude)}
+          />
+        </Card>
+      </Screen>
 
       {/* Separate Modal */}
       <LocationPickerModal
@@ -471,30 +413,14 @@ function InsertLocationScreen() {
             : undefined
         }
       />
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  content: { padding: 16, paddingBottom: 100 },
-  card: { marginBottom: 16 },
-  row: { flexDirection: "row", gap: 8, marginBottom: 16 },
+  row: { flexDirection: "row", gap: spacing.two },
   flex: { flex: 1 },
-  input: { marginBottom: 12, backgroundColor: "transparent" },
-  footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 16,
-    elevation: 8,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-  },
 });
 
 export default function WrappedInsertLocationScreen() {

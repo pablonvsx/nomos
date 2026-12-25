@@ -1,7 +1,6 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { View, StyleSheet, Modal, Platform } from "react-native";
-import { IconButton, Text, FAB, useTheme } from "react-native-paper";
+import { IconButton, FAB } from "react-native-paper";
 import MapView, {
   Marker,
   Geojson,
@@ -19,7 +18,11 @@ import {
   MAP_LEGEND_TOP_OFFSET,
 } from "@/components/map/map-overlay-styles";
 import { LayerMenu } from "@/components/map/LayerMenu";
-import { ModalActions } from "@/components/ui/ModalActions";
+import { MapButton } from "@/components/map/MapButton";
+import { AppText } from "@/components/ui/AppText";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { fixedColors, radius, spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 import { useLocationPermission } from "@/hooks/use-location-permission";
 
 // This modal already has its own header above the map (unlike the project
@@ -46,7 +49,7 @@ export function LocationPickerModal({
   initialCoordinate,
   mapData,
 }: LocationPickerModalProps) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
@@ -145,15 +148,15 @@ export function LocationPickerModal({
         {mapData.layerData && (
           <Geojson
             geojson={mapData.layerData}
-            strokeColor="#4A90E2"
-            fillColor="rgba(74, 144, 226, 0.2)"
+            strokeColor={fixedColors.mapLayer}
+            fillColor={fixedColors.mapLayerFill}
             strokeWidth={2}
           />
         )}
         {mapData.routeData && (
           <Geojson
             geojson={mapData.routeData}
-            strokeColor="#FF0000"
+            strokeColor={fixedColors.mapRoute}
             strokeWidth={3}
           />
         )}
@@ -164,7 +167,7 @@ export function LocationPickerModal({
               latitude: point.lat,
               longitude: point.lon,
             }}
-            pinColor="#FFD700"
+            pinColor={fixedColors.mapPoint}
             tracksViewChanges={false} // Critical performance
           />
         ))}
@@ -282,49 +285,28 @@ export function LocationPickerModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onDismiss}>
-      <View
-        style={[styles.container, { backgroundColor: theme.colors.background }]}
-      >
+      <View style={[styles.container, { backgroundColor: tokens.background }]}>
         {/* Header */}
-        <View
-          style={[
-            styles.header,
-            { marginTop: insets.top, backgroundColor: theme.colors.surface },
-          ]}
-        >
+        <View style={[styles.header, { marginTop: insets.top, backgroundColor: tokens.surface }]}>
           <IconButton
             accessibilityLabel={t("common.close")}
             icon="close"
             onPress={onDismiss}
-            iconColor={theme.colors.onSurface}
+            iconColor={tokens.text}
           />
-          <Text
-            variant="titleMedium"
-            style={{ ...MODAL_TITLE_STYLE, flex: 1, color: theme.colors.onSurface }}
-          >
+          <AppText variant="subtitle" style={styles.headerTitle}>
             {t("insertLocation.selectLocation")}
-          </Text>
+          </AppText>
         </View>
 
         {/* Map */}
         <View style={styles.mapContainer}>
           {shouldBlockMapRender ? (
-            <View
-              style={[
-                styles.mapFallback,
-                { backgroundColor: theme.colors.background },
-              ]}
-            >
-              <Text variant="titleMedium" style={{ color: theme.colors.error }}>
+            <View style={[styles.mapFallback, { backgroundColor: tokens.background }]}>
+              <AppText variant="subtitle" color="danger">
                 {t("common.error")}
-              </Text>
-              <Text
-                variant="bodyMedium"
-                style={[styles.mapFallbackText, { color: theme.colors.onSurface }]}
-              >
-                Google Maps API key is not configured in this build profile.
-                Configure GOOGLE_MAPS_API_KEY on EAS and generate a new APK.
-              </Text>
+              </AppText>
+              <AppText style={styles.mapFallbackText}>{t("mapView.apiKeyMissing")}</AppText>
             </View>
           ) : (
             <MapView
@@ -344,7 +326,7 @@ export function LocationPickerModal({
                   coordinate={tempMarker}
                   draggable
                   onDragEnd={(e) => setTempMarker(e.nativeEvent.coordinate)}
-                  pinColor="#00C853"
+                  pinColor={fixedColors.mapCurrentPoint}
                 />
               )}
             </MapView>
@@ -352,27 +334,14 @@ export function LocationPickerModal({
 
           {/* Legenda */}
           {!shouldBlockMapRender && legendVisible && (
-            <View
-              style={[
-                styles.legendContainer,
-                { backgroundColor: theme.colors.surface },
-              ]}
-            >
+            <View style={[styles.legendContainer, { backgroundColor: tokens.surface }]}>
               <View style={styles.legendHeader}>
-                <Text
-                  variant="titleSmall"
-                  style={[
-                    styles.legendTitle,
-                    { color: theme.colors.onSurface },
-                  ]}
-                >
-                  {t("mapView.legend")}
-                </Text>
+                <AppText variant="smallBold">{t("mapView.legend")}</AppText>
                 <IconButton
                   accessibilityLabel={t("common.close")}
                   icon="close"
                   size={16}
-                  iconColor={theme.colors.onSurface}
+                  iconColor={tokens.text}
                   onPress={() => setLegendVisible(false)}
                   style={styles.legendClose}
                 />
@@ -380,63 +349,31 @@ export function LocationPickerModal({
 
               {mapData.layerData && (
                 <View style={styles.legendItem}>
-                  <View
-                    style={[styles.legendLine, { backgroundColor: "#4A90E2" }]}
-                  />
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurface }}
-                  >
-                    {t("mapView.map")}
-                  </Text>
+                  <View style={[styles.legendLine, { backgroundColor: fixedColors.mapLayer }]} />
+                  <AppText variant="small">{t("mapView.map")}</AppText>
                 </View>
               )}
 
               {mapData.routeData && (
                 <View style={styles.legendItem}>
-                  <View
-                    style={[styles.legendLine, { backgroundColor: "#FF0000" }]}
-                  />
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurface }}
-                  >
-                    {t("mapView.route")}
-                  </Text>
+                  <View style={[styles.legendLine, { backgroundColor: fixedColors.mapRoute }]} />
+                  <AppText variant="small">{t("mapView.route")}</AppText>
                 </View>
               )}
 
               {tempMarker && (
                 <View style={styles.legendItem}>
-                  <View
-                    style={[
-                      styles.legendMarker,
-                      { backgroundColor: "#00C853" },
-                    ]}
-                  />
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurface }}
-                  >
-                    {t("insertLocation.newPoint")}
-                  </Text>
+                  <View style={[styles.legendMarker, { backgroundColor: fixedColors.mapCurrentPoint }]} />
+                  <AppText variant="small">{t("insertLocation.newPoint")}</AppText>
                 </View>
               )}
 
               {mapData.surveyPoints.length > 0 && (
                 <View style={styles.legendItem}>
-                  <View
-                    style={[
-                      styles.legendMarker,
-                      { backgroundColor: "#FFD700" },
-                    ]}
-                  />
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurface }}
-                  >
+                  <View style={[styles.legendMarker, { backgroundColor: fixedColors.mapPoint }]} />
+                  <AppText variant="small">
                     {t("mapView.points")} ({mapData.surveyPoints.length})
-                  </Text>
+                  </AppText>
                 </View>
               )}
             </View>
@@ -444,12 +381,9 @@ export function LocationPickerModal({
 
           {/* Legend button (when legend panel is closed) */}
           {!shouldBlockMapRender && !legendVisible && (
-            <IconButton
+            <MapButton
               accessibilityLabel={t("location.legend")}
               icon="map-legend"
-              size={24}
-              iconColor={theme.colors.primary}
-              containerColor={theme.colors.surface}
               style={styles.legendButton}
               onPress={() => setLegendVisible(true)}
             />
@@ -457,12 +391,9 @@ export function LocationPickerModal({
 
           {/* GPS button */}
           {!shouldBlockMapRender && (
-            <IconButton
+            <MapButton
               accessibilityLabel={t("common.myLocation")}
               icon="crosshairs-gps"
-              size={24}
-              iconColor={theme.colors.primary}
-              containerColor={theme.colors.surface}
               style={styles.gpsButton}
               onPress={handleZoomToUser}
             />
@@ -470,12 +401,9 @@ export function LocationPickerModal({
 
           {/* Map/layer button */}
           {!shouldBlockMapRender && mapData.layerData && (
-            <IconButton
+            <MapButton
               accessibilityLabel={t("common.map")}
               icon="map"
-              size={24}
-              iconColor={theme.colors.primary}
-              containerColor={theme.colors.surface}
               style={styles.mapButton}
               onPress={handleZoomToLayer}
             />
@@ -483,12 +411,9 @@ export function LocationPickerModal({
 
           {/* Route button */}
           {!shouldBlockMapRender && mapData.routeData && (
-            <IconButton
+            <MapButton
               accessibilityLabel={t("location.fieldRoute")}
               icon="routes"
-              size={24}
-              iconColor={theme.colors.primary}
-              containerColor={theme.colors.surface}
               style={styles.routeButton}
               onPress={handleZoomToRoute}
             />
@@ -496,25 +421,14 @@ export function LocationPickerModal({
 
           {/* Coordinates Overlay */}
           {!shouldBlockMapRender && tempMarker && (
-            <View
-              style={[
-                styles.coordsOverlay,
-                { backgroundColor: theme.colors.surface, bottom: 100 },
-              ]}
-            >
-              <Text
-                variant="labelSmall"
-                style={{ color: theme.colors.onSurface }}
-              >
+            <View style={[styles.coordsOverlay, { backgroundColor: tokens.surface, bottom: 100 }]}>
+              <AppText variant="small">
                 {t("insertLocation.latitude")}: {tempMarker.latitude.toFixed(6)}
-              </Text>
-              <Text
-                variant="labelSmall"
-                style={{ color: theme.colors.onSurface }}
-              >
+              </AppText>
+              <AppText variant="small">
                 {t("insertLocation.longitude")}:{" "}
                 {tempMarker.longitude.toFixed(6)}
-              </Text>
+              </AppText>
             </View>
           )}
 
@@ -523,9 +437,9 @@ export function LocationPickerModal({
             <View style={[styles.fabContainer, { bottom: 24 }]}>
               <FAB
                 icon="layers"
-                style={[styles.fab, { backgroundColor: theme.colors.surface }]}
+                style={[styles.fab, { backgroundColor: tokens.surface }]}
                 onPress={() => setMenuVisible(!menuVisible)}
-                color={theme.colors.primary}
+                color={tokens.primary}
               />
             </View>
           )}
@@ -540,24 +454,20 @@ export function LocationPickerModal({
             setMapType={setMapType}
             bottomOffset={98}
             t={t}
-            theme={theme}
           />
         </View>
 
         {/* Footer */}
         <View
-          style={{
-            backgroundColor: theme.colors.surface,
-            paddingBottom: insets.bottom,
-            elevation: 4,
-          }}
+          style={[
+            styles.footer,
+            { backgroundColor: tokens.surface, borderTopColor: tokens.border, paddingBottom: insets.bottom + spacing.three },
+          ]}
         >
-          <ModalActions
-            cancelLabel={t("common.cancel")}
-            onCancel={onDismiss}
-            confirmLabel={t("common.confirm")}
-            onConfirm={handleConfirm}
-            confirmDisabled={!tempMarker}
+          <ModalFooter
+            variant="confirm"
+            cancel={{ label: t("common.cancel"), onPress: onDismiss }}
+            confirm={{ label: t("common.confirm"), onPress: handleConfirm, disabled: !tempMarker }}
           />
         </View>
       </View>
@@ -570,8 +480,12 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 8,
-    elevation: 2,
+    padding: spacing.two,
+  },
+  headerTitle: { flex: 1 },
+  footer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    padding: spacing.three,
   },
   mapContainer: { flex: 1 },
   map: { flex: 1 },
@@ -592,8 +506,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: MODAL_LEGEND_TOP_OFFSET,
     left: MAP_OVERLAY_MARGIN,
-    padding: 12,
-    borderRadius: 8,
+    padding: spacing.three,
+    borderRadius: radius.small,
     minWidth: 160,
     ...MAP_OVERLAY_SHADOW,
   },
@@ -603,7 +517,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8,
   },
-  legendTitle: { fontWeight: "bold" },
   legendClose: { margin: 0, width: 24, height: 24 },
   legendItem: {
     flexDirection: "row",
@@ -624,38 +537,30 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
 
-  // Floating action buttons
+  // Floating buttons
   legendButton: {
-    position: "absolute",
     top: MODAL_LEGEND_TOP_OFFSET,
     left: MAP_OVERLAY_MARGIN,
-    elevation: 4,
   },
   gpsButton: {
-    position: "absolute",
     top: MAP_OVERLAY_MARGIN,
     right: MAP_OVERLAY_MARGIN,
-    elevation: 4,
   },
   mapButton: {
-    position: "absolute",
     top: MAP_OVERLAY_MARGIN + MAP_OVERLAY_BUTTON_GAP,
     right: MAP_OVERLAY_MARGIN,
-    elevation: 4,
   },
   routeButton: {
-    position: "absolute",
     top: MAP_OVERLAY_MARGIN + 2 * MAP_OVERLAY_BUTTON_GAP,
     right: MAP_OVERLAY_MARGIN,
-    elevation: 4,
   },
 
   coordsOverlay: {
     position: "absolute",
     bottom: 100,
     left: MAP_OVERLAY_MARGIN,
-    padding: 8,
-    borderRadius: 8,
+    padding: spacing.two,
+    borderRadius: radius.small,
     ...MAP_OVERLAY_SHADOW,
   },
   fabContainer: {

@@ -1,11 +1,13 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { StyleSheet, TextInput as NativeTextInput, View, type TextInputProps } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Pressable, StyleSheet, TextInput as NativeTextInput, View, type TextInputProps } from "react-native";
 import { TextInput } from "react-native-paper";
 
 import { AppText } from "@/components/ui/AppText";
+import type { IconName } from "@/components/ui/Button";
 import { FieldFocusContext } from "@/components/ui/FieldFocusContext";
 import { FieldFrame } from "@/components/ui/FieldFrame";
-import { radius, spacing, typography } from "@/constants/tokens";
+import { opacity, radius, size, spacing, typography } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 
 export interface TextFieldProps
@@ -23,6 +25,13 @@ export interface TextFieldProps
   placeholder?: string;
   /** A taller box that wraps long text, for notes. */
   multiline?: boolean;
+  /**
+   * Feeds `value` back on every keystroke, for fields that reject or rewrite
+   * what is typed. Meant for numeric keyboards, which have no word suggestions.
+   */
+  controlled?: boolean;
+  /** An icon button at the end of the box. It does not take the focus. */
+  action?: { icon: IconName; onPress: () => void; accessibilityLabel: string };
 }
 
 export function TextField({
@@ -34,13 +43,16 @@ export function TextField({
   error,
   placeholder,
   multiline = false,
+  controlled = false,
+  action,
   ...inputProps
 }: TextFieldProps) {
   const tokens = useTokens();
   const onFieldFocus = useContext(FieldFocusContext);
   // The text the input had when it got focus, or null while it has none.
   const [focusedText, setFocusedText] = useState<string | null>(null);
-  const [unitWidth, setUnitWidth] = useState(0);
+  // Width taken by the unit and the action, which sit over the end of the box.
+  const [trailingWidth, setTrailingWidth] = useState(0);
   // Paper does not export the type of its input handle.
   const inputRef = useRef<any>(null);
   const typedRef = useRef(value);
@@ -72,8 +84,8 @@ export function TextField({
             <NativeTextInput
               // Paper's ref type does not match the one of React Native 0.88.
               {...(props as TextInputProps)}
-              value={focused ? undefined : value}
-              defaultValue={focusedText ?? undefined}
+              value={focused && !controlled ? undefined : value}
+              defaultValue={controlled ? undefined : (focusedText ?? undefined)}
             />
           )}
           onChangeText={(text) => {
@@ -94,17 +106,34 @@ export function TextField({
           activeOutlineColor={tokens.primary}
           outlineStyle={styles.outline}
           style={[{ backgroundColor: tokens.surfaceRaised }, multiline && styles.multiline]}
-          contentStyle={[styles.content, unit ? { paddingRight: unitWidth + spacing.four } : null]}
+          contentStyle={[
+            styles.content,
+            unit || action ? { paddingRight: trailingWidth + (action ? spacing.two : spacing.four) } : null,
+          ]}
         />
-        {unit ? (
-          <View pointerEvents="none" style={[styles.unit, multiline && styles.unitTop]}>
-            <AppText
-              variant="small"
-              color="textSecondary"
-              onLayout={(event) => setUnitWidth(event.nativeEvent.layout.width)}
-            >
-              {unit}
-            </AppText>
+        {unit || action ? (
+          <View
+            pointerEvents="box-none"
+            onLayout={(event) => setTrailingWidth(event.nativeEvent.layout.width)}
+            style={[styles.trailing, !action && styles.trailingText, multiline && styles.trailingTop]}
+          >
+            {unit ? (
+              <View pointerEvents="none">
+                <AppText variant="small" color="textSecondary">
+                  {unit}
+                </AppText>
+              </View>
+            ) : null}
+            {action ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={action.accessibilityLabel}
+                onPress={action.onPress}
+                style={({ pressed }) => [styles.action, pressed && { opacity: opacity.pressed }]}
+              >
+                <MaterialCommunityIcons name={action.icon} size={20} color={tokens.textSecondary} />
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -123,15 +152,26 @@ const styles = StyleSheet.create({
   multiline: {
     minHeight: 96,
   },
-  unit: {
+  trailing: {
     position: "absolute",
     top: 0,
     bottom: 0,
-    right: spacing.three,
-    justifyContent: "center",
+    right: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.one,
   },
-  unitTop: {
-    justifyContent: "flex-start",
+  trailingText: {
+    right: spacing.three,
+  },
+  trailingTop: {
+    alignItems: "flex-start",
     paddingTop: spacing.two,
+  },
+  action: {
+    width: size.control,
+    height: size.control,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

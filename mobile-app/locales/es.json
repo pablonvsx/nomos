@@ -326,6 +326,7 @@
     "pointsImportOwnerEmailWarning": "El correo del dueño registrado en este paquete es diferente de la cuenta conectada en este dispositivo. Revise el origen antes de aprobar los datos importados."
   },
   "mapView": {
+    "apiKeyMissing": "La clave de la API de Google Maps no está configurada en este perfil de compilación. Configure GOOGLE_MAPS_API_KEY en el entorno de EAS y genere un nuevo APK.",
     "title": "Mapa del Proyecto",
     "loadError": "No se pudieron cargar los datos.",
     "locationError": "No se pudo obtener su ubicación.",
@@ -355,6 +356,7 @@
     "noData": "Sin datos georreferenciados"
   },
   "insertLocation": {
+    "toggleSign": "Cambiar el signo de {{field}}",
     "title": "Nueva Recolección",
     "customProtocol": "Protocolo Personalizado",
     "noInstructions": "No se proporcionaron instrucciones específicas para este protocolo.",
