@@ -20,6 +20,8 @@ export interface ButtonProps {
   /** Label while busy, for example "Saving…". */
   busyLabel?: string;
   disabled?: boolean;
+  /** Read aloud instead of the label, when the label alone is not enough. */
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -41,6 +43,7 @@ export function Button({
   busy = false,
   busyLabel,
   disabled = false,
+  accessibilityLabel,
   style,
 }: ButtonProps) {
   const tokens = useTokens();
@@ -51,6 +54,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: blocked, busy }}
       disabled={blocked}
       onPress={onPress}

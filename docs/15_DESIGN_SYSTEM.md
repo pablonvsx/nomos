@@ -120,6 +120,7 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `ModalSheet` | Scrim, centered sheet, `surface`, border, radius 20, margin 16, padding 16, max height 85%, max width 560, `subtitle` title, scrolling body | Custom modals, `ModalBody` |
 | Modal footer | Forms: stacked, primary then secondary then `link` cancel. Confirmations: two buttons side by side, cancel on the left | `ModalActions` |
 | `Screen` | Scroll container, `background`, padding 16, max content width (section 8) | Root `View`/`ScrollView` of each screen |
+| `ListRow` | At least 48 high: icon in `textSecondary`, title in `default`, description in `small` `textSecondary`, element on the right; a checked row works as a radio option. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
 | `StatRow` | Label left in `textSecondary`, value right in `smallBold` | Detail screens |
 | `ProgressBar` | Height 8, round, `surfaceRaised` track, `primary` fill | Paper `ProgressBar` |
 | `EmptyState` | One sentence in `textSecondary` saying what to do | Empty lists |

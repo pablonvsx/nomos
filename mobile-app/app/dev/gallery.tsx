@@ -10,6 +10,7 @@ import { Button, type ButtonVariant } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip, ChipGroup, MultiChipGroup } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ListRow } from "@/components/ui/ListRow";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -202,6 +203,31 @@ function Gallery() {
         />
       </Card>
 
+      <Card title="ListRow">
+        <ListRow title={t("gallery.optionA")} />
+        <ListRow icon="information" title={t("gallery.optionB")} description={t("gallery.cardBody")} />
+        <ListRow
+          icon="translate"
+          title={t("gallery.optionC")}
+          description={t("gallery.cardBody")}
+          right={
+            <AppText variant="small" color="textSecondary">
+              {t("gallery.statValue")}
+            </AppText>
+          }
+          onPress={noop}
+        />
+        {options.map((option) => (
+          <ListRow
+            key={option.value}
+            title={option.label}
+            checked={single === option.value}
+            onPress={() => setSingle(option.value)}
+          />
+        ))}
+        <ListRow icon="google" title={t("gallery.disabled")} description={t("common.unavailableInExpoGo")} disabled />
+      </Card>
+
       <Card title="StatRow">
         <StatRow label={t("gallery.statLabel")} value={t("gallery.statValue")} />
         <StatRow
@@ -244,6 +270,17 @@ function Gallery() {
               options={[{ value: "long", label: text.longValue }]}
               value="long"
               onChange={noop}
+            />
+            <ListRow
+              icon="information"
+              title={text.longLabel}
+              description={text.longValue}
+              right={
+                <AppText variant="small" color="textSecondary">
+                  {t("gallery.statValue")}
+                </AppText>
+              }
+              onPress={noop}
             />
             <StatRow label={text.longLabel} value={text.longValue} detail={text.longLabel} />
             <EmptyState message={text.longLabel} />
