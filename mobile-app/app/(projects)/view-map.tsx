@@ -4,7 +4,7 @@ import { View, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import MapView, { Marker, MapType, Geojson, Region } from 'react-native-maps';
 import { ErrorBoundaryThemed as ErrorBoundary } from '@/components/ErrorBoundary';
 import { useLocalSearchParams, Stack } from 'expo-router';
-import { FAB, useTheme as usePaperTheme, IconButton, Banner, Text } from 'react-native-paper';
+import { FAB, Banner } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBottomContentPadding } from '@/hooks/use-bottom-content-padding';
 import * as Location from 'expo-location';
@@ -17,6 +17,10 @@ import { Project, Point } from '@/types/database';
 import { useI18n } from '@/contexts/i18n-context';
 import { useMapData } from '@/contexts/map-data-context';
 import { useAlertDialog } from '@/hooks/use-dialog';
+import { AppText } from '@/components/ui/AppText';
+import { fixedColors } from '@/constants/tokens';
+import { useTokens } from '@/hooks/use-tokens';
+import { MapButton } from '@/components/map/MapButton';
 import { MapLegend } from '@/components/map/MapLegend';
 import { LayerMenu } from '@/components/map/LayerMenu';
 import { useLocationPermission } from '@/hooks/use-location-permission';
@@ -35,7 +39,7 @@ function ViewMapScreen() {
   const { t } = useI18n();
   const { alert } = useAlertDialog();
   const { getMapData, setMapData, loadGeoJSONFile, calculateBoundingBox } = useMapData();
-  const theme = usePaperTheme();
+  const tokens = useTokens();
   const insets = useSafeAreaInsets();
   const fabBottomPadding = useBottomContentPadding();
   const layerMenuBottomOffset = useBottomContentPadding(74);
@@ -264,7 +268,7 @@ function ViewMapScreen() {
           key={`p-${p.id}`}
           coordinate={{ latitude: p.lat, longitude: p.lon }}
           title={p.generated_name || formatPointName(t('surveyView.point'), p)}
-          pinColor={isHigh ? '#00C853' : '#FFD700'}
+          pinColor={isHigh ? fixedColors.mapCurrentPoint : fixedColors.mapPoint}
           tracksViewChanges={false} // Critical performance: prevents unnecessary re-renders
         />
       );
@@ -272,7 +276,11 @@ function ViewMapScreen() {
   }, [surveyPoints, shouldRenderContent, highlightSurveyPointId, t]);
 
   if (isLoading) {
-    return <View style={styles.loadingContainer}><ActivityIndicator size="large" color={theme.colors.primary} /></View>;
+    return (
+      <View style={[styles.loadingContainer, { backgroundColor: tokens.background }]}>
+        <ActivityIndicator size="large" color={tokens.primary} />
+      </View>
+    );
   }
 
   return (
@@ -282,22 +290,11 @@ function ViewMapScreen() {
       {isOffline && <Banner visible icon="wifi-off">{t('mapView.offlineMsg')}</Banner>}
 
       {shouldBlockMapRender ? (
-        <View
-          style={[
-            styles.mapFallback,
-            { backgroundColor: theme.colors.background },
-          ]}
-        >
-          <Text variant="titleMedium" style={{ color: theme.colors.error }}>
+        <View style={[styles.mapFallback, { backgroundColor: tokens.background }]}>
+          <AppText variant="subtitle" color="danger">
             {t('common.error')}
-          </Text>
-          <Text
-            variant="bodyMedium"
-            style={[styles.mapFallbackText, { color: theme.colors.onSurface }]}
-          >
-            Google Maps API key is not configured in this build profile. Configure
-            GOOGLE_MAPS_API_KEY on EAS environment and generate a new APK.
-          </Text>
+          </AppText>
+          <AppText style={styles.mapFallbackText}>{t('mapView.apiKeyMissing')}</AppText>
         </View>
       ) : (
         <MapView
@@ -311,10 +308,10 @@ function ViewMapScreen() {
           loadingEnabled
         >
           {shouldRenderContent && layerData && (
-            <Geojson geojson={layerData} strokeColor="#4A90E2" strokeWidth={2} fillColor="transparent" />
+            <Geojson geojson={layerData} strokeColor={fixedColors.mapLayer} strokeWidth={2} fillColor="transparent" />
           )}
           {shouldRenderContent && routeData && (
-            <Geojson geojson={routeData} strokeColor="#FF0000" strokeWidth={3} />
+            <Geojson geojson={routeData} strokeColor={fixedColors.mapRoute} strokeWidth={3} />
           )}
           {renderedMarkers}
         </MapView>
@@ -324,13 +321,10 @@ function ViewMapScreen() {
 
       {/* Legend button (visible when legend is closed) */}
       {!shouldBlockMapRender && !legendVisible && (
-        <IconButton
+        <MapButton
           accessibilityLabel={t("mapView.legend")}
           icon="map-legend"
-          size={24}
-          iconColor={theme.colors.primary}
-          containerColor={theme.colors.surface}
-          style={[styles.floatBtn, { top: insets.top + MAP_LEGEND_TOP_OFFSET, left: MAP_OVERLAY_MARGIN }]}
+          style={{ top: insets.top + MAP_LEGEND_TOP_OFFSET, left: MAP_OVERLAY_MARGIN }}
           onPress={() => setLegendVisible(true)}
         />
       )}
@@ -345,7 +339,6 @@ function ViewMapScreen() {
         hasCurrentPoint={!!highlightSurveyPointId}
         topOffset={insets.top + MAP_LEGEND_TOP_OFFSET}
         t={t}
-        theme={theme}
       />
 
       {/* Layers button */}
@@ -354,8 +347,8 @@ function ViewMapScreen() {
           <FAB
             icon="layers"
             onPress={() => setMenuVisible(!menuVisible)}
-            style={[styles.fab, { backgroundColor: theme.colors.surface }]}
-            color={theme.colors.primary}
+            style={[styles.fab, { backgroundColor: tokens.surface }]}
+            color={tokens.primary}
           />
         </View>
       )}
@@ -368,44 +361,34 @@ function ViewMapScreen() {
         setMapType={setMapType}
         bottomOffset={layerMenuBottomOffset}
         t={t}
-        theme={theme}
       />
 
       {/* GPS zoom button */}
       {!shouldBlockMapRender && (
-        <IconButton
+        <MapButton
           accessibilityLabel={t("common.myLocation")}
           icon="crosshairs-gps"
-          size={24}
-          iconColor={theme.colors.primary}
-          containerColor={theme.colors.surface}
-          style={[styles.floatBtn, { top: insets.top + 10, right: MAP_OVERLAY_MARGIN }]}
+          style={{ top: insets.top + 10, right: MAP_OVERLAY_MARGIN }}
           onPress={handleZoomToUser}
         />
       )}
 
       {/* Zoom to the project's map/layer feature (geojson_layer) */}
       {!shouldBlockMapRender && layerData && (
-        <IconButton
+        <MapButton
           accessibilityLabel={t("common.map")}
           icon="map"
-          size={24}
-          iconColor={theme.colors.primary}
-          containerColor={theme.colors.surface}
-          style={[styles.floatBtn, { top: insets.top + 10 + MAP_OVERLAY_BUTTON_GAP, right: MAP_OVERLAY_MARGIN }]}
+          style={{ top: insets.top + 10 + MAP_OVERLAY_BUTTON_GAP, right: MAP_OVERLAY_MARGIN }}
           onPress={handleZoomToLayer}
         />
       )}
 
       {/* Zoom to the project's field route (geojson_field_route) */}
       {!shouldBlockMapRender && routeData && (
-        <IconButton
+        <MapButton
           accessibilityLabel={t("projectView.fieldRoute")}
           icon="routes"
-          size={24}
-          iconColor={theme.colors.primary}
-          containerColor={theme.colors.surface}
-          style={[styles.floatBtn, { top: insets.top + 10 + 2 * MAP_OVERLAY_BUTTON_GAP, right: MAP_OVERLAY_MARGIN }]}
+          style={{ top: insets.top + 10 + 2 * MAP_OVERLAY_BUTTON_GAP, right: MAP_OVERLAY_MARGIN }}
           onPress={handleZoomToRoute}
         />
       )}
@@ -430,7 +413,6 @@ const styles = StyleSheet.create({
   },
   fabContainer: { position: 'absolute', right: 16 },
   fab: { elevation: 4 },
-  floatBtn: { position: 'absolute', elevation: 4 },
 });
 
 export default function WrappedViewMapScreen() {

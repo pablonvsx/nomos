@@ -55,6 +55,7 @@ Map overlays sit on tiles, not on app surfaces, so they are the same in both the
 | Token | Value | Use |
 |---|---|---|
 | `mapLayer` | `#4A90E2` | Imported GeoJSON layer |
+| `mapLayerFill` | `rgba(74, 144, 226, 0.2)` | Fill of the layer polygons in the location picker |
 | `mapRoute` | `#FF0000` | Imported route |
 | `mapCurrentPoint` | `#00C853` | Current or highlighted point |
 | `mapPoint` | `#FFD700` | Collected points |
@@ -115,15 +116,16 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `Button` | Height 48, radius 14, `smallBold`. `primary` (fill), `secondary` (`surfaceRaised` + border), `link` (transparent, `primarySoft`), `destructive` (`danger` fill, `onStatus` text). Pressed opacity 0.8, disabled 0.4, busy label while saving | Paper `Button` |
 | `Card` | `surface`, hairline `border`, radius 20, padding 16, gap 8, optional `subtitle` title. With a press action, pressed opacity 0.8; as a selectable option, 2 px `primary` border when chosen | Paper `Card` |
 | `Chip`, `ChipGroup`, `MultiChipGroup` | Height 40, round. Off: `surfaceRaised` + border. On: `primary` + `onPrimary`. Tap again clears a single choice where the field is optional | `SurveySelect`, `SurfaceCoverInput`, option chips |
-| `TextField` | `small` label above, optional hint and unit, box 48, radius 12, `surfaceRaised`, `borderStrong`; `danger` border and message on error | Paper `TextInput` |
+| `TextField` | `small` label above, optional hint and unit, box 48, radius 12, `surfaceRaised`, `borderStrong`; `danger` border and message on error; optional 48 icon action at the end of the box | Paper `TextInput` |
 | `SelectField` | Looks like `TextField`, opens a modal | Pickers |
 | `ModalSheet` | Scrim, centered sheet, `surface`, border, radius 20, margin 16, padding 16, max height 85%, max width 560, `subtitle` title, scrolling body | Custom modals, `ModalBody` |
 | Modal footer | Forms: stacked, primary then secondary then `link` cancel. Confirmations: two buttons side by side, cancel on the left | `ModalActions` |
-| `Screen` | Scroll container, `background`, padding 16, max content width (section 8) | Root `View`/`ScrollView` of each screen |
+| `Screen` | Scroll container, `background`, padding 16, max content width (section 8); optional footer fixed below the scroll, `surface` with a top `border` | Root `View`/`ScrollView` of each screen |
 | `ListRow` | At least 48 high: icon in `textSecondary`, title in `default`, description in `small` `textSecondary`, element on the right; a checked row works as a radio option. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
 | `StatRow` | Label left in `textSecondary`, value right in `smallBold` | Detail screens |
 | `ProgressBar` | Height 8, round, `surfaceRaised` track, `primary` fill | Paper `ProgressBar` |
 | `EmptyState` | Optional `subtitle` title and one sentence in `textSecondary` saying what to do | Empty lists |
+| `MapButton` | Round, 48, `surface`, `primary` icon, with a shadow (section 3) | Floating `IconButton` over the maps |
 | Navigation frame | Header on `background` with no shadow line; tab bar on `surface` with a top `border`; active tab `primarySoft` | `app/_layout.tsx`, `app/(tabs)/_layout.tsx` |
 
 Domain components keep their behavior and take the tokens: `KuchlerMatrix`, `SoilProfileInput`, `ImpactList`, `SpeciesInput`, `PhotoInput`, `AudioNotesInput`, `MapLegend`, `LayerMenu`, `ErrorBoundary`.

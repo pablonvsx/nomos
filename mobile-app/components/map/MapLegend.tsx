@@ -1,7 +1,9 @@
 import React from "react";
 import { View, StyleSheet } from "react-native";
-import { IconButton, Text } from "react-native-paper";
-import type { MD3Theme } from "react-native-paper";
+import { IconButton } from "react-native-paper";
+import { AppText } from "@/components/ui/AppText";
+import { fixedColors, radius, spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 import { MAP_OVERLAY_MARGIN, MAP_OVERLAY_SHADOW } from "./map-overlay-styles";
 
 interface MapLegendProps {
@@ -13,7 +15,6 @@ interface MapLegendProps {
   hasCurrentPoint: boolean;
   topOffset: number;
   t: (key: string) => string;
-  theme: MD3Theme;
 }
 
 export function MapLegend({
@@ -25,29 +26,25 @@ export function MapLegend({
   hasCurrentPoint,
   topOffset,
   t,
-  theme,
 }: MapLegendProps) {
+  const tokens = useTokens();
+
   if (!visible) return null;
 
   return (
     <View
       style={[
         styles.legendContainer,
-        { top: topOffset, backgroundColor: theme.colors.surface },
+        { top: topOffset, backgroundColor: tokens.surface },
       ]}
     >
       <View style={styles.legendHeader}>
-        <Text
-          variant="titleSmall"
-          style={[styles.legendTitle, { color: theme.colors.onSurface }]}
-        >
-          {t("mapView.legend")}
-        </Text>
+        <AppText variant="smallBold">{t("mapView.legend")}</AppText>
         <IconButton
           accessibilityLabel={t("common.close")}
           icon="close"
           size={16}
-          iconColor={theme.colors.onSurface}
+          iconColor={tokens.text}
           onPress={onClose}
           style={styles.legendClose}
         />
@@ -55,47 +52,38 @@ export function MapLegend({
 
       {hasLayer && (
         <View style={styles.legendItem}>
-          <View style={[styles.legendLine, { backgroundColor: "#4A90E2" }]} />
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurface }}>
-            {t("mapView.map")}
-          </Text>
+          <View style={[styles.legendLine, { backgroundColor: fixedColors.mapLayer }]} />
+          <AppText variant="small">{t("mapView.map")}</AppText>
         </View>
       )}
 
       {hasRoute && (
         <View style={styles.legendItem}>
-          <View style={[styles.legendLine, { backgroundColor: "#FF0000" }]} />
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurface }}>
-            {t("mapView.route")}
-          </Text>
+          <View style={[styles.legendLine, { backgroundColor: fixedColors.mapRoute }]} />
+          <AppText variant="small">{t("mapView.route")}</AppText>
         </View>
       )}
 
       {hasCurrentPoint && (
         <View style={styles.legendItem}>
-          <View style={[styles.legendMarker, { backgroundColor: "#00C853" }]} />
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurface }}>
-            {t("mapView.currentPoint")}
-          </Text>
+          <View style={[styles.legendMarker, { backgroundColor: fixedColors.mapCurrentPoint }]} />
+          <AppText variant="small">{t("mapView.currentPoint")}</AppText>
         </View>
       )}
 
       {pointsCount > 0 && (
         <View style={styles.legendItem}>
-          <View style={[styles.legendMarker, { backgroundColor: "#FFD700" }]} />
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurface }}>
+          <View style={[styles.legendMarker, { backgroundColor: fixedColors.mapPoint }]} />
+          <AppText variant="small">
             {t("mapView.points")} ({pointsCount})
-          </Text>
+          </AppText>
         </View>
       )}
 
       {!hasLayer && !hasRoute && pointsCount === 0 && (
-        <Text
-          variant="bodySmall"
-          style={[styles.noDataText, { color: theme.colors.onSurfaceVariant }]}
-        >
+        <AppText variant="small" color="textSecondary" style={styles.noDataText}>
           {t("mapView.noData")}
-        </Text>
+        </AppText>
       )}
     </View>
   );
@@ -105,8 +93,8 @@ const styles = StyleSheet.create({
   legendContainer: {
     position: "absolute",
     left: MAP_OVERLAY_MARGIN,
-    padding: 12,
-    borderRadius: 8,
+    padding: spacing.three,
+    borderRadius: radius.small,
     minWidth: 160,
     ...MAP_OVERLAY_SHADOW,
   },
@@ -116,7 +104,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8,
   },
-  legendTitle: { fontWeight: "bold" },
   legendClose: { margin: 0, width: 24, height: 24 },
   legendItem: { flexDirection: "row", alignItems: "center", marginVertical: 4 },
   legendLine: { width: 20, height: 3, borderRadius: 1.5, marginRight: 8 },
@@ -127,5 +114,5 @@ const styles = StyleSheet.create({
     marginRight: 8,
     marginLeft: 4,
   },
-  noDataText: { fontStyle: "italic", opacity: 0.7 },
+  noDataText: { fontStyle: "italic" },
 });

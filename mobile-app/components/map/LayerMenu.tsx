@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from "react";
 import { View, Animated, Platform, StyleSheet } from "react-native";
-import { IconButton, Text } from "react-native-paper";
-import type { MD3Theme } from "react-native-paper";
+import { IconButton } from "react-native-paper";
 import type { MapType } from "react-native-maps";
+import { AppText } from "@/components/ui/AppText";
+import { radius } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 import { MAP_OVERLAY_SHADOW } from "./map-overlay-styles";
 
 interface LayerMenuProps {
@@ -12,7 +14,6 @@ interface LayerMenuProps {
   setMapType: (type: MapType) => void;
   bottomOffset: number;
   t: (key: string) => string;
-  theme: MD3Theme;
 }
 
 const AVAILABLE_MAP_TYPES: MapType[] =
@@ -46,8 +47,8 @@ export function LayerMenu({
   setMapType,
   bottomOffset,
   t,
-  theme,
 }: LayerMenuProps) {
+  const tokens = useTokens();
   const animatedHeight = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -80,23 +81,20 @@ export function LayerMenu({
           right: 16,
           height: menuHeight,
           opacity,
-          backgroundColor: theme.colors.surface,
+          backgroundColor: tokens.surface,
         },
       ]}
     >
       <View style={styles.menuContent}>
         <View style={styles.menuHeader}>
-          <Text
-            variant="titleSmall"
-            style={[styles.menuTitle, { color: theme.colors.onSurface }]}
-          >
+          <AppText variant="smallBold" style={styles.menuTitle}>
             {t("mapView.mapType")}
-          </Text>
+          </AppText>
           <IconButton
             accessibilityLabel={t("common.close")}
             icon="close"
             size={18}
-            iconColor={theme.colors.onSurface}
+            iconColor={tokens.text}
             onPress={onClose}
             style={styles.menuCloseBtn}
           />
@@ -107,20 +105,14 @@ export function LayerMenu({
               <IconButton
                 accessibilityLabel={t(`mapView.${type}`)}
                 icon={getIconForType(type)}
-                iconColor={
-                  mapType === type
-                    ? theme.colors.primary
-                    : theme.colors.onSurfaceVariant
-                }
+                iconColor={mapType === type ? tokens.primary : tokens.textSecondary}
                 selected={mapType === type}
                 onPress={() => {
                   setMapType(type);
                   onClose();
                 }}
               />
-              <Text variant="bodySmall" style={{ color: theme.colors.onSurface }}>
-                {t(`mapView.${type}`)}
-              </Text>
+              <AppText variant="small">{t(`mapView.${type}`)}</AppText>
             </View>
           ))}
         </View>
@@ -132,7 +124,7 @@ export function LayerMenu({
 const styles = StyleSheet.create({
   expandableMenu: {
     position: "absolute",
-    borderRadius: 12,
+    borderRadius: radius.small,
     overflow: "hidden",
     minWidth: 160,
     ...MAP_OVERLAY_SHADOW,
@@ -148,7 +140,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   menuTitle: {
-    fontWeight: "bold",
     flex: 1,
   },
   menuCloseBtn: {

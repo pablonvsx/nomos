@@ -73,6 +73,7 @@ export const themeColors: Record<ColorMode, ThemeTokens> = {
 /** Colors that are the same in both themes. */
 export const fixedColors = {
   mapLayer: "#4A90E2",
+  mapLayerFill: "rgba(74, 144, 226, 0.2)",
   mapRoute: "#FF0000",
   mapCurrentPoint: "#00C853",
   mapPoint: "#FFD700",

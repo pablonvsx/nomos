@@ -326,6 +326,7 @@
     "pointsImportOwnerEmailWarning": "The owner email recorded in this package differs from the account connected on this device. Review the source before approving the imported data."
   },
   "mapView": {
+    "apiKeyMissing": "Google Maps API key is not configured in this build profile. Configure GOOGLE_MAPS_API_KEY on EAS environment and generate a new APK.",
     "title": "Project Map",
     "loadError": "Could not load data.",
     "locationError": "Could not get your location.",
@@ -355,6 +356,7 @@
     "noData": "No georeferenced data"
   },
   "insertLocation": {
+    "toggleSign": "Change the sign of {{field}}",
     "title": "New Collection",
     "customProtocol": "Custom Protocol",
     "noInstructions": "No specific instructions were provided for this protocol.",
