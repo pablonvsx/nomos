@@ -130,6 +130,18 @@ function Gallery() {
       <Card>
         <AppText>{t("gallery.cardBody")}</AppText>
       </Card>
+      <Card title={t("gallery.cardTitle")} onPress={noop}>
+        <AppText>{t("gallery.cardBody")}</AppText>
+      </Card>
+      {options.map((option) => (
+        <Card
+          key={option.value}
+          selected={single === option.value}
+          onPress={() => setSingle(option.value)}
+        >
+          <AppText>{option.label}</AppText>
+        </Card>
+      ))}
 
       <Card title="Chip">
         <View style={styles.row}>
@@ -245,6 +257,7 @@ function Gallery() {
 
       <Card title="EmptyState">
         <EmptyState message={t("gallery.emptyMessage")} />
+        <EmptyState title={t("gallery.cardTitle")} message={t("gallery.emptyMessage")} />
       </Card>
 
       {LONG_LANGUAGES.map((language) => {

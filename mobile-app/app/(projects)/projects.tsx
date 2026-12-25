@@ -1,15 +1,6 @@
 import React, { useState, useCallback } from "react";
-import { View, FlatList, StyleSheet } from "react-native";
-import {
-  FAB,
-  Card,
-  Text,
-  Button,
-  ActivityIndicator,
-  SegmentedButtons,
-  IconButton,
-  useTheme as usePaperTheme,
-} from "react-native-paper";
+import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
+import { FAB, IconButton, useTheme as usePaperTheme } from "react-native-paper";
 import { useRouter, useFocusEffect, Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as DocumentPicker from "expo-document-picker";
@@ -21,7 +12,13 @@ import { OperationProgressBanner } from "@/components/ui/OperationProgressBanner
 import { closeModalThenShow } from "@/core/ui/close-then-show";
 import { waitForModalClose } from "@/core/ui/wait-for-modal-close";
 import { useI18n } from "@/contexts/i18n-context";
-import { BUTTON_RADIUS, SEGMENTED_BUTTONS_SHAPE_THEME } from "@/constants/shape";
+import { Card } from "@/components/ui/Card";
+import { AppText } from "@/components/ui/AppText";
+import { ChipGroup } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { spacing } from "@/constants/tokens";
+import { useTheme } from "@/contexts/theme-context";
+import { useTokens } from "@/hooks/use-tokens";
 
 // Internal imports: Database queries and Types
 import { getAllProjects } from "@/db/queries/projects";
@@ -50,7 +47,11 @@ import { validateImportedProtocol } from "@/modules/custom/protocol-validation";
 
 export default function ProjectsScreen() {
   const router = useRouter();
+  const tokens = useTokens();
+  const { isDarkMode } = useTheme();
+  // Only for the disabled color, which the Paper theme derives from the tokens.
   const paperTheme = usePaperTheme();
+  const actionColor = isDarkMode ? tokens.text : tokens.primary;
   const insets = useSafeAreaInsets();
   const { alert, confirm } = useAlertDialog();
   const { t, currentLanguage } = useI18n();
@@ -62,7 +63,7 @@ export default function ProjectsScreen() {
   const unavailable = {
     note: t("common.unavailableInExpoGo"),
     iconColor: paperTheme.colors.onSurfaceDisabled,
-    labelColor: paperTheme.colors.outline,
+    labelColor: tokens.textSecondary,
   };
 
   // State Management
@@ -351,86 +352,39 @@ export default function ProjectsScreen() {
       router.push(`/project-details/${item.id}` as any);
     };
 
+    const isNative = resolveManifestId(item) !== "custom";
+
     return (
-      <Card
-        style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}
-        onPress={handlePress}
-        mode="elevated"
-      >
-        <Card.Content>
-          <View style={styles.cardHeader}>
-            <Text
-              variant="titleMedium"
-              style={styles.projectTitle}
-              numberOfLines={1}
-            >
-              {item.name}
-            </Text>
-          </View>
+      <Card title={item.name} onPress={handlePress}>
+        {/* Metadata Section */}
+        <View>
+          <AppText variant="small" color="textSecondary">
+            {t("projectsList.protocol")}{" "}
+            <AppText variant="smallBold">{protocolNames[item.protocol_id] || item.protocol_id}</AppText>
+          </AppText>
+          <AppText variant="small" color="textSecondary">
+            {t("projectsList.theme")}{" "}
+            <AppText variant="smallBold">{protocolThemes[item.protocol_id] || item.protocol_id}</AppText>
+          </AppText>
+        </View>
 
-          {/* Metadata Section */}
-          <View style={styles.metaContainer}>
-            <Text
-              variant="bodyMedium"
-              style={{ color: paperTheme.colors.secondary, textAlign: "justify" }}
-            >
-              {t("projectsList.protocol")}{" "}
-              <Text style={{ fontWeight: "bold" }}>
-                {protocolNames[item.protocol_id] || item.protocol_id}
-              </Text>
-            </Text>
+        {/* Updated-at + origin badge share one compact row so the badge
+            no longer competes with the title for header space. */}
+        <View style={styles.footerRow}>
+          <AppText variant="small" color="textSecondary" style={styles.dateText}>
+            {t("projectsList.updatedAt")} {new Date(item.last_updated).toLocaleDateString()}
+          </AppText>
 
-            <Text
-              variant="bodyMedium"
-              style={{
-                color: paperTheme.colors.secondary,
-                marginTop: 2,
-                textAlign: "justify",
-              }}
-            >
-              {t("projectsList.theme")}{" "}
-              <Text style={{ fontWeight: "bold" }}>
-                {protocolThemes[item.protocol_id] || item.protocol_id}
-              </Text>
-            </Text>
-
-            {/* Updated-at + origin badge share one compact row so the badge
-                no longer competes with the title for header space. */}
-            <View style={styles.footerRow}>
-              <Text
-                variant="labelSmall"
-                style={styles.dateText}
-                numberOfLines={1}
-              >
-                {t("projectsList.updatedAt")}{" "}
-                {new Date(item.last_updated).toLocaleDateString()}
-              </Text>
-
-              {/* Origin label indicating the protocol's origin, not its
-                  specific name (already shown above): "Nomos" for any
-                  native/built-in protocol (Paisageo today, more may be added
-                  later), "Personalizado" for protocols the user created
-                  themselves. Plain colored text (no Chip/pill) so it reads
-                  at the same size as the updated-at text next to it. */}
-              <Text
-                variant="labelSmall"
-                style={[
-                  styles.originLabel,
-                  {
-                    color:
-                      resolveManifestId(item) !== "custom"
-                        ? paperTheme.colors.primary
-                        : paperTheme.colors.secondary,
-                  },
-                ]}
-              >
-                {resolveManifestId(item) !== "custom"
-                  ? t("projectsList.native")
-                  : t("projectsList.custom")}
-              </Text>
-            </View>
-          </View>
-        </Card.Content>
+          {/* Origin label indicating the protocol's origin, not its
+              specific name (already shown above): "Nomos" for any
+              native/built-in protocol (Paisageo today, more may be added
+              later), "Personalizado" for protocols the user created
+              themselves. Plain colored text (no Chip/pill) so it reads
+              at the same size as the updated-at text next to it. */}
+          <AppText variant="smallBold" color={isNative ? "primary" : "primarySoft"}>
+            {isNative ? t("projectsList.native") : t("projectsList.custom")}
+          </AppText>
+        </View>
       </Card>
     );
   };
@@ -444,63 +398,17 @@ export default function ProjectsScreen() {
     );
 
     return (
-      <Card
-        style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}
-        mode="elevated"
-      >
-        <Card.Content>
-          <View style={styles.cardHeader}>
-            <View style={{ flex: 1 }}>
-              <Text variant="titleMedium" style={styles.projectTitle}>
-                {item.name}
-              </Text>
+      <Card title={item.name}>
+        {item.theme ? <AppText color="textSecondary">{item.theme}</AppText> : null}
+        {item.description ? <AppText color="textSecondary">{item.description}</AppText> : null}
 
-              {item.theme && (
-                <Text
-                  variant="bodyMedium"
-                  style={{
-                    color: paperTheme.colors.secondary,
-                    marginTop: 2,
-                    textAlign: "justify",
-                  }}
-                >
-                  {item.theme}
-                </Text>
-              )}
+        <AppText variant="small" color="textSecondary">
+          {sectionCount}{" "}
+          {sectionCount === 1 ? t("protocol.sectionSingular") : t("protocol.sectionPlural")} • {fieldCount}{" "}
+          {fieldCount === 1 ? t("protocol.fieldSingular") : t("protocol.fieldPlural")}
+        </AppText>
 
-              {item.description && (
-                <Text
-                  variant="bodyMedium"
-                  style={{
-                    color: paperTheme.colors.secondary,
-                    marginTop: 4,
-                    textAlign: "justify",
-                  }}
-                >
-                  {item.description}
-                </Text>
-              )}
-
-              <View style={styles.metaContainer}>
-                <Text
-                  variant="bodySmall"
-                  style={{ color: paperTheme.colors.secondary }}
-                >
-                  {sectionCount}{" "}
-                  {sectionCount === 1
-                    ? t("protocol.sectionSingular")
-                    : t("protocol.sectionPlural")}{" "}
-                  • {fieldCount}{" "}
-                  {fieldCount === 1
-                    ? t("protocol.fieldSingular")
-                    : t("protocol.fieldPlural")}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </Card.Content>
-
-        <Card.Actions>
+        <View style={styles.actions}>
           <IconButton
             accessibilityLabel={t("common.export")}
             icon="export"
@@ -519,7 +427,7 @@ export default function ProjectsScreen() {
             size={20}
             onPress={() => handleDeleteProtocol(item)}
           />
-        </Card.Actions>
+        </View>
       </Card>
     );
   };
@@ -527,34 +435,20 @@ export default function ProjectsScreen() {
   const isProjectsTab = activeTab === "projects";
 
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: paperTheme.colors.background },
-      ]}
-    >
+    <View style={[styles.container, { backgroundColor: tokens.background }]}>
       {/* Stack Header Configuration */}
       <Stack.Screen
         options={{ title: t("projectsList.title"), headerBackTitle: "" }}
       />
 
       <View style={styles.tabsContainer}>
-        <SegmentedButtons
-          theme={SEGMENTED_BUTTONS_SHAPE_THEME}
-          value={activeTab}
-          onValueChange={(value) =>
-            setActiveTab(value as "projects" | "protocols")
-          }
-          buttons={[
-            {
-              value: "projects",
-              label: t("projectsList.tabProjects"),
-            },
-            {
-              value: "protocols",
-              label: t("projectsList.tabProtocols"),
-            },
+        <ChipGroup
+          options={[
+            { value: "projects", label: t("projectsList.tabProjects") },
+            { value: "protocols", label: t("projectsList.tabProtocols") },
           ]}
+          value={activeTab}
+          onChange={setActiveTab}
         />
       </View>
 
@@ -563,12 +457,7 @@ export default function ProjectsScreen() {
       {/* Main Content List */}
       <View style={styles.content}>
         {isLoading ? (
-          <ActivityIndicator
-            animating={true}
-            size="large"
-            style={styles.loader}
-            color={paperTheme.colors.primary}
-          />
+          <ActivityIndicator size="large" style={styles.loader} color={tokens.primary} />
         ) : isProjectsTab ? (
           <FlatList
             data={projects}
@@ -576,26 +465,7 @@ export default function ProjectsScreen() {
             renderItem={renderProjectCard}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <Text
-                  variant="titleMedium"
-                  style={[
-                    styles.emptyText,
-                    { color: paperTheme.colors.onSurface },
-                  ]}
-                >
-                  {t("projectsList.noProjects")}
-                </Text>
-                <Text
-                  variant="bodyMedium"
-                  style={[
-                    styles.emptySubText,
-                    { color: paperTheme.colors.secondary },
-                  ]}
-                >
-                  {t("projectsList.emptyTip")}
-                </Text>
-              </View>
+              <EmptyState title={t("projectsList.noProjects")} message={t("projectsList.emptyTip")} />
             }
           />
         ) : (
@@ -605,26 +475,7 @@ export default function ProjectsScreen() {
             renderItem={renderProtocolCard}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <Text
-                  variant="titleMedium"
-                  style={[
-                    styles.emptyText,
-                    { color: paperTheme.colors.onSurface },
-                  ]}
-                >
-                  {t("protocol.noProtocolsYet")}
-                </Text>
-                <Text
-                  variant="bodyMedium"
-                  style={[
-                    styles.emptySubText,
-                    { color: paperTheme.colors.secondary },
-                  ]}
-                >
-                  {t("protocol.createFirstProtocol")}
-                </Text>
-              </View>
+              <EmptyState title={t("protocol.noProtocolsYet")} message={t("protocol.createFirstProtocol")} />
             }
           />
         )}
@@ -639,8 +490,8 @@ export default function ProjectsScreen() {
         open={isProjectsTab ? projectFabOpen : protocolFabOpen}
         visible
         icon={(isProjectsTab ? projectFabOpen : protocolFabOpen) ? "close" : "plus"}
-        color={paperTheme.colors.onPrimary}
-        fabStyle={{ backgroundColor: paperTheme.colors.primary }}
+        color={tokens.onPrimary}
+        fabStyle={{ backgroundColor: tokens.primary }}
         // Hidden while an import/export runs: it is the trigger, so this is what prevents double taps.
         actions={
           busy
@@ -651,26 +502,20 @@ export default function ProjectsScreen() {
                   icon: "folder-plus",
                   label: t("projectsList.newProject"),
                   onPress: () => router.push("/project/new"),
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
+                  color: actionColor,
                 },
                 {
                   icon: "import",
                   label: t("projectsList.importProject"),
                   onPress: handleImportProject,
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
+                  color: actionColor,
                 },
                 gateAction(
                   {
                     icon: "cloud-download",
                     label: t("driveRestore.restoreAction"),
                     onPress: handleRestoreFromDrive,
-                    color: paperTheme.dark
-                      ? paperTheme.colors.onSurface
-                      : paperTheme.colors.primary,
+                    color: actionColor,
                   },
                   driveAvailable,
                   unavailable,
@@ -681,29 +526,19 @@ export default function ProjectsScreen() {
                   icon: "file-document-plus",
                   label: t("protocol.createProtocol"),
                   onPress: () => router.push("/protocol/builder"),
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
+                  color: actionColor,
                 },
                 {
                   icon: "import",
                   label: t("protocol.importProtocol"),
                   onPress: handleImportProtocol,
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
+                  color: actionColor,
                 },
               ]
         }
         onStateChange={({ open }) =>
           isProjectsTab ? setProjectFabOpen(open) : setProtocolFabOpen(open)
         }
-        theme={{
-          colors: {
-            primary: paperTheme.colors.primary,
-            onPrimary: paperTheme.colors.onPrimary,
-          },
-        }}
       />
 
       <View
@@ -747,60 +582,34 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tabsContainer: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingHorizontal: spacing.three,
+    paddingTop: spacing.three,
+    paddingBottom: spacing.two,
   },
   content: {
     flex: 1,
   },
   listContent: {
-    padding: 16,
-    paddingTop: 8,
+    padding: spacing.three,
+    paddingTop: spacing.two,
+    // Room for the floating button.
     paddingBottom: 96,
-  },
-  card: {
-    marginBottom: 12,
-  },
-  cardHeader: {
-    marginBottom: 8,
-  },
-  projectTitle: {
-    fontWeight: "bold",
-  },
-  metaContainer: {
-    marginTop: 4,
+    gap: spacing.three,
   },
   footerRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 6,
+    gap: spacing.two,
   },
   dateText: {
     flex: 1,
-    marginRight: 8,
-    opacity: 0.6,
     fontStyle: "italic",
-    fontSize: 11,
   },
-  originLabel: {
-    fontSize: 11,
-    fontWeight: "600",
+  actions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
   },
   loader: {
     marginTop: 50,
-  },
-  emptyState: {
-    marginTop: 100,
-    alignItems: "center",
-    opacity: 0.7,
-  },
-  emptyText: {
-    marginBottom: 8,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  emptySubText: {
-    textAlign: "center",
   },
 });

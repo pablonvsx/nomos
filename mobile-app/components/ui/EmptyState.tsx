@@ -1,21 +1,37 @@
 import React from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
 import { spacing } from "@/constants/tokens";
 
-/** One sentence saying what to do when there is nothing to show. */
-export function EmptyState({ message }: { message: string }) {
+export interface EmptyStateProps {
+  title?: string;
+  /** One sentence saying what to do. */
+  message: string;
+}
+
+/** Shown when there is nothing to list. */
+export function EmptyState({ title, message }: EmptyStateProps) {
   return (
-    <AppText color="textSecondary" style={styles.message}>
-      {message}
-    </AppText>
+    <View style={styles.empty}>
+      {title ? (
+        <AppText variant="subtitle" style={styles.text}>
+          {title}
+        </AppText>
+      ) : null}
+      <AppText color="textSecondary" style={styles.text}>
+        {message}
+      </AppText>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  message: {
-    textAlign: "center",
+  empty: {
     padding: spacing.four,
+    gap: spacing.two,
+  },
+  text: {
+    textAlign: "center",
   },
 });
