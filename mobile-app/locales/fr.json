@@ -566,6 +566,8 @@
     }
   },
   "audio": {
+    "deleteNote": "Supprimer la note audio",
+    "deleteNoteConfirm": "Voulez-vous supprimer cette note audio ?",
     "sectionTitle": "Notes Audio",
     "recordNew": "Enregistrer une note audio",
     "stopRecording": "Arrêter",

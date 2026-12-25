@@ -1,14 +1,5 @@
-// src/components/survey/AudioNotesInput.tsx
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { View, StyleSheet } from "react-native";
-import {
-  Text,
-  Button,
-  Card,
-  IconButton,
-  useTheme,
-  ActivityIndicator,
-} from "react-native-paper";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import {
   useAudioRecorder,
   useAudioRecorderState,
@@ -18,9 +9,14 @@ import {
   RecordingPresets,
 } from "expo-audio";
 import type { AudioPlayer } from "expo-audio";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { IconAction } from "@/components/ui/IconAction";
+import { radius, size, spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useAlertDialog } from "@/hooks/use-dialog";
-import { BUTTON_RADIUS } from "@/constants/shape";
+import { useTokens } from "@/hooks/use-tokens";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -57,9 +53,9 @@ function formatDuration(seconds: number): string {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AudioNotesInput({ value, onChange }: AudioNotesInputProps) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
-  const { alert } = useAlertDialog();
+  const { alert, confirm } = useAlertDialog();
 
   // Parsed note list
   const notes = parseAudioNotes(value);
@@ -97,7 +93,7 @@ export default function AudioNotesInput({ value, onChange }: AudioNotesInputProp
     if (!granted) {
       alert(
         t("survey.permissionDenied"),
-        t("audio.microphonePermissionMsg") || "Microphone access is required.",
+        t("audio.microphonePermissionMsg"),
       );
       return false;
     }
@@ -116,7 +112,7 @@ export default function AudioNotesInput({ value, onChange }: AudioNotesInputProp
       recorder.record();
     } catch (err) {
       console.error("Error starting recording:", err);
-      alert(t("common.error"), t("audio.recordError") || "Error starting recording.");
+      alert(t("common.error"), t("audio.recordError"));
     }
   };
 
@@ -139,7 +135,7 @@ export default function AudioNotesInput({ value, onChange }: AudioNotesInputProp
       onChange(JSON.stringify([...notes, newNote]));
     } catch (err) {
       console.error("Error stopping recording:", err);
-      alert(t("common.error"), t("audio.recordError") || "Error saving recording.");
+      alert(t("common.error"), t("audio.recordError"));
     }
   };
 
@@ -173,7 +169,7 @@ export default function AudioNotesInput({ value, onChange }: AudioNotesInputProp
         setPlayingIndex(index);
       } catch (err) {
         console.error("Error playing sound:", err);
-        alert(t("common.error"), t("audio.playError") || "Error playing audio.");
+        alert(t("common.error"), t("audio.playError"));
         releasePlayer();
       } finally {
         setIsLoadingSound(false);
@@ -184,8 +180,18 @@ export default function AudioNotesInput({ value, onChange }: AudioNotesInputProp
 
   // ── Delete note ──
   const handleDeleteNote = (index: number) => {
-    if (playingIndex === index) releasePlayer();
-    onChange(JSON.stringify(notes.filter((_, i) => i !== index)));
+    confirm(
+      t("audio.deleteNote"),
+      t("audio.deleteNoteConfirm"),
+      () => {
+        if (playingIndex === index) releasePlayer();
+        onChange(JSON.stringify(notes.filter((_, i) => i !== index)));
+      },
+      undefined,
+      t("common.remove"),
+      t("common.cancel"),
+      true,
+    );
   };
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -194,15 +200,12 @@ export default function AudioNotesInput({ value, onChange }: AudioNotesInputProp
   const recordingSeconds = Math.floor((recorderState.durationMillis ?? 0) / 1000);
 
   return (
-    <View>
+    <View style={styles.container}>
       {/* Empty state */}
       {notes.length === 0 && !isRecording && (
-        <Text
-          variant="bodySmall"
-          style={{ color: theme.colors.onSurfaceVariant, marginBottom: 8, fontStyle: "italic" }}
-        >
-          {t("audio.noAudioNotes") || "No audio notes recorded"}
-        </Text>
+        <AppText variant="small" color="textSecondary">
+          {t("audio.noAudioNotes")}
+        </AppText>
       )}
 
       {/* Audio note cards */}
@@ -211,45 +214,41 @@ export default function AudioNotesInput({ value, onChange }: AudioNotesInputProp
         return (
           <Card
             key={`${note.timestamp}-${index}`}
-            mode="outlined"
-            style={[styles.noteCard, { borderColor: theme.colors.outlineVariant }]}
+            style={[styles.noteCard, { backgroundColor: tokens.surfaceRaised }]}
           >
             <View style={styles.noteRow}>
               {/* Title + meta */}
-              <View style={{ flex: 1 }}>
-                <Text variant="bodyMedium" style={{ color: theme.colors.onSurface, fontWeight: "600" }}>
-                  {`audio_note_${index + 1}`}
-                </Text>
-                <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, fontVariant: ["tabular-nums"] }}>
+              <View style={styles.flex}>
+                <AppText variant="smallBold">{`audio_note_${index + 1}`}</AppText>
+                <AppText variant="small" color="textSecondary" style={styles.digits}>
                   {formatDuration(note.duration)}{" · "}
                   {new Date(note.timestamp).toLocaleDateString([], { day: "2-digit", month: "2-digit", year: "2-digit" })}
                   {" "}
                   {new Date(note.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                </Text>
+                </AppText>
               </View>
 
               {/* Play / Pause button */}
               {isLoadingSound && playingIndex === null ? (
-                <ActivityIndicator size={20} style={{ marginRight: 4 }} />
+                <View style={styles.loading}>
+                  <ActivityIndicator color={tokens.primary} />
+                </View>
               ) : (
-                <IconButton
+                <IconAction
                   accessibilityLabel={t(isPlaying ? "common.pause" : "common.play")}
                   icon={isPlaying ? "pause-circle" : "play-circle"}
-                  size={28}
-                  iconColor={isPlaying ? theme.colors.primary : theme.colors.onSurfaceVariant}
+                  iconSize={28}
+                  color={isPlaying ? "primarySoft" : "textSecondary"}
                   onPress={() => handlePlayNote(index)}
-                  style={{ margin: 0 }}
                 />
               )}
 
               {/* Delete button */}
-              <IconButton
+              <IconAction
                 accessibilityLabel={t("common.delete")}
                 icon="delete-outline"
-                size={20}
-                iconColor={theme.colors.error}
+                color="danger"
                 onPress={() => handleDeleteNote(index)}
-                style={{ margin: 0, marginLeft: -4 }}
               />
             </View>
           </Card>
@@ -258,38 +257,30 @@ export default function AudioNotesInput({ value, onChange }: AudioNotesInputProp
 
       {/* Recording in progress */}
       {isRecording ? (
-        <View style={[styles.recordingBar, { backgroundColor: theme.colors.errorContainer, borderColor: theme.colors.error }]}>
+        <View style={[styles.recordingBar, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.danger }]}>
           <View style={styles.recordingLeft}>
-            <View style={[styles.recordingDot, { backgroundColor: theme.colors.error }]} />
-            <Text variant="bodyMedium" style={{ color: theme.colors.onErrorContainer, fontVariant: ["tabular-nums"] }}>
+            <View style={[styles.recordingDot, { backgroundColor: tokens.danger }]} />
+            <AppText variant="smallBold" style={styles.digits}>
               {formatDuration(recordingSeconds)}
-            </Text>
-            <Text variant="bodySmall" style={{ color: theme.colors.onErrorContainer, marginLeft: 8 }}>
-              {t("audio.recording") || "Recording..."}
-            </Text>
+            </AppText>
+            <AppText variant="small" color="textSecondary" style={styles.shrink}>
+              {t("audio.recording")}
+            </AppText>
           </View>
           <Button
-            mode="contained"
-            buttonColor={theme.colors.error}
-            textColor={theme.colors.onError}
+            variant="destructive"
             icon="stop"
+            label={t("audio.stopRecording")}
             onPress={handleStopRecording}
-            compact
-            style={{ borderRadius: BUTTON_RADIUS }}
-          >
-            {t("audio.stopRecording") || "Stop"}
-          </Button>
+          />
         </View>
       ) : (
         <Button
-          mode="outlined"
+          variant="secondary"
           icon="microphone"
+          label={t("audio.recordNew")}
           onPress={handleStartRecording}
-          style={styles.recordButton}
-          textColor={theme.colors.primary}
-        >
-          {t("audio.recordNew") || "Record audio note"}
-        </Button>
+        />
       )}
     </View>
   );
@@ -298,46 +289,35 @@ export default function AudioNotesInput({ value, onChange }: AudioNotesInputProp
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  noteCard: {
-    marginBottom: 8,
-    borderRadius: 8,
-  },
-  noteRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  badge: {
-    borderRadius: 12,
-    width: 24,
-    height: 24,
+  container: { gap: spacing.two },
+  noteCard: { paddingVertical: spacing.one, paddingRight: spacing.one },
+  noteRow: { flexDirection: "row", alignItems: "center" },
+  flex: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  digits: { fontVariant: ["tabular-nums"] },
+  loading: {
+    width: size.control,
+    height: size.control,
     alignItems: "center",
     justifyContent: "center",
   },
   recordingBar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    padding: 12,
-    borderRadius: 8,
+    gap: spacing.two,
+    padding: spacing.two,
+    borderRadius: radius.small,
     borderWidth: 1,
-    marginBottom: 8,
   },
   recordingLeft: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.two,
   },
   recordingDot: {
     width: 10,
     height: 10,
-    borderRadius: 5,
-  },
-  recordButton: {
-    marginTop: 4,
-    borderStyle: "dashed",
-    borderRadius: BUTTON_RADIUS,
+    borderRadius: radius.full,
   },
 });

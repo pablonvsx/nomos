@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { View, StyleSheet, Image, ScrollView } from "react-native";
-import { Text, Button, Card, IconButton, useTheme, ProgressBar } from "react-native-paper";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { opacity, radius, size, spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useAlertDialog } from "@/hooks/use-dialog";
-import { BUTTON_RADIUS } from "@/constants/shape";
+import { useTokens } from "@/hooks/use-tokens";
 
 interface PhotoData {
   uri: string;
@@ -27,7 +32,7 @@ function sanitizePhotos(raw: any[]): PhotoData[] {
 }
 
 export default function PhotoInput({ value, onChange, maxPhotos = 10 }: Props) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const { alert, confirm } = useAlertDialog();
   const [photos, setPhotos] = useState<PhotoData[]>([]);
@@ -185,54 +190,46 @@ export default function PhotoInput({ value, onChange, maxPhotos = 10 }: Props) {
       {/* Action Buttons */}
       <View style={styles.buttonRow}>
         <Button
-          mode="contained-tonal"
+          variant="secondary"
           icon="camera"
+          label={t("survey.takePhoto")}
           onPress={takePhoto}
           disabled={isProcessing}
-          style={[styles.button, { borderRadius: BUTTON_RADIUS }]}
-        >
-          {t("survey.takePhoto")}
-        </Button>
+          style={styles.button}
+        />
         <Button
-          mode="contained-tonal"
+          variant="secondary"
           icon="image"
+          label={t("survey.gallery")}
           onPress={pickPhoto}
           disabled={isProcessing}
-          style={[styles.button, { borderRadius: BUTTON_RADIUS }]}
-        >
-          {t("survey.gallery")}
-        </Button>
+          style={styles.button}
+        />
       </View>
 
       {/* Loading / progress indicator while attaching photo(s) */}
       {isProcessing ? (
-        <View style={styles.progressContainer}>
-          <ProgressBar
-            indeterminate={progress.total === 0}
-            progress={progress.total > 0 ? progress.current / progress.total : 0}
-            color={theme.colors.primary}
-            style={styles.progressBar}
-          />
-          <Text
-            variant="bodySmall"
-            style={[styles.counter, { color: theme.colors.onSurfaceVariant }]}
-          >
+        <View style={styles.progress}>
+          {/* The total is unknown until the picker hands the photos over. */}
+          {progress.total > 0 ? (
+            <ProgressBar fraction={progress.current / progress.total} />
+          ) : (
+            <ActivityIndicator color={tokens.primary} />
+          )}
+          <AppText variant="small" color="textSecondary" style={styles.counter}>
             {progress.total > 0
               ? t("survey.attachingPhotos", { current: progress.current, total: progress.total })
               : t("survey.loadingPhotos")}
-          </Text>
+          </AppText>
         </View>
       ) : (
         /* Photo Counter */
-        <Text
-          variant="bodySmall"
-          style={[styles.counter, { color: theme.colors.onSurfaceVariant }]}
-        >
+        <AppText variant="small" color="textSecondary" style={styles.counter}>
           {photos.length}{" "}
           {photos.length === 1
             ? t("survey.photoAttached")
             : t("survey.photosAttached")}
-        </Text>
+        </AppText>
       )}
 
       {/* Photo Grid */}
@@ -240,67 +237,32 @@ export default function PhotoInput({ value, onChange, maxPhotos = 10 }: Props) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={true}
-          style={styles.photoScroll}
+          contentContainerStyle={styles.photoRow}
         >
           {photos.map((photo, index) => (
-            <Card
+            <View
               key={`${photo.timestamp}-${index}`}
-              style={[styles.photoCard, { borderColor: theme.colors.outlineVariant }]}
-              mode="outlined"
+              style={[styles.photoBox, { borderColor: tokens.border }]}
             >
-              <View style={styles.photoContainer}>
-                <Image
-                  source={{ uri: photo.uri }}
-                  style={styles.photo}
-                  resizeMode="cover"
-                />
-                <IconButton
-                  accessibilityLabel={t("common.close")}
-                  icon="close-circle"
-                  iconColor={theme.colors.error}
-                  size={24}
-                  onPress={() => removePhoto(index)}
-                  style={styles.removeButton}
-                />
-              </View>
-            </Card>
+              <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="cover" />
+              {/* Kept inside the thumbnail: Android ignores touches outside the parent. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("survey.removePhoto")}
+                onPress={() => removePhoto(index)}
+                style={({ pressed }) => [styles.remove, pressed && { opacity: opacity.pressed }]}
+              >
+                <View style={[styles.removeCircle, { backgroundColor: tokens.surface }]}>
+                  <MaterialCommunityIcons name="close" size={20} color={tokens.danger} />
+                </View>
+              </Pressable>
+            </View>
           ))}
         </ScrollView>
       )}
 
       {photos.length === 0 && (
-        <Card
-          mode="outlined"
-          style={[
-            styles.emptyCard,
-            {
-              backgroundColor: theme.colors.surfaceVariant,
-              borderColor: theme.colors.outline,
-            },
-          ]}
-        >
-          <Card.Content style={styles.emptyContent}>
-            <Text
-              variant="bodyMedium"
-              style={{
-                color: theme.colors.onSurfaceVariant,
-                textAlign: "center",
-              }}
-            >
-              {t("survey.noPhotos")}
-            </Text>
-            <Text
-              variant="bodySmall"
-              style={{
-                color: theme.colors.onSurfaceVariant,
-                textAlign: "center",
-                marginTop: 4,
-              }}
-            >
-              {t("survey.useButtonsToAdd")}
-            </Text>
-          </Card.Content>
-        </Card>
+        <EmptyState title={t("survey.noPhotos")} message={t("survey.useButtonsToAdd")} />
       )}
     </View>
   );
@@ -308,59 +270,49 @@ export default function PhotoInput({ value, onChange, maxPhotos = 10 }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    marginVertical: 8,
+    gap: spacing.two,
   },
   buttonRow: {
     flexDirection: "row",
-    gap: 8,
-    marginBottom: 12,
+    gap: spacing.two,
   },
   button: {
     flex: 1,
   },
+  progress: {
+    gap: spacing.two,
+  },
   counter: {
     textAlign: "center",
-    marginBottom: 12,
-    fontStyle: "italic",
   },
-  progressContainer: {
-    marginBottom: 12,
+  photoRow: {
+    gap: spacing.two,
   },
-  progressBar: {
-    height: 6,
-    borderRadius: 3,
-    marginBottom: 6,
-  },
-  photoScroll: {
-    marginTop: 8,
-  },
-  photoCard: {
-    marginRight: 12,
+  photoBox: {
     width: 150,
     height: 150,
-  },
-  photoContainer: {
-    position: "relative",
-    width: 150,
-    height: 150,
+    borderRadius: radius.small,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
   },
   photo: {
     width: "100%",
     height: "100%",
-    borderRadius: 8,
   },
-  removeButton: {
+  remove: {
     position: "absolute",
-    top: -8,
-    right: -8,
-    backgroundColor: "white",
-    borderRadius: 12,
-  },
-  emptyCard: {
-    marginTop: 8,
-  },
-  emptyContent: {
-    paddingVertical: 24,
+    top: 0,
+    right: 0,
+    width: size.control,
+    height: size.control,
     alignItems: "center",
+    justifyContent: "center",
+  },
+  removeCircle: {
+    width: spacing.five,
+    height: spacing.five,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
