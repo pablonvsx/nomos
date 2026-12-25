@@ -29,3 +29,8 @@ export function advanceProgress(previous: ProgressPosition, next: ProgressPositi
   if (next.total !== previous.total) return next;
   return { current: Math.max(previous.current, next.current), total: next.total };
 }
+
+/** Keeps a progress fraction between 0 and 1; anything that is not a number is 0. */
+export function clampFraction(fraction: number): number {
+  return Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
+}
