@@ -1,17 +1,20 @@
 import React from "react";
-import { View, StyleSheet, ScrollView, Linking } from "react-native";
-import { Text, Button, useTheme as usePaperTheme } from "react-native-paper";
+import { View, StyleSheet, Linking } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Screen } from "@/components/ui/Screen";
+import { spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useAlertDialog } from "@/hooks/use-dialog";
-import { BUTTON_RADIUS } from "@/constants/shape";
 import { PROJECT_PAGE_URL } from "@/constants/links";
 import { APP_VERSION_LABEL } from "@/constants/app-version";
 import { openExternalUrl } from "@/utils/open-external-url";
 import { useAppUpdateStatus } from "@/hooks/use-app-update-status";
+import { useTokens } from "@/hooks/use-tokens";
 
 export default function ResourcesScreen() {
-  const paperTheme = usePaperTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const { alert } = useAlertDialog();
   const updateState = useAppUpdateStatus();
@@ -35,95 +38,51 @@ export default function ResourcesScreen() {
           : t("resources.updateCheckFailed");
 
   return (
-    <ScrollView
-      style={[
-        styles.container,
-        { backgroundColor: paperTheme.colors.background },
-      ]}
-    >
-      <View style={styles.content}>
-        <View style={styles.headerContainer}>
-          <MaterialCommunityIcons
-            name="book-open-variant"
-            size={64}
-            color={paperTheme.colors.primary}
-          />
-          <Text
-            variant="headlineMedium"
-            style={[styles.title, { color: paperTheme.colors.onBackground }]}
-          >
-            {t("resources.title")}
-          </Text>
-        </View>
+    <Screen insetTop>
+      <View style={styles.headerContainer}>
+        <MaterialCommunityIcons name="book-open-variant" size={64} color={tokens.primary} />
+        <AppText variant="title" style={styles.centered}>
+          {t("resources.title")}
+        </AppText>
+      </View>
 
-        <Text
-          variant="bodyMedium"
-          style={[styles.paragraph, { color: paperTheme.colors.onSurface }]}
-        >
-          {t("resources.intro")}
-        </Text>
+      <AppText>{t("resources.intro")}</AppText>
 
-        <Button
-          mode="contained"
-          icon="open-in-new"
-          style={[styles.siteButton, { borderRadius: BUTTON_RADIUS }]}
-          accessibilityLabel={t("resources.openSiteA11y")}
-          onPress={openSite}
-        >
-          {t("resources.openSite")}
-        </Button>
+      <Button
+        label={t("resources.openSite")}
+        icon="open-in-new"
+        accessibilityLabel={t("resources.openSiteA11y")}
+        onPress={openSite}
+      />
 
-        <Text
-          variant="bodyMedium"
-          style={[styles.version, { color: paperTheme.colors.onSurfaceVariant }]}
-        >
+      <View style={styles.status}>
+        <AppText variant="small" color="textSecondary" style={styles.centered}>
           {t("resources.installedVersion", { version: APP_VERSION_LABEL })}
-        </Text>
-
-        <Text
-          variant="bodyMedium"
+        </AppText>
+        <AppText
+          variant="small"
+          color="textSecondary"
           accessibilityLiveRegion="polite"
-          style={[styles.updateStatus, { color: paperTheme.colors.onSurfaceVariant }]}
+          style={styles.centered}
         >
           {updateMessage}
-        </Text>
+        </AppText>
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 40,
-  },
   headerContainer: {
     alignItems: "center",
-    marginBottom: 24,
-    marginTop: 20,
+    gap: spacing.two,
+    paddingVertical: spacing.three,
   },
-  title: {
-    fontWeight: "bold",
-    marginTop: 12,
+  centered: {
     textAlign: "center",
   },
-  paragraph: {
-    lineHeight: 22,
-    textAlign: "justify",
-    marginBottom: 16,
-  },
-  siteButton: {
-    marginTop: 8,
-  },
-  version: {
-    marginTop: 32,
-    textAlign: "center",
-  },
-  updateStatus: {
-    marginTop: 4,
-    textAlign: "center",
+  status: {
+    marginTop: spacing.three,
+    gap: spacing.one,
   },
 });

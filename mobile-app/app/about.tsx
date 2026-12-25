@@ -1,21 +1,35 @@
 import React from "react";
-import { View, StyleSheet, ScrollView, Linking, Image } from "react-native";
-import {
-  Text,
-  Card,
-  Divider,
-  List,
-  useTheme as usePaperTheme,
-  Button,
-} from "react-native-paper";
+import { View, StyleSheet, Linking, Image, type ImageSourcePropType, type ImageStyle } from "react-native";
 import { Stack } from "expo-router";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ListRow } from "@/components/ui/ListRow";
+import { Screen } from "@/components/ui/Screen";
+import { fixedColors, radius, spacing } from "@/constants/tokens";
 import { useI18n } from "../contexts/i18n-context";
-import { BUTTON_RADIUS } from "@/constants/shape";
-import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
+import { useTokens } from "@/hooks/use-tokens";
+
+/** A row of external links under an entry. */
+function LinkRow({ links }: { links: { label: string; url: string }[] }) {
+  return (
+    <View style={styles.linkRow}>
+      {links.map((link) => (
+        <Button
+          key={link.url}
+          variant="link"
+          label={link.label}
+          icon="open-in-new"
+          onPress={() => Linking.openURL(link.url)}
+          style={styles.link}
+        />
+      ))}
+    </View>
+  );
+}
 
 export default function AboutScreen() {
-  const paperTheme = usePaperTheme();
-  const bottomPadding = useBottomContentPadding();
+  const tokens = useTokens();
   const { t } = useI18n();
 
   const openLicenseLink = () => {
@@ -41,29 +55,26 @@ export default function AboutScreen() {
     paisageoInstagram: "https://www.instagram.com/paisageo.ufpe",
   };
 
+  const institutionLogos: { source: ImageSourcePropType; style?: ImageStyle }[] = [
+    { source: require("../assets/images/logos_insti/ufpe_logo.png"), style: styles.institutionLogoUfpe },
+    { source: require("../assets/images/logos_insti/capes_logo.png") },
+    { source: require("../assets/images/logos_insti/ppgeo_logo.png"), style: styles.institutionLogoPpgeo },
+    {
+      source: require("../assets/images/logos_insti/intetropicos_logo.png"),
+      style: styles.institutionLogoIntertropicos,
+    },
+    { source: require("../assets/images/logos_insti/paisageo.png"), style: styles.institutionLogoPaisageo },
+  ];
+
   return (
-    <ScrollView
-      style={[
-        styles.container,
-        { backgroundColor: paperTheme.colors.background },
-      ]}
-      contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
-    >
+    <Screen>
       {/* Configures the Stack Header for this screen */}
-      <Stack.Screen
-        options={{ title: t("about.title"), headerBackTitle: "" }}
-      />
+      <Stack.Screen options={{ title: t("about.title"), headerBackTitle: "" }} />
 
       {/* 1. HEADER SECTION */}
       <View style={styles.headerContainer}>
         <View
-          style={[
-            styles.logoBadge,
-            {
-              backgroundColor: paperTheme.colors.surface,
-              borderColor: paperTheme.colors.outlineVariant,
-            },
-          ]}
+          style={[styles.logoBadge, { backgroundColor: tokens.surface, borderColor: tokens.border }]}
         >
           <Image
             source={require("../assets/images/logo/nomos-logo-master.png")}
@@ -72,304 +83,116 @@ export default function AboutScreen() {
           />
         </View>
         <View style={styles.headerTextContainer}>
-          <Text
-            variant="headlineMedium"
-            style={[styles.header, { color: paperTheme.colors.onBackground }]}
-          >
-            {t("home.title")}
-          </Text>
-          <Text
-            variant="titleMedium"
-            style={[styles.subHeader, { color: paperTheme.colors.secondary }]}
-          >
+          <AppText variant="title">{t("home.title")}</AppText>
+          <AppText color="primarySoft" style={styles.subHeader}>
             {t("about.subtitle")}
-          </Text>
+          </AppText>
         </View>
       </View>
 
       {/* 2. PROJECT DESCRIPTION */}
-      <Card
-        style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}
-      >
-        <Card.Content>
-          <Text
-            variant="bodyMedium"
-            style={[styles.paragraph, { color: paperTheme.colors.onSurface }]}
-          >
-            {t("about.description")}
-          </Text>
-        </Card.Content>
+      <Card>
+        <AppText>{t("about.description")}</AppText>
       </Card>
 
       {/* 3. ACADEMIC CREDITS SECTION */}
-      <View style={styles.section}>
-        <Text
-          variant="titleMedium"
-          style={[styles.sectionTitle, { color: paperTheme.colors.primary }]}
-        >
-          {t("about.credits")}
-        </Text>
-        <Divider style={styles.divider} />
-
-        <List.Item
-          title={t("about.author")}
-          description={t("about.authorName")}
-          left={(props) => <List.Icon {...props} icon="account" />}
-          titleStyle={styles.listItemTitle}
-          descriptionStyle={styles.listItemDescription}
-          descriptionNumberOfLines={0}
+      <Card title={t("about.credits")}>
+        <ListRow icon="account" title={t("about.author")} description={t("about.authorName")} />
+        <LinkRow
+          links={[
+            { label: "ResearchGate", url: authorLinks.pablo.researchgate },
+            { label: "Lattes", url: authorLinks.pablo.lattes },
+            { label: "GitHub", url: authorLinks.pablo.github },
+          ]}
         />
-        <View style={styles.linkRow}>
-          <Button compact mode="text" icon="open-in-new" onPress={() => Linking.openURL(authorLinks.pablo.researchgate)}>
-            ResearchGate
-          </Button>
-          <Button compact mode="text" icon="open-in-new" onPress={() => Linking.openURL(authorLinks.pablo.lattes)}>
-            Lattes
-          </Button>
-          <Button compact mode="text" icon="open-in-new" onPress={() => Linking.openURL(authorLinks.pablo.github)}>
-            GitHub
-          </Button>
-        </View>
-        <List.Item
-          title={t("about.advisor")}
-          description={t("about.advisorName")}
-          left={(props) => <List.Icon {...props} icon="school" />}
-          titleStyle={styles.listItemTitle}
-          descriptionStyle={styles.listItemDescription}
-          descriptionNumberOfLines={0}
+        <ListRow icon="school" title={t("about.advisor")} description={t("about.advisorName")} />
+        <LinkRow
+          links={[
+            { label: "ResearchGate", url: authorLinks.lucas.researchgate },
+            { label: "Lattes", url: authorLinks.lucas.lattes },
+          ]}
         />
-        <View style={styles.linkRow}>
-          <Button compact mode="text" icon="open-in-new" onPress={() => Linking.openURL(authorLinks.lucas.researchgate)}>
-            ResearchGate
-          </Button>
-          <Button compact mode="text" icon="open-in-new" onPress={() => Linking.openURL(authorLinks.lucas.lattes)}>
-            Lattes
-          </Button>
-        </View>
-        <List.Item
-          title={t("about.institution")}
-          description={t("about.institutionName")}
-          left={(props) => <List.Icon {...props} icon="bank" />}
-          titleStyle={styles.listItemTitle}
-          descriptionStyle={styles.listItemDescription}
-          descriptionNumberOfLines={0}
+        <ListRow icon="bank" title={t("about.institution")} description={t("about.institutionName")} />
+        <LinkRow
+          links={[
+            { label: t("about.institutionalWebsite"), url: institutionLinks.ufpe },
+            { label: t("about.socialMedia"), url: institutionLinks.ufpeInstagram },
+          ]}
         />
-        <View style={styles.linkRow}>
-          <Button compact mode="text" icon="open-in-new" onPress={() => Linking.openURL(institutionLinks.ufpe)}>
-            {t("about.institutionalWebsite")}
-          </Button>
-          <Button compact mode="text" icon="open-in-new" onPress={() => Linking.openURL(institutionLinks.ufpeInstagram)}>
-            {t("about.socialMedia")}
-          </Button>
-        </View>
-        <List.Item
+        <ListRow
+          icon="account-group"
           title={t("about.researchGroups")}
           description={t("about.researchGroupsName")}
-          left={(props) => <List.Icon {...props} icon="account-group" />}
-          titleStyle={styles.listItemTitle}
-          descriptionStyle={styles.listItemDescription}
-          descriptionNumberOfLines={0}
         />
-        <View style={styles.linkRow}>
-          <Button compact mode="text" icon="open-in-new" onPress={() => Linking.openURL(institutionLinks.paisageo)}>
-            {t("about.institutionalWebsite")}
-          </Button>
-          <Button compact mode="text" icon="open-in-new" onPress={() => Linking.openURL(institutionLinks.paisageoInstagram)}>
-            {t("about.socialMedia")}
-          </Button>
-        </View>
-      </View>
+        <LinkRow
+          links={[
+            { label: t("about.institutionalWebsite"), url: institutionLinks.paisageo },
+            { label: t("about.socialMedia"), url: institutionLinks.paisageoInstagram },
+          ]}
+        />
+      </Card>
 
       {/* 4. TECH STACK SECTION */}
-      <View style={styles.section}>
-        <Text
-          variant="titleMedium"
-          style={[styles.sectionTitle, { color: paperTheme.colors.primary }]}
-        >
-          {t("about.technology")}
-        </Text>
-        <Divider style={styles.divider} />
-
-        <List.Item
+      <Card title={t("about.technology")}>
+        <ListRow
+          icon="database"
           title={t("about.techDatabaseTitle")}
           description={t("about.techDatabaseDesc")}
-          left={(props) => <List.Icon {...props} icon="database" />}
-          titleStyle={styles.listItemTitle}
-          descriptionStyle={styles.listItemDescription}
-          descriptionNumberOfLines={0}
         />
-        <List.Item
+        <ListRow
+          icon="react"
           title={t("about.techFrameworkTitle")}
           description={t("about.techFrameworkDesc")}
-          left={(props) => <List.Icon {...props} icon="react" />}
-          titleStyle={styles.listItemTitle}
-          descriptionStyle={styles.listItemDescription}
-          descriptionNumberOfLines={0}
         />
-        <List.Item
+        <ListRow
+          icon="sitemap"
           title={t("about.techArchitectureTitle")}
           description={t("about.techArchitectureDesc")}
-          left={(props) => <List.Icon {...props} icon="sitemap" />}
-          titleStyle={styles.listItemTitle}
-          descriptionStyle={styles.listItemDescription}
-          descriptionNumberOfLines={0}
         />
-      </View>
+      </Card>
 
       {/* 5. LICENSE SECTION */}
-      <View style={styles.section}>
-        <Text
-          variant="titleMedium"
-          style={[styles.sectionTitle, { color: paperTheme.colors.primary }]}
-        >
-          {t("about.license")}
-        </Text>
-        <Divider style={styles.divider} />
-
-        <List.Item
+      <Card title={t("about.license")}>
+        <ListRow
+          icon="shield-check-outline"
           title={t("about.licenseName")}
           description={t("about.licenseDesc")}
-          left={(props) => <List.Icon {...props} icon="shield-check-outline" />}
-          titleStyle={styles.listItemTitle}
-          descriptionStyle={styles.listItemDescription}
-          descriptionNumberOfLines={0}
         />
         <Button
-          mode="outlined"
-          compact
-          onPress={openLicenseLink}
+          variant="secondary"
+          label={t("about.viewLicense")}
           icon="open-in-new"
-          style={[styles.licenseButton, { borderRadius: BUTTON_RADIUS }]}
-        >
-          {t("about.viewLicense")}
-        </Button>
-      </View>
+          onPress={openLicenseLink}
+        />
+      </Card>
 
       {/* 6. INSTITUTIONAL CREDITS FOOTER */}
-      <View style={styles.footerSection}>
-        <Text
-          variant="titleMedium"
-          style={[styles.sectionTitle, { color: paperTheme.colors.primary }]}
-        >
-          {t("about.institutionalCredits")}
-        </Text>
-        <Divider style={styles.divider} />
-
-        <Text
-          variant="bodyMedium"
-          style={[styles.footerDescription, { color: paperTheme.colors.onSurface }]}
-        >
-          {t("about.institutionalCreditsDesc")}
-        </Text>
+      <Card title={t("about.institutionalCredits")}>
+        <AppText>{t("about.institutionalCreditsDesc")}</AppText>
 
         <View style={styles.logoRow}>
-          <View
-            style={[
-              styles.institutionLogoCard,
-              {
-                backgroundColor: "#FFFFFF",
-                borderColor: paperTheme.colors.outlineVariant,
-              },
-            ]}
-          >
-            <Image
-              source={require("../assets/images/logos_insti/ufpe_logo.png")}
-              style={[styles.institutionLogo, styles.institutionLogoUfpe]}
-              resizeMode="contain"
-            />
-          </View>
-          <View
-            style={[
-              styles.institutionLogoCard,
-              {
-                backgroundColor: "#FFFFFF",
-                borderColor: paperTheme.colors.outlineVariant,
-              },
-            ]}
-          >
-            <Image
-              source={require("../assets/images/logos_insti/capes_logo.png")}
-              style={styles.institutionLogo}
-              resizeMode="contain"
-            />
-          </View>
-          <View
-            style={[
-              styles.institutionLogoCard,
-              {
-                backgroundColor: "#FFFFFF",
-                borderColor: paperTheme.colors.outlineVariant,
-              },
-            ]}
-          >
-            <Image
-              source={require("../assets/images/logos_insti/ppgeo_logo.png")}
-              style={[styles.institutionLogo, styles.institutionLogoPpgeo]}
-              resizeMode="contain"
-            />
-          </View>
-          <View
-            style={[
-              styles.institutionLogoCard,
-              {
-                backgroundColor: "#FFFFFF",
-                borderColor: paperTheme.colors.outlineVariant,
-              },
-            ]}
-          >
-            <Image
-              source={require("../assets/images/logos_insti/intetropicos_logo.png")}
-              style={[styles.institutionLogo, styles.institutionLogoIntertropicos]}
-              resizeMode="contain"
-            />
-          </View>
-          <View
-            style={[
-              styles.institutionLogoCard,
-              {
-                backgroundColor: "#FFFFFF",
-                borderColor: paperTheme.colors.outlineVariant,
-              },
-            ]}
-          >
-            <Image
-              source={require("../assets/images/logos_insti/paisageo.png")}
-              style={[styles.institutionLogo, styles.institutionLogoPaisageo]}
-              resizeMode="contain"
-            />
-          </View>
+          {institutionLogos.map((logo, index) => (
+            // The logos are drawn for a white background, in both themes.
+            <View key={index} style={[styles.institutionLogoCard, { borderColor: tokens.border }]}>
+              <Image source={logo.source} style={[styles.institutionLogo, logo.style]} resizeMode="contain" />
+            </View>
+          ))}
         </View>
 
-        <Text
-          variant="bodyMedium"
-          style={[
-            styles.footerCaption,
-            { color: paperTheme.colors.onSurfaceVariant },
-          ]}
-        >
+        <AppText variant="small" color="textSecondary">
           {/* Institution names are intentionally not translated - always shown in pt-BR, their official form */}
           Universidade Federal de Pernambuco (UFPE), Programa de Pós-Graduação em Geografia (PPGEO), Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES), Laboratório de Pesquisa em Dinâmicas de Paisagens Intertropicais (INTERTRÓPICOS) e Grupo de Pesquisa em Geografia e Conservação em Paisagens Tropicais (PAISAGEO).
-        </Text>
-      </View>
-
-      {/* Bottom Padding */}
-      <View style={{ height: 20 }} />
-    </ScrollView>
+        </AppText>
+      </Card>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 20,
-  },
   headerContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
-    gap: 12,
+    gap: spacing.three,
   },
   headerLogo: {
     width: 56,
@@ -378,83 +201,42 @@ const styles = StyleSheet.create({
   logoBadge: {
     width: 72,
     height: 72,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: radius.small,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
-    elevation: 2,
   },
   headerTextContainer: {
     flex: 1,
   },
-  header: {
-    fontWeight: "bold",
-    marginBottom: 2,
-  },
   subHeader: {
     fontStyle: "italic",
   },
-  card: {
-    marginBottom: 24,
-    elevation: 2,
-  },
-  paragraph: {
-    lineHeight: 22,
-    textAlign: "justify",
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  divider: {
-    marginBottom: 8,
-  },
-  listItemTitle: {
-    fontWeight: "bold",
-    fontSize: 14,
-    textAlign: "justify",
-  },
-  listItemDescription: {
-    textAlign: "justify",
-  },
-  licenseButton: {
-    alignSelf: "center",
-    marginTop: 8,
-  },
   linkRow: {
     flexDirection: "row",
-    paddingLeft: 8,
-    marginTop: -4,
-    marginBottom: 4,
+    flexWrap: "wrap",
   },
-  footerSection: {
-    marginBottom: 24,
-  },
-  footerDescription: {
-    lineHeight: 22,
-    textAlign: "justify",
-    marginBottom: 14,
+  link: {
+    paddingHorizontal: spacing.two,
   },
   logoRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: spacing.two,
     flexWrap: "wrap",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginVertical: spacing.two,
   },
   institutionLogoCard: {
     flexGrow: 1,
     minWidth: 92,
     minHeight: 72,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: radius.button,
+    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: fixedColors.logoPlate,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.two,
+    paddingVertical: spacing.three,
   },
   institutionLogo: {
     width: "100%",
@@ -475,9 +257,5 @@ const styles = StyleSheet.create({
   institutionLogoPaisageo: {
     height: 52,
     transform: [{ scale: 1.1 }],
-  },
-  footerCaption: {
-    lineHeight: 22,
-    textAlign: "justify",
   },
 });
