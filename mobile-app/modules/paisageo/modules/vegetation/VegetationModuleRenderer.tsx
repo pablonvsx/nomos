@@ -1,6 +1,8 @@
 import React, { useRef, useState } from "react";
-import { Pressable, View } from "react-native";
-import { Card, IconButton, Text, useTheme } from "react-native-paper";
+import { StyleSheet } from "react-native";
+import { Card } from "@/components/ui/Card";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import KuchlerMatrix from "@/modules/paisageo/components/KuchlerMatrix";
 import { GenericFieldRow } from "@/modules/generic/GenericFieldRow";
@@ -118,7 +120,6 @@ export const VegetationModuleRenderer = React.memo(function VegetationModuleRend
   classificationType,
   customClasses,
 }: VegetationModuleRendererProps) {
-  const theme = useTheme();
   const { t } = useI18n();
   const data: VegetationModuleData =
     value != null && typeof value === "object" ? (value as VegetationModuleData) : {};
@@ -180,13 +181,10 @@ export const VegetationModuleRenderer = React.memo(function VegetationModuleRend
   const activeFlagsCount = data.context_flags?.length ?? 0;
 
   return (
-    <Card mode="elevated" style={{ marginBottom: 24, borderRadius: 12 }}>
-      <Card.Title
-        title={VEGETATION_STRUCTURE_SECTION_TITLE[language] ?? VEGETATION_STRUCTURE_SECTION_TITLE["pt"]}
-        titleVariant="titleMedium"
-        style={{ backgroundColor: theme.colors.surfaceVariant, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}
-      />
-      <Card.Content style={{ paddingTop: 16 }}>
+    <Card
+      title={VEGETATION_STRUCTURE_SECTION_TITLE[language] ?? VEGETATION_STRUCTURE_SECTION_TITLE["pt"]}
+      style={styles.card}
+    >
         <KuchlerMatrix
           config={KUCHLER_CONFIG}
           value={kuchlerValue}
@@ -202,48 +200,26 @@ export const VegetationModuleRenderer = React.memo(function VegetationModuleRend
         />
 
         {classificationType === "standard" && (
-          <View style={{ marginTop: 16, borderTopWidth: 1, borderTopColor: theme.colors.outlineVariant, paddingTop: 8 }}>
-            <Pressable
-              onPress={() => setFlagsExpanded((e) => !e)}
-              style={{ flexDirection: "row", alignItems: "center" }}
-            >
-              <IconButton
-                icon={flagsExpanded ? "chevron-down" : "chevron-right"}
-                size={20}
-                iconColor={theme.colors.primary}
-                style={{ margin: 0 }}
-              />
-              <Text variant="titleSmall" style={{ flex: 1, color: theme.colors.primary }}>
-                {contextFlagsLabel}
-              </Text>
-              {!flagsExpanded && activeFlagsCount > 0 && (
-                <Text variant="labelSmall" style={{ color: theme.colors.secondary, marginRight: 4 }}>
-                  {activeFlagsCount}
-                </Text>
-              )}
-              {contextFlagsDesc && onInfoPress && (
-                <IconButton
-                  accessibilityLabel={t("common.info")}
-                  icon="information-outline"
-                  size={18}
-                  iconColor={theme.colors.secondary}
-                  style={{ margin: 0 }}
-                  onPress={() => onInfoPress(contextFlagsDesc)}
-                />
-              )}
-            </Pressable>
-            {flagsExpanded && (
-              <GenericFieldRow
-                field={{ ...contextFlagsField, hideLabel: true }}
-                value={data.context_flags ?? EMPTY_CONTEXT_FLAGS}
-                onChange={handleContextFlagsChange}
-                language={language}
-                onInfoPress={onInfoPress}
-              />
-            )}
-          </View>
+          <CollapsibleSection
+            title={contextFlagsLabel}
+            expanded={flagsExpanded}
+            onToggle={() => setFlagsExpanded((e) => !e)}
+            badge={activeFlagsCount > 0 ? String(activeFlagsCount) : undefined}
+            info={
+              contextFlagsDesc && onInfoPress
+                ? { accessibilityLabel: t("common.info"), onPress: () => onInfoPress(contextFlagsDesc) }
+                : undefined
+            }
+          >
+            <GenericFieldRow
+              field={{ ...contextFlagsField, hideLabel: true }}
+              value={data.context_flags ?? EMPTY_CONTEXT_FLAGS}
+              onChange={handleContextFlagsChange}
+              language={language}
+              onInfoPress={onInfoPress}
+            />
+          </CollapsibleSection>
         )}
-      </Card.Content>
     </Card>
   );
 },
@@ -255,3 +231,7 @@ export const VegetationModuleRenderer = React.memo(function VegetationModuleRend
   prevProps.classificationType === nextProps.classificationType &&
   prevProps.customClasses === nextProps.customClasses,
 );
+
+const styles = StyleSheet.create({
+  card: { marginBottom: spacing.four, gap: spacing.three },
+});

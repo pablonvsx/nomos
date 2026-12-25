@@ -11,22 +11,25 @@ export interface ChipProps {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** A choice that is not possible right now. */
+  disabled?: boolean;
 }
 
-export function Chip({ label, selected, onPress }: ChipProps) {
+export function Chip({ label, selected, onPress, disabled = false }: ChipProps) {
   const tokens = useTokens();
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
         {
           backgroundColor: selected ? tokens.primary : tokens.surfaceRaised,
           borderColor: selected ? tokens.primary : tokens.border,
-          opacity: pressed ? opacity.pressed : 1,
+          opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1,
         },
       ]}
     >

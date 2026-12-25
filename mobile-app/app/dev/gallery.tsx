@@ -9,6 +9,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button, type ButtonVariant } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip, ChipGroup, MultiChipGroup, RemovableChip } from "@/components/ui/Chip";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListRow } from "@/components/ui/ListRow";
 import { ModalFooter } from "@/components/ui/ModalFooter";
@@ -44,6 +45,7 @@ function Gallery() {
   const [optional, setOptional] = useState<string | null>(null);
   const [multiple, setMultiple] = useState<string[]>(["a"]);
   const [chipOn, setChipOn] = useState(true);
+  const [open, setOpen] = useState(false);
   const [texts, setTexts] = useState<Record<string, string>>({ filled: t("gallery.filledValue") });
   const [selected, setSelected] = useState<string | null>(null);
   const [optionalSelected, setOptionalSelected] = useState<string | null>("b");
@@ -155,6 +157,7 @@ function Gallery() {
         <ChipGroup options={options} value={optional} onChange={setOptional} optional />
         <AppText variant="small">{t("gallery.multiple")}</AppText>
         <MultiChipGroup options={options} values={multiple} onChange={setMultiple} />
+        <Chip label={t("gallery.disabled")} selected={false} disabled onPress={noop} />
         <RemovableChip
           label={t("gallery.longOption")}
           onRemove={noop}
@@ -240,6 +243,18 @@ function Gallery() {
         info={{ accessibilityLabel: t("common.info"), onPress: noop }}
       >
         <AppText>{t("gallery.cardBody")}</AppText>
+      </Card>
+
+      <Card title="CollapsibleSection">
+        <CollapsibleSection
+          title={t("gallery.longOption")}
+          expanded={open}
+          onToggle={() => setOpen((value) => !value)}
+          badge="2"
+          info={{ accessibilityLabel: t("common.info"), onPress: noop }}
+        >
+          <AppText>{t("gallery.cardBody")}</AppText>
+        </CollapsibleSection>
       </Card>
 
       <Card title="ListRow">

@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 
-import { radius, spacing } from "@/constants/tokens";
+import { radius, spacing, type ThemeTokens } from "@/constants/tokens";
 import { clampFraction } from "@/core/ui/progress";
 import { useTokens } from "@/hooks/use-tokens";
 
@@ -9,9 +9,11 @@ export interface ProgressBarProps {
   /** From 0 to 1. Values outside are clamped. */
   fraction: number;
   accessibilityLabel?: string;
+  /** Color token of the filled part, to warn as a limit gets close. */
+  color?: keyof ThemeTokens;
 }
 
-export function ProgressBar({ fraction, accessibilityLabel }: ProgressBarProps) {
+export function ProgressBar({ fraction, accessibilityLabel, color = "primary" }: ProgressBarProps) {
   const tokens = useTokens();
   const percent = Math.round(clampFraction(fraction) * 100);
 
@@ -23,7 +25,7 @@ export function ProgressBar({ fraction, accessibilityLabel }: ProgressBarProps) 
       accessibilityValue={{ min: 0, max: 100, now: percent }}
       style={[styles.track, { backgroundColor: tokens.surfaceRaised }]}
     >
-      <View style={[styles.fill, { width: `${percent}%`, backgroundColor: tokens.primary }]} />
+      <View style={[styles.fill, { width: `${percent}%`, backgroundColor: tokens[color] }]} />
     </View>
   );
 }

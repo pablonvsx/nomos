@@ -1,23 +1,18 @@
 // src/components/inputs/KuchlerMatrix.tsx
 
-import { MODAL_RADIUS } from "@/constants/shape";
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { View, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
-import { 
-  Text, 
-  Card, 
-  Chip, 
-  useTheme, 
-  Modal, 
-  Portal, 
-  ProgressBar, 
-  TextInput, 
-  Button,
-  IconButton,
-} from "react-native-paper";
+import { View, ScrollView, StyleSheet, TouchableOpacity, Pressable } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { AppText, type AppTextProps } from "@/components/ui/AppText";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { borderWidth, fixedColors, spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useProtocolTranslations } from "@/hooks/use-protocol-translations";
+import { useTokens } from "@/hooks/use-tokens";
 import { processKuchlerMatrix, LangCode, KuchlerResult } from "@/modules/paisageo/services/kuchler-formula";
 import type { ContextFlag } from "@/modules/paisageo/services/vegetation_classifier";
 import { VegetationClass } from "@/types/database";
@@ -33,6 +28,18 @@ const COVER_WEIGHTS: Record<string, number> = {
   r: 6,  // 5-25%
   b: 1,  // 1-5%
 };
+
+// The grid has fixed measures, so that the sticky height columns stay aligned
+// with the data rows. The width fits the longest life form word at 12.
+const CELL_WIDTH = 86;
+const ROW_HEIGHT = 56;
+const HEADER_HEIGHT = 72;
+// How far the system font size may grow the text inside the fixed cells.
+const GRID_FONT_SCALE = 1.2;
+
+function GridText(props: AppTextProps) {
+  return <AppText variant="caption" maxFontSizeMultiplier={GRID_FONT_SCALE} {...props} />;
+}
 
 // --- INTERFACES ---
 
@@ -108,27 +115,30 @@ const MatrixCell = React.memo(function MatrixCell({
   onPress,
   onLongPress,
 }: MatrixCellProps) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const hasValue = cellData !== null;
   return (
     <TouchableOpacity
-      style={[
-        styles.dataCell,
-        { backgroundColor: theme.colors.surface, borderRightColor: theme.colors.outlineVariant },
-        hasValue && { backgroundColor: theme.colors.primaryContainer },
-      ]}
+      style={[styles.dataCell, { backgroundColor: tokens.surface, borderRightColor: tokens.border }]}
       onPress={() => onPress(heightId, lifeFormId)}
       onLongPress={() => hasValue && onLongPress(heightId, lifeFormId)}
     >
       {hasValue ? (
-        <View style={styles.cellContent}>
-          <Text style={[styles.cellValue, { color: theme.colors.onPrimaryContainer }]}>{cellData}</Text>
-          <Text style={[styles.cellLabel, { color: theme.colors.onPrimaryContainer }]}>
+        <View
+          style={[
+            styles.filledCell,
+            { backgroundColor: tokens.primaryContainer, borderColor: tokens.primarySoft },
+          ]}
+        >
+          <GridText variant="default" color="onPrimaryContainer" style={styles.cellValue}>
+            {cellData}
+          </GridText>
+          <GridText color="onPrimaryContainer" numberOfLines={1}>
             {translateField(getCoverLabel(cellData as string))}
-          </Text>
+          </GridText>
         </View>
       ) : (
-        <Text style={[styles.emptyCellText, { color: theme.colors.onSurfaceDisabled }]}>–</Text>
+        <GridText variant="default" color="textSecondary">–</GridText>
       )}
     </TouchableOpacity>
   );
@@ -157,27 +167,30 @@ const LeafCell = React.memo(function LeafCell({
   onPress,
   onLongPress,
 }: LeafCellProps) {
-  const theme = useTheme();
+  const tokens = useTokens();
   return (
     <TouchableOpacity
-      style={[
-        styles.dataCell,
-        { backgroundColor: theme.colors.surfaceVariant, borderRightColor: theme.colors.outlineVariant },
-        leafData && { backgroundColor: theme.colors.secondaryContainer },
-      ]}
+      style={[styles.dataCell, { backgroundColor: tokens.surfaceRaised, borderRightColor: tokens.border }]}
       onPress={() => onPress(heightId)}
       onLongPress={() => onLongPress(heightId)}
       disabled={disabled}
     >
       {leafData ? (
-        <View style={styles.cellContent}>
-          <Text style={[styles.cellValue, { color: theme.colors.onSecondaryContainer }]}>{leafData}</Text>
-          <Text style={[styles.cellLabel, { color: theme.colors.onSecondaryContainer }]}>
+        <View
+          style={[
+            styles.filledCell,
+            { backgroundColor: tokens.primaryContainer, borderColor: tokens.primarySoft },
+          ]}
+        >
+          <GridText variant="default" color="onPrimaryContainer" style={styles.cellValue}>
+            {leafData}
+          </GridText>
+          <GridText color="onPrimaryContainer" numberOfLines={1}>
             {translateField(leafAdaptations.find((l: any) => l.id === leafData)?.name)}
-          </Text>
+          </GridText>
         </View>
       ) : (
-        <Text style={[styles.emptyCellText, { color: theme.colors.onSurfaceDisabled }]}>–</Text>
+        <GridText variant="default" color="textSecondary">–</GridText>
       )}
     </TouchableOpacity>
   );
@@ -197,7 +210,7 @@ function KuchlerMatrix({
   onPhysiognomyComplementChange,
   contextFlags,
 }: Props) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t, currentLanguage } = useI18n();
   const { translateField } = useProtocolTranslations();
   const hasHydratedInitialValue = useRef(false);
@@ -469,56 +482,42 @@ function KuchlerMatrix({
     : 0;
   
   const usagePercent = useMemo(() => currentUsage / 100, [currentUsage]);
-  const usageColor = useMemo(() => 
-    usagePercent > 0.9 ? theme.colors.error : 
-    usagePercent > 0.7 ? theme.colors.tertiary : theme.colors.primary
-  , [usagePercent, theme.colors.error, theme.colors.tertiary, theme.colors.primary]);
+  const usageColor = usagePercent > 0.9 ? "danger" : usagePercent > 0.7 ? "warning" : "primary";
+
+  // What the tapped cell holds now, marked in its modal.
+  const currentCover = selectedCell?.lifeForm ? matrix[selectedCell.height]?.[selectedCell.lifeForm] : undefined;
+  const currentLeaf = selectedCell ? leafMatrix[selectedCell.height] : undefined;
+
+  const closeCoverModal = () => setModalVisible(false);
+  const closeLeafModal = () => setLeafModalVisible(false);
+
+  const headerCellColors = { backgroundColor: tokens.surfaceRaised, borderRightColor: tokens.border };
+  const rowColors = { borderBottomColor: tokens.border };
 
   return (
     <View style={styles.container}>
-      
+
       {/* 1. TOP: MATRIX STATUS CARD (Raw Formula) */}
-      <Card
-        mode="outlined"
-        style={[
-          styles.formulaCard,
-          { backgroundColor: theme.colors.elevation.level1 },
-        ]}
-      >
-        <Card.Content style={{ paddingVertical: 8, paddingHorizontal: 12 }}>
-          <Text
-            variant="labelSmall"
-            style={{ color: theme.colors.secondary, fontSize: 10 }}
-          >
-            {t("survey.matrixFilling") || "Preenchimento da Matriz (Fórmula Bruta)"}:
-          </Text>
-          <Text
-            variant="bodyLarge"
-            style={{
-              fontWeight: "bold",
-              color: theme.colors.primary,
-              marginTop: 2,
-            }}
-          >
-            {(() => {
-              if (!value) return `(${t("survey.empty")})`;
-              try {
-                const parsed = JSON.parse(value);
-                return parsed.raw_formula || `(${t("survey.empty")})`;
-              } catch {
-                return `(${t("survey.empty")})`;
-              }
-            })()}
-          </Text>
-        </Card.Content>
+      <Card style={[styles.formulaCard, { backgroundColor: tokens.surfaceRaised }]}>
+        <AppText variant="small" color="textSecondary">
+          {t("survey.matrixFilling")}:
+        </AppText>
+        <AppText color="primarySoft" style={styles.formula}>
+          {(() => {
+            if (!value) return `(${t("survey.empty")})`;
+            try {
+              const parsed = JSON.parse(value);
+              return parsed.raw_formula || `(${t("survey.empty")})`;
+            } catch {
+              return `(${t("survey.empty")})`;
+            }
+          })()}
+        </AppText>
       </Card>
 
-      <Text
-        variant="bodySmall"
-        style={[styles.helperText, { color: theme.colors.onSurfaceVariant }]}
-      >
+      <AppText variant="small" color="textSecondary">
         {translateField(config.helper_text) || t("survey.tapToDefine")}
-      </Text>
+      </AppText>
 
       {/* 2. MIDDLE: SCROLLABLE MATRIX TABLE */}
       <View style={styles.tableWrapper}>
@@ -526,25 +525,27 @@ function KuchlerMatrix({
         <View
           style={[
             styles.stickyColumns,
-            { backgroundColor: theme.colors.elevation.level2, shadowColor: theme.colors.shadow },
+            { backgroundColor: tokens.surfaceRaised, shadowColor: fixedColors.shadow },
           ]}
         >
-          <View style={[styles.tableRow, { borderBottomColor: theme.colors.outlineVariant }]}>
-            <View style={[styles.heightNumberCell, styles.headerRowCell, { backgroundColor: theme.colors.elevation.level2, borderRightColor: theme.colors.outlineVariant }]}>
-              <Text style={[styles.headerText, { color: theme.colors.onSurface, fontSize: 10 }]}>#</Text>
+          <View style={[styles.tableRow, rowColors]}>
+            <View style={[styles.heightNumberCell, styles.headerRowCell, headerCellColors]}>
+              <GridText style={styles.bold}>#</GridText>
             </View>
-            <View style={[styles.heightCell, styles.headerRowCell, { backgroundColor: theme.colors.elevation.level2, borderRightColor: theme.colors.outlineVariant }]}>
-              <Text style={[styles.headerText, { color: theme.colors.onSurface, fontSize: 10 }]}>{t("survey.heightColumn")}</Text>
+            <View style={[styles.heightCell, styles.headerRowCell, headerCellColors]}>
+              <GridText style={[styles.bold, styles.centered]}>{t("survey.heightColumn")}</GridText>
             </View>
           </View>
 
           {config.height_classes.map((height: any) => (
-            <View key={height.id} style={[styles.tableRow, { borderBottomColor: theme.colors.outlineVariant }]}>
-              <View style={[styles.heightNumberCell, { backgroundColor: theme.colors.elevation.level2, borderRightColor: theme.colors.outlineVariant }]}>
-                <Text style={[styles.heightLabel, { color: theme.colors.onSurface }]}>{height.id}</Text>
+            <View key={height.id} style={[styles.tableRow, rowColors]}>
+              <View style={[styles.heightNumberCell, headerCellColors]}>
+                <GridText style={styles.bold}>{height.id}</GridText>
               </View>
-              <View style={[styles.heightCell, { backgroundColor: theme.colors.elevation.level2, borderRightColor: theme.colors.outlineVariant }]}>
-                <Text style={[styles.heightLabel, { color: theme.colors.onSurface }]}>{stripHeightUnit(translateField(height.label))}</Text>
+              <View style={[styles.heightCell, headerCellColors]}>
+                <GridText style={[styles.bold, styles.centered]}>
+                  {stripHeightUnit(translateField(height.label))}
+                </GridText>
               </View>
             </View>
           ))}
@@ -558,36 +559,43 @@ function KuchlerMatrix({
         >
           <View>
             {/* Header Row */}
-            <View style={[styles.tableRow, { borderBottomColor: theme.colors.outlineVariant }]}>
-              {allLifeForms.map((lifeForm: any) => (
-                <View key={lifeForm.id} style={[styles.headerCell, styles.headerRowCell, { backgroundColor: theme.colors.elevation.level2, borderRightColor: theme.colors.outlineVariant }]}>
-                  <Text style={[styles.headerText, { color: theme.colors.onSurface }]}>{lifeForm.id}</Text>
-                  <Text style={[styles.subHeaderText, { color: theme.colors.onSurfaceVariant }]} numberOfLines={2}>
-                    {translateField(lifeForm.name)}
-                  </Text>
-                  {lifeForm.desc && onInfoPress ? (
-                    <IconButton
-                      accessibilityLabel={t("common.info")}
-                      icon="information-outline"
-                      size={12}
-                      iconColor={theme.colors.secondary}
-                      style={{ margin: 0, marginTop: -4 }}
-                      onPress={() => onInfoPress(`${lifeForm.id} (${translateField(lifeForm.name)}): ${translateField(lifeForm.desc)}`)}
-                    />
-                  ) : null}
-                </View>
-              ))}
-              <View style={[styles.headerCell, styles.headerRowCell, { backgroundColor: theme.colors.elevation.level2, borderRightColor: theme.colors.outlineVariant }]}>
-                <Text style={[styles.headerText, { color: theme.colors.onSurface }]}>🍃</Text>
-                <Text style={[styles.subHeaderText, { color: theme.colors.onSurfaceVariant }]} numberOfLines={2}>
-                  {t("survey.leafAdaptation") || "Folha"}
-                </Text>
+            <View style={[styles.tableRow, rowColors]}>
+              {allLifeForms.map((lifeForm: any) => {
+                const name = translateField(lifeForm.name);
+                const canExplain = Boolean(lifeForm.desc && onInfoPress);
+                return (
+                  // The whole header opens the explanation; the icon alone would be too small to tap.
+                  <Pressable
+                    key={lifeForm.id}
+                    disabled={!canExplain}
+                    accessibilityRole={canExplain ? "button" : undefined}
+                    accessibilityLabel={canExplain ? `${t("common.info")}: ${lifeForm.id}, ${name}` : undefined}
+                    onPress={() => onInfoPress?.(`${lifeForm.id} (${name}): ${translateField(lifeForm.desc)}`)}
+                    style={[styles.headerCell, styles.headerRowCell, headerCellColors]}
+                  >
+                    <View style={styles.headerTop}>
+                      <GridText variant="smallBold">{lifeForm.id}</GridText>
+                      {canExplain ? (
+                        <MaterialCommunityIcons name="information-outline" size={14} color={tokens.primarySoft} />
+                      ) : null}
+                    </View>
+                    <GridText color="textSecondary" style={styles.centered} numberOfLines={2}>
+                      {name}
+                    </GridText>
+                  </Pressable>
+                );
+              })}
+              <View style={[styles.headerCell, styles.headerRowCell, headerCellColors]}>
+                <GridText variant="smallBold">🍃</GridText>
+                <GridText color="textSecondary" style={styles.centered} numberOfLines={2}>
+                  {t("survey.leafAdaptation")}
+                </GridText>
               </View>
             </View>
 
             {/* Data Rows */}
             {config.height_classes.map((height: any) => (
-              <View key={height.id} style={[styles.tableRow, { borderBottomColor: theme.colors.outlineVariant }]}>
+              <View key={height.id} style={[styles.tableRow, rowColors]}>
                 {allLifeForms.map((lifeForm: any) => (
                   <MatrixCell
                     key={`${height.id}-${lifeForm.id}`}
@@ -616,9 +624,9 @@ function KuchlerMatrix({
         </ScrollView>
       </View>
 
-      <Text variant="bodySmall" style={[styles.footerText, { color: theme.colors.onSurfaceVariant }]}>
-        💡 {t("survey.longPressToClear")} | {t("survey.tapLeafColumn") || "Tap the 🍃 column for adaptation"}
-      </Text>
+      <AppText variant="small" color="textSecondary" style={styles.centered}>
+        💡 {t("survey.longPressToClear")} | {t("survey.tapLeafColumn")}
+      </AppText>
 
       {/* Vegetation classification (Nomos standard or custom) - part of this
           component, not a separate sibling card. */}
@@ -635,95 +643,79 @@ function KuchlerMatrix({
       />
 
       {/* MODALS */}
-      <Portal>
-        {/* Cover Selection Modal */}
-        <Modal
-          visible={modalVisible}
-          onDismiss={() => setModalVisible(false)}
-          contentContainerStyle={[styles.modalContent, { backgroundColor: theme.colors.surface }]}
-        >
-          <Text variant="titleMedium" style={[styles.modalTitle, { color: theme.colors.onSurface }]}>
-            {t("survey.selectCoverClass")}
-          </Text>
-
-          {/* Validation Feedback */}
-          <View style={{ marginBottom: 16 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-              <Text variant="bodySmall" style={{color: theme.colors.onSurfaceVariant}}>
-                {t("survey.stratumOccupancy") || "Stratum occupancy"}:
-              </Text>
-              <Text variant="bodySmall" style={{fontWeight: 'bold', color: usageColor}}>
-                {currentUsage}%
-              </Text>
-            </View>
-            <ProgressBar progress={usagePercent} color={usageColor} style={{height: 6, borderRadius: 4}} />
-            {currentUsage >= 100 && (
-              <Text variant="labelSmall" style={{color: theme.colors.error, marginTop: 4}}>
-                {t("survey.stratumFull") || "Stratum full (100%)"}
-              </Text>
-            )}
+      {/* Cover Selection Modal */}
+      <ModalSheet
+        visible={modalVisible}
+        title={t("survey.selectCoverClass")}
+        onDismiss={closeCoverModal}
+        footer={<ModalFooter variant="form" cancel={{ label: t("common.cancel"), onPress: closeCoverModal }} />}
+      >
+        {/* Validation Feedback */}
+        <View style={styles.usage}>
+          <View style={styles.usageRow}>
+            <AppText variant="small" color="textSecondary">
+              {t("survey.stratumOccupancy")}:
+            </AppText>
+            <AppText variant="smallBold" color={usageColor}>
+              {currentUsage}%
+            </AppText>
           </View>
+          <ProgressBar
+            fraction={usagePercent}
+            color={usageColor}
+            accessibilityLabel={t("survey.stratumOccupancy")}
+          />
+          {currentUsage >= 100 && (
+            <AppText variant="small" color="danger">
+              {t("survey.stratumFull")}
+            </AppText>
+          )}
+        </View>
 
-          <View style={styles.coverGrid}>
-            {config.cover_classes.map((cover: any) => {
-              const labelText = translateField(cover.label);
-              const percentMatch = labelText.match(/\(([^)]+)\)/);
-              const percent = percentMatch ? percentMatch[1] : "";
-              
-              // Validation Check
-              const coverWeight = COVER_WEIGHTS[cover.id] || 0;
-              const isOverLimit = (currentUsage + coverWeight) > 100;
-              const isDisabled = isOverLimit;
+        <View style={styles.choices}>
+          {config.cover_classes.map((cover: any) => {
+            const labelText = translateField(cover.label);
+            const percentMatch = labelText.match(/\(([^)]+)\)/);
+            const percent = percentMatch ? percentMatch[1] : "";
 
-              return (
-                <Chip
-                  key={cover.id}
-                  mode="outlined"
-                  onPress={() => handleCoverSelect(cover.id)}
-                  disabled={isDisabled}
-                  style={[
-                    styles.coverChip, 
-                    isDisabled && { opacity: 0.4, backgroundColor: theme.colors.surfaceDisabled }
-                  ]}
-                  textStyle={{ 
-                    color: isDisabled ? theme.colors.onSurfaceDisabled : theme.colors.onSurface 
-                  }}
-                >
-                  {cover.id} - {translateField(cover.name)} ({percent})
-                </Chip>
-              );
-            })}
-          </View>
-        </Modal>
+            // Validation Check
+            const coverWeight = COVER_WEIGHTS[cover.id] || 0;
+            const isOverLimit = (currentUsage + coverWeight) > 100;
 
-        {/* Leaf Adaptation Modal */}
-        <Modal
-          visible={leafModalVisible}
-          onDismiss={() => setLeafModalVisible(false)}
-          contentContainerStyle={[styles.modalContent, { backgroundColor: theme.colors.surface }]}
-        >
-          <Text variant="titleMedium" style={[styles.modalTitle, { color: theme.colors.onSurface }]}>
-            {t("survey.leafAdaptationTitle") || "Leaf adaptations (optional)"}
-          </Text>
-          <Text variant="bodySmall" style={[styles.modalSubtitle, { color: theme.colors.onSurfaceVariant }]}>
-            {t("survey.leafAdaptationSubtitle") || "Registre apenas tipos que recobrem >25%"}
-          </Text>
-
-          <View style={styles.coverGrid}>
-            {config.leaf_adaptations.map((leaf: any) => (
+            return (
               <Chip
-                key={leaf.id}
-                mode="outlined"
-                onPress={() => selectedCell && handleLeafSelect(selectedCell.height, leaf.id)}
-                style={styles.coverChip}
-                textStyle={{ color: theme.colors.onSurface }}
-              >
-                {leaf.label} - {translateField(leaf.name)} | {translateField(leaf.desc)}
-              </Chip>
-            ))}
-          </View>
-        </Modal>
-      </Portal>
+                key={cover.id}
+                label={`${cover.id} - ${translateField(cover.name)} (${percent})`}
+                selected={currentCover === cover.id}
+                disabled={isOverLimit}
+                onPress={() => handleCoverSelect(cover.id)}
+              />
+            );
+          })}
+        </View>
+      </ModalSheet>
+
+      {/* Leaf Adaptation Modal */}
+      <ModalSheet
+        visible={leafModalVisible}
+        title={t("survey.leafAdaptationTitle")}
+        onDismiss={closeLeafModal}
+        footer={<ModalFooter variant="form" cancel={{ label: t("common.cancel"), onPress: closeLeafModal }} />}
+      >
+        <AppText variant="small" color="textSecondary">
+          {t("survey.leafAdaptationSubtitle")}
+        </AppText>
+        <View style={styles.choices}>
+          {config.leaf_adaptations.map((leaf: any) => (
+            <Chip
+              key={leaf.id}
+              label={`${leaf.label} - ${translateField(leaf.name)} | ${translateField(leaf.desc)}`}
+              selected={currentLeaf === leaf.id}
+              onPress={() => selectedCell && handleLeafSelect(selectedCell.height, leaf.id)}
+            />
+          ))}
+        </View>
+      </ModalSheet>
     </View>
   );
 }
@@ -741,13 +733,10 @@ function KuchlerMatrix({
 export default React.memo(KuchlerMatrix);
 
 const styles = StyleSheet.create({
-  container: { marginVertical: 8 },
-  resultCard: { marginTop: 16, marginBottom: 16, borderColor: '#ddd' },
-  // Changed to center for the button
-  actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  formulaCard: { marginBottom: 12 },
-  helperText: { fontStyle: "italic", marginBottom: 8, paddingHorizontal: 4, textAlign: 'justify' },
-  tableWrapper: { flexDirection: "row", marginVertical: 8, marginHorizontal: -16 },
+  container: { gap: spacing.two },
+  formulaCard: { paddingVertical: spacing.two, gap: spacing.half },
+  formula: { fontWeight: "700" },
+  tableWrapper: { flexDirection: "row", marginHorizontal: -spacing.three },
   stickyColumns: {
     zIndex: 10,
     elevation: 4,
@@ -757,23 +746,49 @@ const styles = StyleSheet.create({
   },
   tableScroll: {},
   tableRow: { flexDirection: "row", borderBottomWidth: 1 },
-  cornerCell: { justifyContent: "center", alignItems: "center" },
-  headerCell: { width: 70, minHeight: 50, padding: 6, borderRightWidth: 1, justifyContent: "center", alignItems: "center" },
-  headerRowCell: { height: 72 },
-  headerText: { fontWeight: "bold", textAlign: "center", fontSize: 14 },
-  subHeaderText: { fontSize: 9, textAlign: "center", marginTop: 2 },
-  heightNumberCell: { width: 26, minHeight: 50, padding: 3, borderRightWidth: 1, justifyContent: "center", alignItems: "center" },
-  heightCell: { width: 52, minHeight: 50, padding: 3, borderRightWidth: 1, justifyContent: "center", alignItems: "center" },
-  heightLabel: { fontWeight: "bold", textAlign: "center", fontSize: 9 },
-  dataCell: { width: 70, minHeight: 50, padding: 6, borderRightWidth: 1, justifyContent: "center", alignItems: "center" },
-  cellContent: { alignItems: "center", width: "100%" },
-  cellValue: { fontWeight: "bold", fontSize: 16 },
-  cellLabel: { fontSize: 8, marginTop: 2, textAlign: "center" },
-  emptyCellText: { fontSize: 18 },
-  footerText: { fontStyle: "italic", marginTop: 8, textAlign: "center" },
-  modalContent: { padding: 20, margin: 16, borderRadius: MODAL_RADIUS, maxHeight: "80%" },
-  modalTitle: { ...MODAL_TITLE_STYLE, marginBottom: 16, textAlign: "center" },
-  modalSubtitle: { marginBottom: 12, textAlign: "center", fontStyle: "italic" },
-  coverGrid: { flexDirection: "column", gap: 8 },
-  coverChip: { marginVertical: 4, paddingVertical: 8 },
+  headerCell: {
+    width: CELL_WIDTH,
+    padding: spacing.half,
+    borderRightWidth: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerRowCell: { height: HEADER_HEIGHT },
+  headerTop: { flexDirection: "row", alignItems: "center", gap: spacing.one },
+  heightNumberCell: {
+    width: 26,
+    height: ROW_HEIGHT,
+    borderRightWidth: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  heightCell: {
+    width: 56,
+    height: ROW_HEIGHT,
+    padding: spacing.half,
+    borderRightWidth: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  dataCell: {
+    width: CELL_WIDTH,
+    height: ROW_HEIGHT,
+    borderRightWidth: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  // The border sets a filled cell apart from an empty one in both themes.
+  filledCell: {
+    alignSelf: "stretch",
+    flex: 1,
+    borderWidth: borderWidth.selected,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  cellValue: { fontWeight: "700" },
+  bold: { fontWeight: "700" },
+  centered: { textAlign: "center" },
+  usage: { gap: spacing.one },
+  usageRow: { flexDirection: "row", justifyContent: "space-between" },
+  choices: { gap: spacing.two },
 });
