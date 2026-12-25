@@ -62,7 +62,7 @@ export class RealFile {
   open() {
     const fd = fs.openSync(toFsPath(this.uri), "r");
     return {
-      readBytes: (length: number) => {
+      readBytes: async (length: number) => {
         const buffer = Buffer.alloc(length);
         const read = fs.readSync(fd, buffer, 0, length, 0);
         return new Uint8Array(buffer.subarray(0, read));

@@ -1,6 +1,6 @@
 // mobile-app/hooks/use-scroll-to-input.ts
 import { useCallback, useEffect, useRef } from "react";
-import { Keyboard, ScrollView } from "react-native";
+import { Keyboard, type ScrollViewInstance } from "react-native";
 
 // Scrolls a focused TextInput above the keyboard inside a ScrollView.
 // Uses ScrollResponder's native handle-to-keyboard API instead of a new
@@ -15,7 +15,7 @@ import { Keyboard, ScrollView } from "react-native";
 // native handle) is exactly what `scrollResponderScrollNativeHandleToKeyboard`
 // expects - no findNodeHandle conversion needed.
 export function useScrollToInput(extraOffset = 80) {
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const pendingNodeRef = useRef<any>(null);
 
   const scrollToNode = useCallback(
