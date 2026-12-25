@@ -111,3 +111,21 @@ export const typography = {
   smallBold: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
 } as const;
+
+/** Minimum heights of touch targets. */
+export const size = {
+  control: 48,
+  marking: 44,
+  chip: 40,
+} as const;
+
+/** Content never grows wider than this on tablets. */
+export const maxWidth = {
+  screen: 640,
+  sheet: 560,
+} as const;
+
+export const opacity = {
+  pressed: 0.8,
+  disabled: 0.4,
+} as const;

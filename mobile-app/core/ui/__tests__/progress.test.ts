@@ -1,4 +1,4 @@
-import { advanceProgress, getProgressFraction } from "../progress";
+import { advanceProgress, getProgressFraction, clampFraction } from "../progress";
 
 describe("getProgressFraction", () => {
   it("is indeterminate (null) before the first item starts and while the total is unknown", () => {
@@ -45,5 +45,16 @@ describe("advanceProgress", () => {
 
   it("takes a new list as it comes when the total changes", () => {
     expect(advanceProgress({ current: 3, total: 4 }, { current: 1, total: 2 })).toEqual({ current: 1, total: 2 });
+  });
+});
+
+describe("clampFraction", () => {
+  it("keeps the fraction between 0 and 1", () => {
+    expect([-1, 0, 0.4, 1, 3].map(clampFraction)).toEqual([0, 0, 0.4, 1, 1]);
+  });
+
+  it("draws an empty bar for what is not a number", () => {
+    expect(clampFraction(NaN)).toBe(0);
+    expect(clampFraction(Infinity)).toBe(0);
   });
 });

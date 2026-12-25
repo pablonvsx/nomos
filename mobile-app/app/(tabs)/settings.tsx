@@ -299,6 +299,15 @@ export default function SettingsScreen() {
                 descriptionStyle={styles.itemDescription}
                 descriptionNumberOfLines={0}
               />
+              <List.Item
+                title={t("gallery.open")}
+                description={t("gallery.openDesc")}
+                left={(props) => <List.Icon {...props} icon="view-grid-outline" />}
+                onPress={() => router.push("/dev/gallery" as never)}
+                titleStyle={styles.itemTitle}
+                descriptionStyle={styles.itemDescription}
+                descriptionNumberOfLines={0}
+              />
             </List.Section>
           </>
         )}
