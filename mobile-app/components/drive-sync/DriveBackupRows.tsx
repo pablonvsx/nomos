@@ -5,6 +5,7 @@ import { BUTTON_RADIUS } from "@/constants/shape";
 import { useI18n } from "@/contexts/i18n-context";
 import { backupStatusText, isBackupActionEnabled } from "@/core/drive-sync/backup-status-text";
 import type { BackupStatus } from "@/core/drive-sync/change-detection";
+import { driveAvailable } from "@/core/platform/native-features";
 
 interface Props {
   projectStatus: BackupStatus | null;
@@ -38,6 +39,11 @@ export function DriveBackupRows({ projectStatus, pointsStatus, busy, onBackupPro
       <Text variant="titleSmall" style={styles.title}>
         {t("driveBackup.cardTitle")}
       </Text>
+      {!driveAvailable && (
+        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+          {t("common.unavailableInExpoGo")}
+        </Text>
+      )}
       {rows.map((row) => {
         const text = backupStatusText(row.status, formatBackupDate);
         return (
@@ -55,7 +61,7 @@ export function DriveBackupRows({ projectStatus, pointsStatus, busy, onBackupPro
               mode="outlined"
               compact
               onPress={row.onPress}
-              disabled={busy || !isBackupActionEnabled(row.status)}
+              disabled={!driveAvailable || busy || !isBackupActionEnabled(row.status)}
               style={{ borderRadius: BUTTON_RADIUS }}
             >
               {t("driveBackup.backupButton")}

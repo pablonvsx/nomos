@@ -1,6 +1,6 @@
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
-import { unzip } from "react-native-zip-archive";
+import { unzip } from "@/core/platform/zip-archive";
 import { hasZipSignature, ZIP_SIGNATURE_LENGTH } from "@/core/project-sharing/zip-signature";
 import { ensureProjectUuid, getProjectById } from "@/db/queries/projects";
 import { createPoint, getPointByProjectAndUuid, updatePoint } from "@/db/queries/points";

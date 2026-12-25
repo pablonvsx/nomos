@@ -40,6 +40,8 @@ import {
   UnsupportedPackageVersionError,
 } from "@/core/project-sharing/project-config-package";
 import { getCurrentGoogleAccount } from "@/core/google-auth/google-auth-service";
+import { gateAction } from "@/core/platform/gate-action";
+import { driveAvailable } from "@/core/platform/native-features";
 import { GoogleConnectionModal } from "@/components/google-account/GoogleConnectionModal";
 import { RestoreProjectsModal } from "@/components/drive-sync/RestoreProjectsModal";
 import type { RestoreResult } from "@/core/drive-sync/restore-service";
@@ -56,6 +58,12 @@ export default function ProjectsScreen() {
   const { operation, busy, run } = useExclusiveOperation();
   const registry = useProtocolRegistry();
   const lang = (currentLanguage as string) ?? "pt";
+  // How an action that needs a missing native module is drawn (Expo Go).
+  const unavailable = {
+    note: t("common.unavailableInExpoGo"),
+    iconColor: paperTheme.colors.onSurfaceDisabled,
+    labelColor: paperTheme.colors.outline,
+  };
 
   // State Management
   const [activeTab, setActiveTab] = useState<"projects" | "protocols">(
@@ -655,14 +663,18 @@ export default function ProjectsScreen() {
                     ? paperTheme.colors.onSurface
                     : paperTheme.colors.primary,
                 },
-                {
-                  icon: "cloud-download",
-                  label: t("driveRestore.restoreAction"),
-                  onPress: handleRestoreFromDrive,
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
-                },
+                gateAction(
+                  {
+                    icon: "cloud-download",
+                    label: t("driveRestore.restoreAction"),
+                    onPress: handleRestoreFromDrive,
+                    color: paperTheme.dark
+                      ? paperTheme.colors.onSurface
+                      : paperTheme.colors.primary,
+                  },
+                  driveAvailable,
+                  unavailable,
+                ),
               ]
             : [
                 {

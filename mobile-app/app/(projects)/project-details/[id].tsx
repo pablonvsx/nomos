@@ -98,6 +98,8 @@ import { CollectorCodeModal } from "@/components/local-identity/CollectorCodeMod
 import { PointDuplicatesModal } from "@/components/project-sharing/PointDuplicatesModal";
 import { GoogleConnectionModal } from "@/components/google-account/GoogleConnectionModal";
 import { getCurrentGoogleAccount, signOutFromGoogle } from "@/core/google-auth/google-auth-service";
+import { gateAction } from "@/core/platform/gate-action";
+import { driveAvailable, zipAvailable } from "@/core/platform/native-features";
 import { runActivation } from "@/core/drive-sync/activation-service";
 import {
   preflightBackup,
@@ -147,6 +149,12 @@ function UnifiedProjectDetailsScreen() {
   const { t, currentLanguage } = useI18n();
   // One long operation at a time (backup, export, import...): shows a banner and ignores re-taps.
   const { operation, busy, run } = useExclusiveOperation();
+  // How an action that needs a missing native module is drawn (Expo Go).
+  const unavailable = {
+    note: t("common.unavailableInExpoGo"),
+    iconColor: paperTheme.colors.onSurfaceDisabled,
+    labelColor: paperTheme.colors.outline,
+  };
 
   // Drive calls can time out on a slow connection: show the friendly localized
   // message instead of the technical one.
@@ -1081,7 +1089,7 @@ function UnifiedProjectDetailsScreen() {
                 accessibilityLabel={t("driveBackup.exportWarning.backup")}
                 icon={item.drive_synced_at ? "cloud-check" : "cloud-outline"}
                 size={22}
-                disabled={busy || (Boolean(item.drive_synced_at) && !pointsBackup.status?.pendingKeys.has(pointItemKey(item.id)))}
+                disabled={!driveAvailable || busy || (Boolean(item.drive_synced_at) && !pointsBackup.status?.pendingKeys.has(pointItemKey(item.id)))}
                 onPress={() => handleBackupSinglePoint(item.id)}
               />
             )}
@@ -1410,14 +1418,18 @@ function UnifiedProjectDetailsScreen() {
               ? paperTheme.colors.onSurface
               : paperTheme.colors.primary,
           },
-          {
-            icon: "folder-image",
-            label: t("projectView.exportMedia"),
-            onPress: surveyPoints.length === 0 ? () => {} : handleExportMedia,
-            color: paperTheme.dark
-              ? paperTheme.colors.onSurface
-              : paperTheme.colors.primary,
-          },
+          gateAction(
+            {
+              icon: "folder-image",
+              label: t("projectView.exportMedia"),
+              onPress: surveyPoints.length === 0 ? () => {} : handleExportMedia,
+              color: paperTheme.dark
+                ? paperTheme.colors.onSurface
+                : paperTheme.colors.primary,
+            },
+            zipAvailable,
+            unavailable,
+          ),
           ...(visibility.exportConfigPackage
             ? [
                 {
@@ -1432,50 +1444,66 @@ function UnifiedProjectDetailsScreen() {
             : []),
           ...(visibility.exportPointsToOwner
             ? [
-                {
-                  icon: "database-export",
-                  label: t("projectView.exportAllPoints"),
-                  onPress: surveyPoints.length === 0 ? () => {} : handleExportAllPoints,
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
-                },
+                gateAction(
+                  {
+                    icon: "database-export",
+                    label: t("projectView.exportAllPoints"),
+                    onPress: surveyPoints.length === 0 ? () => {} : handleExportAllPoints,
+                    color: paperTheme.dark
+                      ? paperTheme.colors.onSurface
+                      : paperTheme.colors.primary,
+                  },
+                  zipAvailable,
+                  unavailable,
+                ),
               ]
             : []),
           ...(visibility.importPoints
             ? [
-                {
-                  icon: "database-import",
-                  label: t("projectView.importPoints"),
-                  onPress: handleImportPoints,
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
-                },
+                gateAction(
+                  {
+                    icon: "database-import",
+                    label: t("projectView.importPoints"),
+                    onPress: handleImportPoints,
+                    color: paperTheme.dark
+                      ? paperTheme.colors.onSurface
+                      : paperTheme.colors.primary,
+                  },
+                  zipAvailable,
+                  unavailable,
+                ),
               ]
             : []),
           ...(visibility.activateDriveBackup
             ? [
-                {
-                  icon: "backup-restore",
-                  label: t("driveBackup.activateAction"),
-                  onPress: handleActivateDriveBackup,
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
-                },
+                gateAction(
+                  {
+                    icon: "backup-restore",
+                    label: t("driveBackup.activateAction"),
+                    onPress: handleActivateDriveBackup,
+                    color: paperTheme.dark
+                      ? paperTheme.colors.onSurface
+                      : paperTheme.colors.primary,
+                  },
+                  driveAvailable,
+                  unavailable,
+                ),
               ]
             : []),
           ...(visibility.backup
             ? [
-                {
-                  icon: "cloud-upload",
-                  label: t("driveBackup.backupAction"),
-                  onPress: handleBackupAllPoints,
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
-                },
+                gateAction(
+                  {
+                    icon: "cloud-upload",
+                    label: t("driveBackup.backupAction"),
+                    onPress: handleBackupAllPoints,
+                    color: paperTheme.dark
+                      ? paperTheme.colors.onSurface
+                      : paperTheme.colors.primary,
+                  },
+                  driveAvailable,
+                  unavailable,
+                ),
               ]
             : []),
         ]}

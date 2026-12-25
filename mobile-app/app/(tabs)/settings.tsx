@@ -25,6 +25,7 @@ import { SpeciesLinkSettingsModal } from "@/components/settings/SpeciesLinkSetti
 import { CollectorCodeModal } from "@/components/local-identity/CollectorCodeModal";
 import { GoogleConnectionModal } from "@/components/google-account/GoogleConnectionModal";
 import { useGoogleAccount } from "@/hooks/use-google-account";
+import { driveAvailable } from "@/core/platform/native-features";
 
 export default function SettingsScreen() {
   const paperTheme = usePaperTheme();
@@ -212,11 +213,20 @@ export default function SettingsScreen() {
           <List.Item
             title={t("googleAccount.settingsItemTitle")}
             description={
-              googleAccount ? googleAccount.email : t("googleAccount.notConnected")
+              !driveAvailable
+                ? t("common.unavailableInExpoGo")
+                : googleAccount ? googleAccount.email : t("googleAccount.notConnected")
             }
-            left={(props) => <List.Icon {...props} icon="google" />}
-            onPress={() => setGoogleConnectionModalVisible(true)}
-            titleStyle={styles.itemTitle}
+            left={(props) => (
+              <List.Icon
+                {...props}
+                icon="google"
+                color={driveAvailable ? props.color : paperTheme.colors.onSurfaceDisabled}
+              />
+            )}
+            disabled={!driveAvailable}
+            onPress={driveAvailable ? () => setGoogleConnectionModalVisible(true) : undefined}
+            titleStyle={[styles.itemTitle, !driveAvailable && { color: paperTheme.colors.onSurfaceDisabled }]}
             descriptionStyle={styles.itemDescription}
             descriptionNumberOfLines={0}
           />

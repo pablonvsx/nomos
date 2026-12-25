@@ -66,6 +66,8 @@ import {
   exportPointsPackage,
   CollectorCodeRequiredError,
 } from "@/core/project-sharing/export-points";
+import { gateAction } from "@/core/platform/gate-action";
+import { zipAvailable } from "@/core/platform/native-features";
 import { getProjectActionVisibility } from "@/core/project-sharing/action-visibility";
 import { getPointDetailsMode } from "@/core/project-sharing/point-details-mode";
 import { CollectorCodeModal } from "@/components/local-identity/CollectorCodeModal";
@@ -1073,12 +1075,20 @@ export default function UnifiedSurveyPointViewScreen() {
             },
             ...(visibility.exportPointsToOwner
               ? [
-                  {
-                    icon: "send",
-                    label: t("surveyView.sendToOwner"),
-                    onPress: handleExportSinglePoint,
-                    color: paperTheme.dark ? paperTheme.colors.onSurface : paperTheme.colors.primary,
-                  },
+                  gateAction(
+                    {
+                      icon: "send",
+                      label: t("surveyView.sendToOwner"),
+                      onPress: handleExportSinglePoint,
+                      color: paperTheme.dark ? paperTheme.colors.onSurface : paperTheme.colors.primary,
+                    },
+                    zipAvailable,
+                    {
+                      note: t("common.unavailableInExpoGo"),
+                      iconColor: paperTheme.colors.onSurfaceDisabled,
+                      labelColor: paperTheme.colors.outline,
+                    },
+                  ),
                 ]
               : []),
           ]}

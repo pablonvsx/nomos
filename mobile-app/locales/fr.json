@@ -33,7 +33,8 @@
     "exporting": "Exportation...",
     "importing": "Importation...",
     "processing": "Traitement...",
-    "slowConnection": "La connexion est lente ou instable. Réessayez avec une meilleure connexion."
+    "slowConnection": "La connexion est lente ou instable. Réessayez avec une meilleure connexion.",
+    "unavailableInExpoGo": "Indisponible dans Expo Go"
   },
   "home": {
     "title": "Nomos",

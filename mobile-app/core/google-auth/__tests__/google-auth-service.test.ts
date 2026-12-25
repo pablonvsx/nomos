@@ -11,6 +11,7 @@ jest.mock("@react-native-google-signin/google-signin", () => {
 });
 
 jest.mock("expo-constants", () => ({
+  ExecutionEnvironment: { StoreClient: "storeClient" },
   default: { expoConfig: { extra: { googleWebClientId: "test-client-id" } } },
 }));
 
@@ -22,7 +23,7 @@ import {
   GoogleSignInUnavailableError,
 } from "../google-auth-service";
 
-describe("google-auth-service - native module unavailable (Expo Go)", () => {
+describe("google-auth-service - native module missing from the build", () => {
   it("getCurrentGoogleAccount never throws, just reports not connected", () => {
     expect(() => getCurrentGoogleAccount()).not.toThrow();
     expect(getCurrentGoogleAccount()).toBeNull();

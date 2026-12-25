@@ -13,6 +13,7 @@ jest.mock("@react-native-google-signin/google-signin", () => ({
 }));
 
 jest.mock("expo-constants", () => ({
+  ExecutionEnvironment: { StoreClient: "storeClient" },
   default: { expoConfig: { extra: { googleWebClientId: "test-client-id" } } },
 }));
 

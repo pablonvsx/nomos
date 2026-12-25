@@ -13,6 +13,7 @@ import type {
 } from '@react-native-google-signin/google-signin';
 import Constants from 'expo-constants';
 import { NetworkTimeoutError, withTimeout } from '@/core/net/network-timeout';
+import { driveAvailable } from '@/core/platform/native-features';
 
 const GOOGLE_WEB_CLIENT_ID = Constants.expoConfig?.extra?.googleWebClientId as string;
 const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -49,6 +50,9 @@ export class GoogleSignInUnavailableError extends Error {
 let cachedModule: typeof GoogleSigninType | null | undefined;
 
 function loadGoogleSignin(): typeof GoogleSigninType | null {
+  // In Expo Go the require must not even run: Metro reports a module that fails to load as a
+  // fatal error, and the try/catch below does not stop that.
+  if (!driveAvailable) return null;
   if (cachedModule === undefined) {
     try {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
