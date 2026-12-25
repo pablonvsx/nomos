@@ -77,6 +77,8 @@
     "fieldRoute": "Rota"
   },
   "survey": {
+    "savingPlot": "Salvando...",
+    "landUseRequired": "Selecione o uso do solo antes de salvar.",
     "fillForm": "Preencher Formulário",
     "editPlot": "Editar Ponto de Coleta",
     "loadingPlot": "Carregando dados do ponto de coleta...",

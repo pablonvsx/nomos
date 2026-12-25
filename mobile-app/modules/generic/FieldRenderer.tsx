@@ -1,24 +1,18 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { MODAL_SCROLL_AREA_STYLE } from "@/constants/modal-layout";
-import { ModalTitle } from "@/components/ui/ModalBody";
-import { ModalActions } from "@/components/ui/ModalActions";
 import React, { useState, useMemo } from "react";
-import { View, Pressable, ScrollView } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Slider from "@react-native-community/slider";
-import {
-  TextInput,
-  Text,
-  useTheme,
-  SegmentedButtons,
-  Chip,
-  Checkbox,
-  IconButton,
-  Portal,
-  Dialog,
-  Button,
-} from "react-native-paper";
-import { StyleSheet } from "react-native";
+
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { ChipGroup, RemovableChip } from "@/components/ui/Chip";
+import { FieldFrame } from "@/components/ui/FieldFrame";
+import { IconAction } from "@/components/ui/IconAction";
+import { ListRow } from "@/components/ui/ListRow";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { TextField } from "@/components/ui/TextField";
+import { radius, spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
+import { useTokens } from "@/hooks/use-tokens";
 import { Species } from "@/types/database";
 import {
   CARDINAL_POINTS,
@@ -34,7 +28,6 @@ import SurveySelect from "@/components/survey/SurveySelect";
 import PhotoInput from "@/components/media/PhotoInput";
 import NotesListInput from "./NotesListInput";
 import AudioNotesInput from "@/components/media/AudioNotesInput";
-import { SEGMENTED_BUTTONS_SHAPE_THEME, MODAL_SHAPE_STYLE } from "@/constants/shape";
 
 interface FieldRendererProps {
   field: any;
@@ -49,12 +42,14 @@ function TagsInput({
   value,
   onChange,
   placeholder,
+  label,
 }: {
   value?: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  label: string;
 }) {
-  const theme = useTheme();
+  const { t } = useI18n();
   const [items, setItems] = useState<string[]>(() => {
     if (!value) return [];
     try {
@@ -80,40 +75,25 @@ function TagsInput({
   };
 
   return (
-    <View>
-      <TextInput
-        mode="outlined"
+    <View style={styles.stack}>
+      <TextField
+        accessibilityLabel={label}
         value={input}
         onChangeText={setInput}
         placeholder={placeholder}
         onSubmitEditing={add}
-        blurOnSubmit={false}
-        outlineColor={theme.colors.outline}
-        activeOutlineColor={theme.colors.primary}
-        style={styles.input}
-        right={
-          <TextInput.Icon
-            icon="plus"
-            onPress={add}
-            forceTextInputFocus={false}
-          />
-        }
+        submitBehavior="submit"
+        action={{ icon: "plus", onPress: add, accessibilityLabel: t("common.add") }}
       />
       {items.length > 0 && (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 8 }}>
+        <View style={styles.tags}>
           {items.map((item, i) => (
-            <Chip
+            <RemovableChip
               key={i}
-              onClose={() => remove(i)}
-              style={{
-                marginRight: 8,
-                marginBottom: 8,
-                backgroundColor: theme.colors.secondaryContainer,
-              }}
-              textStyle={{ color: theme.colors.onSecondaryContainer }}
-            >
-              {item}
-            </Chip>
+              label={item}
+              onRemove={() => remove(i)}
+              removeLabel={`${t("common.remove")}: ${item}`}
+            />
           ))}
         </View>
       )}
@@ -121,75 +101,42 @@ function TagsInput({
   );
 }
 
-// Cardinal-point selection dialog, mounted only while visible (same pattern
-// as TypeSelectionDialog in app/(projects)/protocol/builder.tsx: its own
-// Portal + Dialog, to avoid nesting modals and reproducing the lost-touches
-// bug already documented there).
-function CardinalPointDialog({
-  visible,
+// Cardinal-point selection sheet, mounted only while visible, so its Portal is
+// added after the one of a modal the field may be in and stays on top of it.
+function CardinalPointSheet({
   onDismiss,
   selectedCardinal,
   onSelect,
-  theme,
-  t,
 }: {
-  visible: boolean;
   onDismiss: () => void;
   selectedCardinal?: CardinalPoint;
   onSelect: (cardinal: CardinalPoint) => void;
-  theme: any;
-  t: (key: string) => string;
 }) {
+  const { t } = useI18n();
+
   return (
-    <Portal>
-      <Dialog visible={visible} onDismiss={onDismiss} style={[MODAL_SHAPE_STYLE, { maxHeight: "70%" }]}>
-        <ModalTitle style={MODAL_TITLE_STYLE} numberOfLines={1}>
-          {t("survey.selectCardinalPoint")}
-        </ModalTitle>
-        <Dialog.ScrollArea style={[{ paddingHorizontal: 0 }, MODAL_SCROLL_AREA_STYLE]}>
-          <ScrollView contentContainerStyle={{ paddingVertical: 8 }}>
-            {CARDINAL_POINTS.map((cardinal) => {
-              const isSelected = cardinal === selectedCardinal;
-              return (
-                <Pressable
-                  key={cardinal}
-                  onPress={() => onSelect(cardinal)}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    paddingVertical: 10,
-                    paddingHorizontal: 20,
-                    backgroundColor: isSelected
-                      ? theme.colors.primaryContainer
-                      : "transparent",
-                  }}
-                >
-                  <Text
-                    variant="bodyMedium"
-                    style={{
-                      flex: 1,
-                      color: isSelected ? theme.colors.primary : theme.colors.onSurface,
-                      fontWeight: isSelected ? "600" : "400",
-                    }}
-                  >
-                    {`${cardinal}: ${t(`survey.azimuthCardinalPoints.${cardinal}`)}`}
-                  </Text>
-                  {isSelected && (
-                    <IconButton icon="check" size={18} iconColor={theme.colors.primary} />
-                  )}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </Dialog.ScrollArea>
-        <ModalActions confirmLabel={t("common.close")} onConfirm={onDismiss} />
-      </Dialog>
-    </Portal>
+    <ModalSheet
+      visible
+      title={t("survey.selectCardinalPoint")}
+      onDismiss={onDismiss}
+      footer={<Button variant="link" label={t("common.close")} onPress={onDismiss} />}
+    >
+      <View>
+        {CARDINAL_POINTS.map((cardinal) => (
+          <ListRow
+            key={cardinal}
+            title={`${cardinal}: ${t(`survey.azimuthCardinalPoints.${cardinal}`)}`}
+            checked={cardinal === selectedCardinal}
+            onPress={() => onSelect(cardinal)}
+          />
+        ))}
+      </View>
+    </ModalSheet>
   );
 }
 
 // Azimuth field (0-360 degrees typed by hand, or picked via the cardinal
-// point dialog alongside it). The button only records multiples of 45°.
+// point sheet). The button only records multiples of 45°.
 function AzimuthInput({
   label,
   value,
@@ -201,7 +148,6 @@ function AzimuthInput({
   onChange: (v: number | undefined) => void;
   placeholder?: string;
 }) {
-  const theme = useTheme();
   const { t } = useI18n();
   const [pickerVisible, setPickerVisible] = useState(false);
 
@@ -223,43 +169,31 @@ function AzimuthInput({
   const azimuthValue = typeof value === "number" ? value : undefined;
 
   return (
-    <View>
-      <Text variant="bodyMedium" style={{ marginBottom: 8, color: theme.colors.primary }}>
-        {label}
-      </Text>
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <TextInput
-          mode="outlined"
-          placeholder={placeholder}
-          keyboardType="numbers-and-punctuation"
-          value={azimuthValue !== undefined ? String(azimuthValue) : ""}
-          onChangeText={handleAzimuthChange}
-          right={<TextInput.Affix text="°" />}
-          outlineColor={theme.colors.outline}
-          activeOutlineColor={theme.colors.primary}
-          style={[styles.input, { flex: 1 }]}
-        />
-        <IconButton
-          accessibilityLabel={t("protocol.fieldTypes.azimuth")}
-          icon="compass-outline"
-          mode="outlined"
-          onPress={() => setPickerVisible(true)}
-          style={{ marginLeft: 4 }}
-        />
-      </View>
+    <View style={styles.stack}>
+      <TextField
+        controlled
+        label={label}
+        placeholder={placeholder}
+        keyboardType="numbers-and-punctuation"
+        value={azimuthValue !== undefined ? String(azimuthValue) : ""}
+        onChangeText={handleAzimuthChange}
+        unit="°"
+        action={{
+          icon: "compass-outline",
+          onPress: () => setPickerVisible(true),
+          accessibilityLabel: t("protocol.fieldTypes.azimuth"),
+        }}
+      />
       {azimuthValue !== undefined && (
-        <Text variant="bodySmall" style={{ marginTop: 4, color: theme.colors.onSurfaceVariant }}>
+        <AppText variant="small" color="textSecondary">
           {formatAzimuthDisplay(azimuthValue, t)}
-        </Text>
+        </AppText>
       )}
       {pickerVisible && (
-        <CardinalPointDialog
-          visible={pickerVisible}
+        <CardinalPointSheet
           onDismiss={() => setPickerVisible(false)}
           selectedCardinal={azimuthValue !== undefined ? degreesToCardinal(azimuthValue) : undefined}
           onSelect={handleSelectCardinal}
-          theme={theme}
-          t={t}
         />
       )}
     </View>
@@ -274,7 +208,7 @@ function FieldRenderer({
   projectId,
   surveyPointId,
 }: FieldRendererProps) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
 
   const parsedSpecies = useMemo<Species[]>(() => {
@@ -304,18 +238,10 @@ function FieldRenderer({
         );
       }
       return (
-        <View
-          style={{
-            padding: 12,
-            borderRadius: 4,
-            borderWidth: 1,
-            borderStyle: "dashed",
-            borderColor: theme.colors.outline,
-          }}
-        >
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+        <View style={[styles.dashedBox, { borderColor: tokens.borderStrong }]}>
+          <AppText variant="small" color="textSecondary">
             {t("survey.speciesRequiresSavedPoint")}
-          </Text>
+          </AppText>
         </View>
       );
 
@@ -327,7 +253,6 @@ function FieldRenderer({
           options={field.options}
           value={value}
           onChange={onChange}
-          singleColumn={field.layout === "single_column"}
           hideLabel={field.hideLabel === true}
           desc={field.desc}
           onInfoPress={onInfoPress}
@@ -342,7 +267,6 @@ function FieldRenderer({
           value={value}
           onChange={onChange}
           multiple={true}
-          singleColumn={field.layout === "single_column"}
           hideLabel={field.hideLabel === true}
           desc={field.desc}
           onInfoPress={onInfoPress}
@@ -370,38 +294,21 @@ function FieldRenderer({
         field.max !== undefined ? `${t("protocol.maximum")}: ${field.max}` : null,
       ].filter(Boolean);
       return (
-        <View>
-          <Text
-            variant="bodyMedium"
-            style={{ marginBottom: 8, color: theme.colors.primary }}
-          >
-            {field.label}
-          </Text>
-          <TextInput
-            mode="outlined"
-            placeholder={field.placeholder}
-            // A non-negative min (e.g. an area, which can't be negative)
-            // means the minus sign is never needed - default to the plain
-            // numeric keypad instead of the punctuation-capable one. Fields
-            // with no min set (or a negative one) keep the wider keyboard,
-            // since they may still need a minus sign.
-            keyboardType={field.min !== undefined && field.min >= 0 ? "numeric" : "numbers-and-punctuation"}
-            value={value ? String(value) : ""}
-            onChangeText={handleNumberChange}
-            right={field.unit ? <TextInput.Affix text={field.unit} /> : undefined}
-            outlineColor={theme.colors.outline}
-            activeOutlineColor={theme.colors.primary}
-            style={styles.input}
-          />
-          {rangeParts.length > 0 && !field.hideRangeHint && (
-            <Text
-              variant="bodySmall"
-              style={{ marginTop: 4, color: theme.colors.onSurfaceVariant }}
-            >
-              {rangeParts.join("  •  ")}
-            </Text>
-          )}
-        </View>
+        <TextField
+          controlled
+          label={field.label}
+          hint={rangeParts.length > 0 && !field.hideRangeHint ? rangeParts.join("  •  ") : undefined}
+          placeholder={field.placeholder}
+          // A non-negative min (e.g. an area, which can't be negative)
+          // means the minus sign is never needed - default to the plain
+          // numeric keypad instead of the punctuation-capable one. Fields
+          // with no min set (or a negative one) keep the wider keyboard,
+          // since they may still need a minus sign.
+          keyboardType={field.min !== undefined && field.min >= 0 ? "numeric" : "numbers-and-punctuation"}
+          value={value ? String(value) : ""}
+          onChangeText={handleNumberChange}
+          unit={field.unit}
+        />
       );
     }
 
@@ -409,33 +316,24 @@ function FieldRenderer({
     case "percentage": {
       const percentValue = typeof value === "number" ? value : 0;
       return (
-        <View>
-          <Text
-            variant="bodyMedium"
-            style={{ marginBottom: 8, color: theme.colors.primary }}
-          >
-            {field.label}
-          </Text>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <FieldFrame label={field.label}>
+          <View style={styles.sliderRow}>
             <Slider
-              style={{ flex: 1, height: 40 }}
+              style={styles.slider}
               minimumValue={0}
               maximumValue={100}
               step={1}
               value={percentValue}
               onValueChange={onChange}
-              minimumTrackTintColor={theme.colors.primary}
-              maximumTrackTintColor={theme.colors.outline}
-              thumbTintColor={theme.colors.primary}
+              minimumTrackTintColor={tokens.primary}
+              maximumTrackTintColor={tokens.borderStrong}
+              thumbTintColor={tokens.primary}
             />
-            <Text
-              variant="bodyMedium"
-              style={{ marginLeft: 12, minWidth: 48, textAlign: "right", color: theme.colors.onSurface }}
-            >
+            <AppText variant="smallBold" style={styles.percent}>
               {`${percentValue}%`}
-            </Text>
+            </AppText>
           </View>
-        </View>
+        </FieldFrame>
       );
     }
 
@@ -453,25 +351,13 @@ function FieldRenderer({
     case "textarea":
     case "text":
       return (
-        <View>
-          <Text
-            variant="bodyMedium"
-            style={{ marginBottom: 8, color: theme.colors.primary }}
-          >
-            {field.label}
-          </Text>
-          <TextInput
-            mode="outlined"
-            placeholder={field.placeholder}
-            multiline={field.type === "textarea"}
-            numberOfLines={field.type === "textarea" ? 3 : 1}
-            value={value || ""}
-            onChangeText={onChange}
-            outlineColor={theme.colors.outline}
-            activeOutlineColor={theme.colors.primary}
-            style={styles.input}
-          />
-        </View>
+        <TextField
+          label={field.label}
+          placeholder={field.placeholder}
+          multiline={field.type === "textarea"}
+          value={value || ""}
+          onChangeText={onChange}
+        />
       );
 
     // --- PHOTOS SECTION ---
@@ -494,7 +380,6 @@ function FieldRenderer({
           options={field.options}
           value={value}
           onChange={onChange}
-          singleColumn={field.layout === "single_column"}
           hideLabel={field.hideLabel === true}
           desc={field.desc}
           onInfoPress={onInfoPress}
@@ -505,23 +390,16 @@ function FieldRenderer({
     // --- YES/NO BOOLEAN ---
     case "yes_no":
       return (
-        <View>
-          <Text
-            variant="bodyMedium"
-            style={{ marginBottom: 8, color: theme.colors.primary }}
-          >
-            {field.label}
-          </Text>
-          <SegmentedButtons
-            theme={SEGMENTED_BUTTONS_SHAPE_THEME}
-            value={value === undefined ? "" : value ? "yes" : "no"}
-            onValueChange={(v) => onChange(v === "yes")}
-            buttons={[
+        <FieldFrame label={field.label}>
+          <ChipGroup
+            options={[
               { value: "yes", label: t("common.yes") },
               { value: "no", label: t("common.no") },
             ]}
+            value={value === undefined ? null : value ? "yes" : "no"}
+            onChange={(v) => onChange(v === "yes")}
           />
-        </View>
+        </FieldFrame>
       );
 
     // --- REQUIRED CONFIRMATION CHECKBOX (checking it surfaces its `desc` as a dialog) ---
@@ -535,27 +413,18 @@ function FieldRenderer({
         }
       };
       return (
-        <Pressable
-          onPress={handleToggle}
-          style={{ flexDirection: "row", alignItems: "center" }}
-        >
-          <Checkbox status={isChecked ? "checked" : "unchecked"} onPress={handleToggle} />
-          <Text
-            variant="bodyMedium"
-            style={{ flex: 1, color: theme.colors.primary }}
-          >
-            {field.label}
-          </Text>
+        <View style={styles.confirmRow}>
+          <View style={styles.flex}>
+            <ListRow indicator="checkbox" checked={isChecked} title={field.label} onPress={handleToggle} />
+          </View>
           {field.desc && (
-            <IconButton
-              accessibilityLabel={t("common.info")}
+            <IconAction
               icon="information-outline"
-              size={18}
-              iconColor={theme.colors.secondary}
+              accessibilityLabel={t("common.info")}
               onPress={() => onInfoPress?.(field.desc)}
             />
           )}
-        </Pressable>
+        </View>
       );
     }
 
@@ -573,24 +442,14 @@ function FieldRenderer({
         onChange(parsed);
       };
       return (
-        <View>
-          <Text
-            variant="bodyMedium"
-            style={{ marginBottom: 8, color: theme.colors.primary }}
-          >
-            {field.label}
-          </Text>
-          <TextInput
-            mode="outlined"
-            keyboardType="numeric"
-            value={value !== undefined && value !== null ? String(value) : ""}
-            onChangeText={handleRatingChange}
-            right={<TextInput.Affix text={`/ ${maxRating}`} />}
-            outlineColor={theme.colors.outline}
-            activeOutlineColor={theme.colors.primary}
-            style={styles.input}
-          />
-        </View>
+        <TextField
+          controlled
+          label={field.label}
+          keyboardType="numeric"
+          value={value !== undefined && value !== null ? String(value) : ""}
+          onChangeText={handleRatingChange}
+          unit={`/ ${maxRating}`}
+        />
       );
     }
 
@@ -602,54 +461,30 @@ function FieldRenderer({
     case "date": {
       const dateInvalid = typeof value === "string" && value.length === 10 && !isValidDateInput(value);
       return (
-        <View>
-          <Text
-            variant="bodyMedium"
-            style={{ marginBottom: 8, color: theme.colors.primary }}
-          >
-            {field.label}
-          </Text>
-          <TextInput
-            mode="outlined"
-            placeholder={field.placeholder || "DD/MM/YYYY"}
-            value={value || ""}
-            onChangeText={(text: string) => onChange(formatDateDigits(text))}
-            keyboardType="numeric"
-            maxLength={10}
-            outlineColor={dateInvalid ? theme.colors.error : theme.colors.outline}
-            activeOutlineColor={dateInvalid ? theme.colors.error : theme.colors.primary}
-            style={styles.input}
-          />
-          {dateInvalid && (
-            <Text variant="bodySmall" style={{ marginTop: 4, color: theme.colors.error }}>
-              {t("survey.invalidDate")}
-            </Text>
-          )}
-        </View>
+        <TextField
+          controlled
+          label={field.label}
+          placeholder={field.placeholder || "DD/MM/YYYY"}
+          value={value || ""}
+          onChangeText={(text: string) => onChange(formatDateDigits(text))}
+          keyboardType="numeric"
+          maxLength={10}
+          error={dateInvalid ? t("survey.invalidDate") : undefined}
+        />
       );
     }
 
     case "time":
       return (
-        <View>
-          <Text
-            variant="bodyMedium"
-            style={{ marginBottom: 8, color: theme.colors.primary }}
-          >
-            {field.label}
-          </Text>
-          <TextInput
-            mode="outlined"
-            placeholder={field.placeholder || "HH:MM"}
-            value={value || ""}
-            onChangeText={(text: string) => onChange(formatTimeDigits(text))}
-            keyboardType="numeric"
-            maxLength={5}
-            outlineColor={theme.colors.outline}
-            activeOutlineColor={theme.colors.primary}
-            style={styles.input}
-          />
-        </View>
+        <TextField
+          controlled
+          label={field.label}
+          placeholder={field.placeholder || "HH:MM"}
+          value={value || ""}
+          onChangeText={(text: string) => onChange(formatTimeDigits(text))}
+          keyboardType="numeric"
+          maxLength={5}
+        />
       );
 
     // --- TAGS LIST ---
@@ -659,16 +494,17 @@ function FieldRenderer({
           value={value}
           onChange={onChange}
           placeholder={field.placeholder}
+          label={field.label}
         />
       );
 
     // --- FALLBACK ---
     default:
       return (
-        <View style={styles.errorContainer}>
-          <Text style={{ color: theme.colors.error }}>
-            {t("survey.unknownFieldType") || "Tipo desconhecido"}: {field.type}
-          </Text>
+        <View style={[styles.dashedBox, { borderColor: tokens.danger }]}>
+          <AppText variant="small" color="danger">
+            {t("survey.unknownFieldType")}: {field.type}
+          </AppText>
         </View>
       );
   }
@@ -686,14 +522,17 @@ export default React.memo(FieldRenderer, (prevProps, nextProps) => {
 });
 
 const styles = StyleSheet.create({
-  input: {
-    backgroundColor: "transparent",
-  },
-  errorContainer: {
-    padding: 8,
+  stack: { gap: spacing.one },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.two, marginTop: spacing.one },
+  flex: { flex: 1 },
+  confirmRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
+  sliderRow: { flexDirection: "row", alignItems: "center", gap: spacing.three },
+  slider: { flex: 1, height: 40 },
+  percent: { minWidth: 48, textAlign: "right" },
+  dashedBox: {
+    padding: spacing.three,
+    borderRadius: radius.small,
     borderWidth: 1,
-    borderColor: "red",
     borderStyle: "dashed",
-    borderRadius: 4,
   },
 });

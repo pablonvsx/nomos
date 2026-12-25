@@ -1,16 +1,15 @@
 import React, { useState } from "react";
 import { View, StyleSheet } from "react-native";
-import {
-  Text,
-  Button,
-  Card,
-  IconButton,
-  TextInput,
-  useTheme,
-  Divider,
-} from "react-native-paper";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { IconAction } from "@/components/ui/IconAction";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { TextField } from "@/components/ui/TextField";
+import { radius, spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
-import { BUTTON_RADIUS } from "@/constants/shape";
+import { useTokens } from "@/hooks/use-tokens";
 
 interface NotesListInputProps {
   value: string; // JSON array of strings stored in DB
@@ -35,7 +34,7 @@ function parseNotes(raw: string): string[] {
 }
 
 export default function NotesListInput({ value, onChange }: NotesListInputProps) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
 
   const notes = parseNotes(value);
@@ -64,146 +63,81 @@ export default function NotesListInput({ value, onChange }: NotesListInputProps)
   };
 
   return (
-    <View>
+    <View style={styles.container}>
       {/* Empty state */}
-      {notes.length === 0 && !isAdding && (
-        <Text
-          variant="bodySmall"
-          style={{ color: theme.colors.onSurfaceVariant, marginBottom: 8, fontStyle: "italic" }}
-        >
-          {t("survey.noNotes") || "No notes added"}
-        </Text>
+      {notes.length === 0 && (
+        <AppText variant="small" color="textSecondary">
+          {t("survey.noNotes")}
+        </AppText>
       )}
 
       {/* Existing note cards */}
       {notes.map((note, index) => (
-        <Card
-          key={`note-${index}`}
-          mode="outlined"
-          style={[styles.noteCard, { borderColor: theme.colors.outlineVariant }]}
-        >
+        <Card key={`note-${index}`} style={[styles.noteCard, { backgroundColor: tokens.surfaceRaised }]}>
           <View style={styles.noteRow}>
-            <View
-              style={[
-                styles.noteIndexBadge,
-                { backgroundColor: theme.colors.primary },
-              ]}
-            >
-              <Text variant="labelSmall" style={{ color: theme.colors.onPrimary }}>
+            <View style={[styles.noteIndexBadge, { backgroundColor: tokens.primary }]}>
+              <AppText variant="small" color="onPrimary">
                 {index + 1}
-              </Text>
+              </AppText>
             </View>
-            <Text
-              variant="bodyMedium"
-              style={[styles.noteText, { color: theme.colors.onSurface }]}
-            >
-              {note}
-            </Text>
-            <IconButton
-              accessibilityLabel={t("common.delete")}
+            <AppText style={styles.noteText}>{note}</AppText>
+            <IconAction
               icon="delete-outline"
-              size={18}
+              color="danger"
+              accessibilityLabel={t("common.delete")}
               onPress={() => handleDeleteNote(index)}
-              style={{ margin: 0, marginLeft: 4 }}
-              iconColor={theme.colors.error}
             />
           </View>
         </Card>
       ))}
 
-      {/* Inline "add note" form */}
-      {isAdding ? (
-        <View
-          style={[
-            styles.addingContainer,
-            {
-              backgroundColor: theme.colors.surfaceVariant,
-              borderColor: theme.colors.outline,
-            },
-          ]}
+      <Button variant="secondary" icon="plus" label={t("survey.addNote")} onPress={() => setIsAdding(true)} />
+
+      {/* Mounted only while adding, so its Portal stays on top of a modal the field may be in. */}
+      {isAdding && (
+        <ModalSheet
+          visible
+          title={t("survey.addNote")}
+          onDismiss={handleCancelAdd}
+          // A tap outside must not throw away what was typed.
+          dismissable={!draftText.trim()}
+          footer={
+            <ModalFooter
+              variant="form"
+              confirm={{
+                label: t("survey.saveNote"),
+                icon: "check",
+                onPress: handleAddNote,
+                disabled: !draftText.trim(),
+              }}
+              cancel={{ label: t("common.cancel"), onPress: handleCancelAdd }}
+            />
+          }
         >
-          <TextInput
-            mode="flat"
-            placeholder={t("survey.notePlaceholder") || "Write your note..."}
+          <TextField
+            accessibilityLabel={t("survey.addNote")}
+            placeholder={t("survey.notePlaceholder")}
             value={draftText}
             onChangeText={setDraftText}
             multiline
-            numberOfLines={3}
             autoFocus
-            style={{ backgroundColor: "transparent" }}
           />
-          <Divider style={{ marginTop: 8 }} />
-          <View style={styles.addingActions}>
-            <Button onPress={handleCancelAdd} compact>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              mode="contained"
-              onPress={handleAddNote}
-              disabled={!draftText.trim()}
-              compact
-              icon="check"
-              style={{ borderRadius: BUTTON_RADIUS }}
-            >
-              {t("survey.saveNote") || "Save"}
-            </Button>
-          </View>
-        </View>
-      ) : (
-        <Button
-          mode="outlined"
-          icon="plus"
-          onPress={() => setIsAdding(true)}
-          style={styles.addButton}
-          textColor={theme.colors.primary}
-        >
-          {t("survey.addNote") || "Add note"}
-        </Button>
+        </ModalSheet>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  noteCard: {
-    marginBottom: 8,
-    borderRadius: 8,
-  },
-  noteRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
+  container: { gap: spacing.two },
+  noteCard: { paddingVertical: spacing.one, paddingRight: spacing.one },
+  noteRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
   noteIndexBadge: {
-    borderRadius: 10,
-    width: 20,
-    height: 20,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-    marginRight: 10,
-    marginTop: 2,
-    flexShrink: 0,
+    minWidth: spacing.four,
+    height: spacing.four,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  noteText: {
-    flex: 1,
-    lineHeight: 22,
-  },
-  addingContainer: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 8,
-  },
-  addingActions: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-    marginTop: 8,
-  },
-  addButton: {
-    marginTop: 4,
-    borderStyle: "dashed",
-    borderRadius: BUTTON_RADIUS,
-  },
+  noteText: { flex: 1 },
 });

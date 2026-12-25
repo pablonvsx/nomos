@@ -13,9 +13,19 @@ import { useTokens } from "@/hooks/use-tokens";
 export interface TextFieldProps
   extends Pick<
     TextInputProps,
-    "keyboardType" | "autoCapitalize" | "autoCorrect" | "maxLength" | "returnKeyType" | "onSubmitEditing"
+    | "keyboardType"
+    | "autoCapitalize"
+    | "autoCorrect"
+    | "autoFocus"
+    | "maxLength"
+    | "returnKeyType"
+    | "onSubmitEditing"
+    | "submitBehavior"
   > {
-  label: string;
+  /** Left out where the caller already shows the name of the field. */
+  label?: string;
+  /** Read aloud. Needed when there is no label. */
+  accessibilityLabel?: string;
   value: string;
   onChangeText: (text: string) => void;
   hint?: string;
@@ -45,6 +55,7 @@ export function TextField({
   multiline = false,
   controlled = false,
   action,
+  accessibilityLabel,
   ...inputProps
 }: TextFieldProps) {
   const tokens = useTokens();
@@ -77,7 +88,7 @@ export function TextField({
           ref={inputRef}
           mode="outlined"
           dense
-          accessibilityLabel={label}
+          accessibilityLabel={accessibilityLabel ?? label}
           value={value}
           // Paper stays controlled; only the native input is released while focused.
           render={(props) => (

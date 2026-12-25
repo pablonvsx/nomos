@@ -77,6 +77,8 @@
     "fieldRoute": "Itinéraire"
   },
   "survey": {
+    "savingPlot": "Enregistrement...",
+    "landUseRequired": "Sélectionnez l’utilisation du sol avant d’enregistrer.",
     "fillForm": "Remplir le Formulaire",
     "editPlot": "Modifier le Point de Collecte",
     "loadingPlot": "Chargement des données du point de collecte...",

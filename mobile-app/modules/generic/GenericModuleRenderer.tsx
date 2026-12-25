@@ -1,5 +1,7 @@
 import React, { useRef } from "react";
-import { Card } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { Card } from "@/components/ui/Card";
+import { spacing } from "@/constants/tokens";
 import type { ModuleDescriptor, LanguageCode } from "@/protocol-kernel/types";
 import { GenericFieldRow } from "./GenericFieldRow";
 import { RepeatableGroupField } from "./RepeatableGroupField";
@@ -52,13 +54,8 @@ export const GenericModuleRenderer = React.memo(function GenericModuleRenderer({
   };
 
   return (
-    <Card style={{ marginBottom: 24, borderRadius: 12 }} mode="elevated">
-      <Card.Title
-        title={module.title[language] ?? module.title["pt"] ?? module.id}
-        titleVariant="titleMedium"
-        titleStyle={{ fontWeight: "bold" }}
-      />
-      <Card.Content style={{ paddingTop: 16 }}>
+    <Card title={module.title[language] ?? module.title["pt"] ?? module.id} style={styles.card}>
+      <View>
         {module.schema.fields.map((field) => (
           <GenericFieldRow
             key={field.id}
@@ -82,7 +79,12 @@ export const GenericModuleRenderer = React.memo(function GenericModuleRenderer({
             surveyPointId={surveyPointId}
           />
         ))}
-      </Card.Content>
+      </View>
     </Card>
   );
+});
+
+const styles = StyleSheet.create({
+  // Each field row brings its own space below, so the card adds none.
+  card: { marginBottom: spacing.four, paddingBottom: 0, gap: spacing.three },
 });

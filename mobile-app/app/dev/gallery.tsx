@@ -8,7 +8,7 @@ import { StyleSheet, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Button, type ButtonVariant } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Chip, ChipGroup, MultiChipGroup } from "@/components/ui/Chip";
+import { Chip, ChipGroup, MultiChipGroup, RemovableChip } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListRow } from "@/components/ui/ListRow";
 import { ModalFooter } from "@/components/ui/ModalFooter";
@@ -21,6 +21,7 @@ import { TextField } from "@/components/ui/TextField";
 import { spacing, typography } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useTheme } from "@/contexts/theme-context";
+import { toggleValue } from "@/core/ui/selection";
 import { getTranslations } from "@/utils/i18n";
 
 const BUTTON_VARIANTS: ButtonVariant[] = ["primary", "secondary", "link", "destructive"];
@@ -154,6 +155,11 @@ function Gallery() {
         <ChipGroup options={options} value={optional} onChange={setOptional} optional />
         <AppText variant="small">{t("gallery.multiple")}</AppText>
         <MultiChipGroup options={options} values={multiple} onChange={setMultiple} />
+        <RemovableChip
+          label={t("gallery.longOption")}
+          onRemove={noop}
+          removeLabel={`${t("common.remove")}: ${t("gallery.longOption")}`}
+        />
       </Card>
 
       <Card title="TextField">
@@ -229,7 +235,29 @@ function Gallery() {
         />
       </Card>
 
+      <Card
+        title={t("gallery.cardTitle")}
+        info={{ accessibilityLabel: t("common.info"), onPress: noop }}
+      >
+        <AppText>{t("gallery.cardBody")}</AppText>
+      </Card>
+
       <Card title="ListRow">
+        {(["radio", "checkbox"] as const).map((indicator) =>
+          options.slice(0, 2).map((option) => (
+            <ListRow
+              key={`${indicator}-${option.value}`}
+              indicator={indicator}
+              title={option.label}
+              checked={indicator === "radio" ? single === option.value : multiple.includes(option.value)}
+              onPress={() =>
+                indicator === "radio"
+                  ? setSingle(option.value)
+                  : setMultiple(toggleValue(multiple, option.value))
+              }
+            />
+          )),
+        )}
         <ListRow title={t("gallery.optionA")} />
         <ListRow icon="information" title={t("gallery.optionB")} description={t("gallery.cardBody")} />
         <ListRow

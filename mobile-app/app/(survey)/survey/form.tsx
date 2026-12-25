@@ -1,28 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, StyleSheet, ActivityIndicator } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import {
-  Text,
-  Button,
-  Card,
-  IconButton,
-  useTheme as usePaperTheme,
-  ActivityIndicator,
-} from "react-native-paper";
 import { useAlertDialog } from "@/hooks/use-dialog";
-import { useScrollToInput } from "@/hooks/use-scroll-to-input";
 import { useI18n } from "@/contexts/i18n-context";
 import InfoBubble from "@/components/ui/InfoBubble";
-import ScrollJumpButtons from "@/components/ui/ScrollJumpButtons";
-import { BUTTON_RADIUS } from "@/constants/shape";
-import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
-import { useScrollOverflow } from "@/hooks/use-scroll-overflow";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Screen } from "@/components/ui/Screen";
+import { spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 import {
   useProtocolRegistry,
   useRendererRegistry,
@@ -126,23 +113,15 @@ interface HomogeneityCardProps {
 }
 
 const HomogeneityCard = React.memo(function HomogeneityCard({ lang, value, onChange, onInfoPress }: HomogeneityCardProps) {
-  const theme = usePaperTheme();
   return (
-    <Card mode="elevated" style={styles.sectionCard}>
-      <Card.Title
-        title={HOMOGENEITY_SECTION_TITLE[lang] ?? HOMOGENEITY_SECTION_TITLE["pt"]}
-        titleVariant="titleMedium"
-        style={{ backgroundColor: theme.colors.surfaceVariant, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}
+    <Card title={HOMOGENEITY_SECTION_TITLE[lang] ?? HOMOGENEITY_SECTION_TITLE["pt"]} style={styles.sectionCard}>
+      <GenericFieldRow
+        field={homogeneityCheckField}
+        value={value}
+        onChange={onChange}
+        language={lang}
+        onInfoPress={onInfoPress}
       />
-      <Card.Content style={styles.cardContent}>
-        <GenericFieldRow
-          field={homogeneityCheckField}
-          value={value}
-          onChange={onChange}
-          language={lang}
-          onInfoPress={onInfoPress}
-        />
-      </Card.Content>
     </Card>
   );
 });
@@ -155,36 +134,22 @@ interface PlotSizeCardProps {
 }
 
 const PlotSizeCard = React.memo(function PlotSizeCard({ lang, value, onChange, onInfoPress }: PlotSizeCardProps) {
-  const theme = usePaperTheme();
   const { t } = useI18n();
   const description = POINT_SIZE_FIELD.description
     ? POINT_SIZE_FIELD.description[lang] ?? POINT_SIZE_FIELD.description["pt"]
     : undefined;
   return (
-    <Card mode="elevated" style={styles.sectionCard}>
-      <Card.Title
-        title={PLOT_SIZE_SECTION_TITLE[lang] ?? PLOT_SIZE_SECTION_TITLE["pt"]}
-        titleVariant="titleMedium"
-        right={description ? () => (
-          <IconButton
-            accessibilityLabel={t("common.info")}
-            icon="information-outline"
-            size={18}
-            iconColor={theme.colors.secondary}
-            style={{ marginRight: 4 }}
-            onPress={() => onInfoPress(description)}
-          />
-        ) : undefined}
-        style={{ backgroundColor: theme.colors.surfaceVariant, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}
+    <Card
+      title={PLOT_SIZE_SECTION_TITLE[lang] ?? PLOT_SIZE_SECTION_TITLE["pt"]}
+      info={description ? { accessibilityLabel: t("common.info"), onPress: () => onInfoPress(description) } : undefined}
+      style={styles.sectionCard}
+    >
+      <GenericFieldRow
+        field={POINT_SIZE_FIELD}
+        value={value}
+        onChange={onChange}
+        language={lang}
       />
-      <Card.Content style={styles.cardContent}>
-        <GenericFieldRow
-          field={POINT_SIZE_FIELD}
-          value={value}
-          onChange={onChange}
-          language={lang}
-        />
-      </Card.Content>
     </Card>
   );
 });
@@ -208,27 +173,15 @@ const ConservationCard = React.memo(function ConservationCard({
   onLandUseChange,
   onInfoPress,
 }: ConservationCardProps) {
-  const theme = usePaperTheme();
   const { t } = useI18n();
   const description = CONSERVATION_SECTION_DESC[lang] ?? CONSERVATION_SECTION_DESC["pt"];
   return (
-    <Card mode="elevated" style={styles.sectionCard}>
-      <Card.Title
-        title={CONSERVATION_SECTION_TITLE[lang] ?? CONSERVATION_SECTION_TITLE["pt"]}
-        titleVariant="titleMedium"
-        right={() => (
-          <IconButton
-            accessibilityLabel={t("common.info")}
-            icon="information-outline"
-            size={18}
-            iconColor={theme.colors.secondary}
-            style={{ marginRight: 4 }}
-            onPress={() => onInfoPress(description)}
-          />
-        )}
-        style={{ backgroundColor: theme.colors.surfaceVariant, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}
-      />
-      <Card.Content style={styles.cardContent}>
+    <Card
+      title={CONSERVATION_SECTION_TITLE[lang] ?? CONSERVATION_SECTION_TITLE["pt"]}
+      info={{ accessibilityLabel: t("common.info"), onPress: () => onInfoPress(description) }}
+      style={styles.sectionCard}
+    >
+      <View>
         <GenericFieldRow
           field={conservationStatusField}
           value={conservationValue}
@@ -245,27 +198,20 @@ const ConservationCard = React.memo(function ConservationCard({
             onInfoPress={onInfoPress}
           />
         )}
-      </Card.Content>
+      </View>
     </Card>
   );
 });
 
-// Extra bottom scroll clearance so the save button never ends up hidden
-// behind the floating scroll-to-top/bottom buttons (ScrollJumpButtons).
-const JUMP_BUTTONS_CLEARANCE = 120;
-
 export default function SurveyFormScreen() {
   // --- Hooks & Contexts ---
   const router = useRouter();
-  const theme = usePaperTheme();
+  const tokens = useTokens();
   const { confirm, alert } = useAlertDialog();
   const { t, currentLanguage } = useI18n();
   const registry = useProtocolRegistry();
   const rendererRegistry = useRendererRegistry();
   const bus = useCapabilityBus();
-  const { scrollViewRef } = useScrollToInput();
-  const { canScroll, onContentSizeChange, onLayout } = useScrollOverflow();
-  const bottomPadding = useBottomContentPadding(canScroll ? JUMP_BUTTONS_CLEARANCE : 0);
 
   // --- Route Params ---
   const params = useLocalSearchParams();
@@ -479,22 +425,13 @@ export default function SurveyFormScreen() {
     return vegFieldOnChangeCache.current[key];
   };
 
-  // Card-title "i" icon, matching the original section-level info bubble for
+  // Card-title "i" button, matching the original section-level info bubble for
   // fields whose type has no built-in icon of its own in FieldRenderer (e.g.
   // "number", "photo_input", "notes_list", "species_list" - unlike
   // select/checkbox/confirm_checkbox, which draw their own via onInfoPress).
-  const infoRight = (desc?: string) =>
+  const cardInfo = (desc?: string) =>
     desc
-      ? () => (
-          <IconButton
-            accessibilityLabel={t("common.info")}
-            icon="information-outline"
-            size={18}
-            iconColor={theme.colors.secondary}
-            style={{ marginRight: 4 }}
-            onPress={() => handleInfoPress(desc)}
-          />
-        )
+      ? { accessibilityLabel: t("common.info"), onPress: () => handleInfoPress(desc) }
       : undefined;
 
   const handleSaveSuccess = () => {
@@ -533,7 +470,7 @@ export default function SurveyFormScreen() {
     }
 
     if (isVegetationSubstituted && !vegData.land_use) {
-      alert(t("common.error"), "Selecione o uso do solo antes de salvar.");
+      alert(t("common.error"), t("survey.landUseRequired"));
       return;
     }
 
@@ -781,10 +718,10 @@ export default function SurveyFormScreen() {
   // --- Shared Loading screen ---
   if (isLoading) {
     return (
-      <View style={[styles.container, styles.centered, { backgroundColor: theme.colors.background }]}>
+      <View style={[styles.centered, { backgroundColor: tokens.background }]}>
         <Stack.Screen options={{ title: t("common.loading"), headerBackTitle: "" }} />
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text style={{ marginTop: 16 }}>{t("survey.loadingPlot")}</Text>
+        <ActivityIndicator size="large" color={tokens.primary} />
+        <AppText style={styles.loadingText}>{t("survey.loadingPlot")}</AppText>
       </View>
     );
   }
@@ -794,18 +731,9 @@ export default function SurveyFormScreen() {
   // protocols).
   const vegDataForRender = (moduleValues["vegetation"] ?? {}) as VegetationModuleData;
   const isVegetationSubstituted = vegDataForRender.conservation_status === SUBSTITUTED_STATUS;
-  const cardTitleStyle = {
-    backgroundColor: theme.colors.surfaceVariant,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-  };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 80}
-      style={{ flex: 1, backgroundColor: theme.colors.background }}
-    >
+    <>
       <Stack.Screen
         options={{
           title: isEditMode ? t("survey.editPlot") : t("survey.fillForm"),
@@ -813,20 +741,13 @@ export default function SurveyFormScreen() {
         }}
       />
 
-      <ScrollView
-        ref={scrollViewRef}
-        onContentSizeChange={onContentSizeChange}
-        onLayout={onLayout}
-        contentContainerStyle={[styles.content, { backgroundColor: theme.colors.background, paddingBottom: bottomPadding }]}
-      >
+      <Screen scrollJumps contentStyle={styles.content}>
         {/* Info Header */}
-        <View style={styles.headerInfo}>
-          <Text variant="labelMedium" style={{ color: theme.colors.secondary }}>
-            {t("survey.locationLabel")}:{" "}
-            {(isEditMode && originalLocation ? originalLocation.latitude : Number(latitude)).toFixed(5)},{" "}
-            {(isEditMode && originalLocation ? originalLocation.longitude : Number(longitude)).toFixed(5)}
-          </Text>
-        </View>
+        <AppText variant="small" color="textSecondary" style={styles.headerInfo}>
+          {t("survey.locationLabel")}:{" "}
+          {(isEditMode && originalLocation ? originalLocation.latitude : Number(latitude)).toFixed(5)},{" "}
+          {(isEditMode && originalLocation ? originalLocation.longitude : Number(longitude)).toFixed(5)}
+        </AppText>
 
         {isCustomProtocol ? (
           activeModules.map((module) => (
@@ -880,63 +801,50 @@ export default function SurveyFormScreen() {
                 satellite table), disappears along with the structure when the
                 vegetation was replaced. */}
             {!isVegetationSubstituted && (
-              <Card mode="elevated" style={styles.sectionCard}>
-                <Card.Title
-                  title={FLORA_SECTION_TITLE[lang] ?? FLORA_SECTION_TITLE["pt"]}
-                  titleVariant="titleMedium"
-                  right={infoRight(
-                    SPECIES_FIELD.description
-                      ? SPECIES_FIELD.description[lang] ?? SPECIES_FIELD.description["pt"]
-                      : undefined,
-                  )}
-                  style={cardTitleStyle}
+              <Card
+                title={FLORA_SECTION_TITLE[lang] ?? FLORA_SECTION_TITLE["pt"]}
+                info={cardInfo(
+                  SPECIES_FIELD.description
+                    ? SPECIES_FIELD.description[lang] ?? SPECIES_FIELD.description["pt"]
+                    : undefined,
+                )}
+                style={styles.sectionCard}
+              >
+                <GenericFieldRow
+                  field={SPECIES_FIELD}
+                  value={speciesValue}
+                  onChange={handleSpeciesChange}
+                  language={lang}
+                  projectId={projectId ? Number(projectId) : undefined}
+                  surveyPointId={surveyPointIdForMedia}
                 />
-                <Card.Content style={styles.cardContent}>
-                  <GenericFieldRow
-                    field={SPECIES_FIELD}
-                    value={speciesValue}
-                    onChange={handleSpeciesChange}
-                    language={lang}
-                    projectId={projectId ? Number(projectId) : undefined}
-                    surveyPointId={surveyPointIdForMedia}
-                  />
-                </Card.Content>
               </Card>
             )}
 
             {renderModuleCard("geoecological_constraints")}
             {renderModuleCard("impacts")}
 
-            <Card mode="elevated" style={styles.sectionCard}>
-              <Card.Title
-                title={PHOTOS_SECTION_TITLE[lang] ?? PHOTOS_SECTION_TITLE["pt"]}
-                titleVariant="titleMedium"
-                right={infoRight(
-                  PHOTOS_FIELD.description
-                    ? PHOTOS_FIELD.description[lang] ?? PHOTOS_FIELD.description["pt"]
-                    : undefined,
-                )}
-                style={cardTitleStyle}
+            <Card
+              title={PHOTOS_SECTION_TITLE[lang] ?? PHOTOS_SECTION_TITLE["pt"]}
+              info={cardInfo(
+                PHOTOS_FIELD.description
+                  ? PHOTOS_FIELD.description[lang] ?? PHOTOS_FIELD.description["pt"]
+                  : undefined,
+              )}
+              style={styles.sectionCard}
+            >
+              <GenericFieldRow
+                field={PHOTOS_FIELD}
+                value={pointFields["photos"]}
+                onChange={getPointFieldOnChange("photos")}
+                language={lang}
+                projectId={projectId ? Number(projectId) : undefined}
+                surveyPointId={surveyPointIdForMedia}
               />
-              <Card.Content style={styles.cardContent}>
-                <GenericFieldRow
-                  field={PHOTOS_FIELD}
-                  value={pointFields["photos"]}
-                  onChange={getPointFieldOnChange("photos")}
-                  language={lang}
-                  projectId={projectId ? Number(projectId) : undefined}
-                  surveyPointId={surveyPointIdForMedia}
-                />
-              </Card.Content>
             </Card>
 
-            <Card mode="elevated" style={styles.sectionCard}>
-              <Card.Title
-                title={NOTES_SECTION_TITLE[lang] ?? NOTES_SECTION_TITLE["pt"]}
-                titleVariant="titleMedium"
-                style={cardTitleStyle}
-              />
-              <Card.Content style={styles.cardContent}>
+            <Card title={NOTES_SECTION_TITLE[lang] ?? NOTES_SECTION_TITLE["pt"]} style={styles.sectionCard}>
+              <View>
                 <GenericFieldRow
                   field={ADDITIONAL_NOTES_FIELD}
                   value={pointFields["additional_notes"]}
@@ -951,41 +859,34 @@ export default function SurveyFormScreen() {
                   projectId={projectId ? Number(projectId) : undefined}
                   surveyPointId={surveyPointIdForMedia}
                 />
-              </Card.Content>
+              </View>
             </Card>
           </>
         )}
 
         <Button
-          mode="contained"
-          onPress={isCustomProtocol ? handleSaveCustom : handleSavePaisageo}
-          loading={isSaving}
-          disabled={isSaving || isNavigating}
-          style={[styles.saveButton, { borderRadius: BUTTON_RADIUS }]}
+          label={isEditMode ? t("survey.updatePlot") : t("survey.savePlot")}
           icon="content-save"
-          contentStyle={{ height: 48 }}
-        >
-          {isEditMode ? t("survey.updatePlot") : t("survey.savePlot")}
-        </Button>
-      </ScrollView>
-
-      <ScrollJumpButtons
-        visible={canScroll}
-        onScrollToTop={() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })}
-        onScrollToBottom={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
-      />
+          onPress={isCustomProtocol ? handleSaveCustom : handleSavePaisageo}
+          busy={isSaving}
+          busyLabel={t("survey.savingPlot")}
+          disabled={isSaving || isNavigating}
+          style={styles.saveButton}
+        />
+      </Screen>
 
       <InfoBubble text={infoText} onDismiss={() => setInfoText(null)} />
-    </KeyboardAvoidingView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centered: { justifyContent: "center", alignItems: "center", padding: 16 },
-  content: { padding: 16 },
-  headerInfo: { marginBottom: 16, alignItems: "center" },
-  sectionCard: { marginBottom: 24, borderRadius: 12 },
-  cardContent: { paddingTop: 16 },
-  saveButton: { marginTop: 8 },
+  centered: { flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.three },
+  loadingText: { marginTop: spacing.three, textAlign: "center" },
+  // The cards set their own spacing, the same as the module cards still to be migrated.
+  content: { gap: 0 },
+  headerInfo: { marginBottom: spacing.three, textAlign: "center" },
+  // Each field row brings its own space below, so the card adds none.
+  sectionCard: { marginBottom: spacing.four, paddingBottom: 0, gap: spacing.three },
+  saveButton: { marginTop: spacing.two },
 });

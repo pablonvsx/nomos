@@ -16,11 +16,21 @@ export interface ListRowProps {
   right?: React.ReactNode;
   /** Makes the row one option of a single choice, marked when true. */
   checked?: boolean;
+  /**
+   * Marks the start of the row also while unchecked, for the options of a form.
+   * "checkbox" is for choosing any number of them.
+   */
+  indicator?: "radio" | "checkbox";
   /** Mutes the icon and the title. The description stays readable, to say why. */
   disabled?: boolean;
   /** Without it the row only shows information. */
   onPress?: () => void;
 }
+
+const INDICATOR = {
+  radio: { on: "radiobox-marked", off: "radiobox-blank" },
+  checkbox: { on: "checkbox-marked", off: "checkbox-blank-outline" },
+} as const;
 
 export function ListRow({
   title,
@@ -28,23 +38,34 @@ export function ListRow({
   description,
   right,
   checked,
+  indicator,
   disabled = false,
   onPress,
 }: ListRowProps) {
   const tokens = useTokens();
-  const option = checked !== undefined;
+  const option = checked !== undefined || indicator !== undefined;
   const pressable = onPress !== undefined && !disabled;
   const muted = disabled ? { opacity: opacity.disabled } : null;
 
   return (
     <Pressable
       // An information row is read as plain text, not as a control.
-      accessibilityRole={option ? "radio" : onPress || disabled ? "button" : undefined}
-      accessibilityState={{ disabled, ...(option ? { checked } : null) }}
+      accessibilityRole={
+        indicator ?? (option ? "radio" : onPress || disabled ? "button" : undefined)
+      }
+      accessibilityState={{ disabled, ...(option ? { checked: checked === true } : null) }}
       disabled={!pressable}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { opacity: opacity.pressed }]}
     >
+      {indicator ? (
+        <MaterialCommunityIcons
+          name={INDICATOR[indicator][checked ? "on" : "off"]}
+          size={24}
+          color={checked ? tokens.primarySoft : tokens.textSecondary}
+          style={muted}
+        />
+      ) : null}
       {icon ? (
         <MaterialCommunityIcons name={icon} size={24} color={tokens.textSecondary} style={muted} />
       ) : null}
@@ -57,7 +78,7 @@ export function ListRow({
         ) : null}
       </View>
       {right}
-      {checked ? <MaterialCommunityIcons name="check" size={20} color={tokens.primarySoft} /> : null}
+      {checked && !indicator ? <MaterialCommunityIcons name="check" size={20} color={tokens.primarySoft} /> : null}
     </Pressable>
   );
 }

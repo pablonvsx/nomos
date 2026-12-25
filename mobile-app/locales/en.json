@@ -77,6 +77,8 @@
     "fieldRoute": "Route"
   },
   "survey": {
+    "savingPlot": "Saving...",
+    "landUseRequired": "Select the land use before saving.",
     "fillForm": "Fill Form",
     "editPlot": "Edit Collection Point",
     "loadingPlot": "Loading collection point data...",

@@ -1,13 +1,16 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
 import React, { useState } from "react";
-import { View, ScrollView, StyleSheet } from "react-native";
-import { Card, Text, Button, IconButton, Portal, Modal, useTheme } from "react-native-paper";
+import { View, StyleSheet } from "react-native";
 import type { DynamicGroupRule, LanguageCode } from "@/protocol-kernel/types";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { IconAction } from "@/components/ui/IconAction";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { DialogProvider } from "@/hooks/use-dialog";
-import { MODAL_PADDING_H, MODAL_PADDING_TOP } from "@/constants/modal-layout";
-import { BUTTON_RADIUS, MODAL_RADIUS } from "@/constants/shape";
-import { ModalActions } from "@/components/ui/ModalActions";
+import { useTokens } from "@/hooks/use-tokens";
 import { GenericFieldRow } from "./GenericFieldRow";
 
 interface Props {
@@ -36,7 +39,7 @@ export function RepeatableGroupField({
   projectId,
   surveyPointId,
 }: Props) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const [modalVisible, setModalVisible] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -74,93 +77,80 @@ export function RepeatableGroupField({
 
   return (
     <View style={styles.container}>
-      <Text variant="bodyMedium" style={{ marginBottom: 8, color: theme.colors.primary }}>
-        {label}
-      </Text>
+      <AppText variant="small">{label}</AppText>
 
       {items.map((item, index) => (
-        <Card key={index} style={styles.itemCard} mode="outlined">
-          <Card.Content style={styles.itemHeader}>
-            <Text variant="titleSmall" style={{ flex: 1, fontWeight: "bold", color: theme.colors.onSurface }}>
+        <Card key={index} style={[styles.itemCard, { backgroundColor: tokens.surfaceRaised }]}>
+          <View style={styles.itemHeader}>
+            <AppText variant="smallBold" style={styles.flex}>
               {label} {index + 1}
-            </Text>
-            <IconButton accessibilityLabel={t("common.edit")} icon="pencil" onPress={() => openEdit(index)} />
-            <IconButton accessibilityLabel={t("common.delete")} icon="delete" iconColor={theme.colors.error} onPress={() => removeItem(index)} />
-          </Card.Content>
+            </AppText>
+            <IconAction icon="pencil" accessibilityLabel={t("common.edit")} onPress={() => openEdit(index)} />
+            <IconAction
+              icon="delete"
+              color="danger"
+              accessibilityLabel={t("common.delete")}
+              onPress={() => removeItem(index)}
+            />
+          </View>
         </Card>
       ))}
 
       <Button
-        mode="outlined"
+        variant="secondary"
         icon="plus"
+        label={t("survey.addGroupItem", { label })}
         onPress={openAdd}
-        style={{ marginTop: 8, borderStyle: "dashed", borderRadius: BUTTON_RADIUS }}
-        textColor={theme.colors.primary}
+      />
+
+      <ModalSheet
+        visible={modalVisible}
+        title={
+          editingIndex === null
+            ? t("survey.addGroupItem", { label })
+            : `${label} ${editingIndex + 1}`
+        }
+        onDismiss={() => setModalVisible(false)}
+        footer={
+          <ModalFooter
+            variant="form"
+            confirm={{ label: t("common.save"), onPress: saveItem }}
+            cancel={{ label: t("common.cancel"), onPress: () => setModalVisible(false) }}
+          />
+        }
       >
-        {t("survey.addGroupItem", { label })}
-      </Button>
+        {/* Paper renders Portal content as a sibling of the app tree, outside
+            the root DialogProvider (app/_layout.tsx), so useAlertDialog() in
+            PhotoInput/AudioNotesInput would throw here. A nested provider
+            fixes that, and its own Portal mounts after this one, so alerts
+            stack on top of the modal instead of behind it. */}
+        <DialogProvider>
+          <View>
+            {group.itemFields.map((field) => (
+              <GenericFieldRow
+                key={field.id}
+                field={field}
+                value={draftItem[field.id]}
+                onChange={(val) => setDraftItem((prev) => ({ ...prev, [field.id]: val }))}
+                language={language}
+                projectId={projectId}
+                surveyPointId={surveyPointId}
+              />
+            ))}
 
-      <Portal>
-        <Modal
-          visible={modalVisible}
-          onDismiss={() => setModalVisible(false)}
-          contentContainerStyle={[styles.modalContent, { backgroundColor: theme.colors.surface }]}
-        >
-          {/* Paper renders Portal content as a sibling of the app tree, outside
-              the root DialogProvider (app/_layout.tsx), so useAlertDialog() in
-              PhotoInput/AudioNotesInput would throw here. A nested provider
-              fixes that, and its own Portal mounts after this one, so alerts
-              stack on top of the modal instead of behind it. */}
-          <DialogProvider>
-            <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.modalScroll}>
-              <Text variant="titleMedium" style={{ ...MODAL_TITLE_STYLE, marginBottom: 16, color: theme.colors.primary }}>
-                {editingIndex === null
-                  ? t("survey.addGroupItem", { label })
-                  : `${label} ${editingIndex + 1}`}
-              </Text>
-
-              {group.itemFields.map((field) => (
-                <GenericFieldRow
-                  key={field.id}
-                  field={field}
-                  value={draftItem[field.id]}
-                  onChange={(val) => setDraftItem((prev) => ({ ...prev, [field.id]: val }))}
-                  language={language}
-                  projectId={projectId}
-                  surveyPointId={surveyPointId}
-                />
-              ))}
-
-              {editingIndex !== null && (
-                <Button
-                  mode="outlined"
-                  textColor={theme.colors.error}
-                  onPress={removeEditedItem}
-                  style={{ marginTop: 8, borderRadius: BUTTON_RADIUS }}
-                >
-                  {t("common.remove")}
-                </Button>
-              )}
-            </ScrollView>
-            <ModalActions
-              cancelLabel={t("common.cancel")}
-              onCancel={() => setModalVisible(false)}
-              confirmLabel={t("common.save")}
-              onConfirm={saveItem}
-            />
-          </DialogProvider>
-        </Modal>
-      </Portal>
+            {editingIndex !== null && (
+              <Button variant="destructive" label={t("common.remove")} onPress={removeEditedItem} />
+            )}
+          </View>
+        </DialogProvider>
+      </ModalSheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 16 },
-  itemCard: { marginBottom: 8 },
+  container: { marginBottom: spacing.three, gap: spacing.two },
+  itemCard: { paddingVertical: spacing.one, paddingRight: spacing.one },
   itemHeader: { flexDirection: "row", alignItems: "center" },
-  // No padding on the card: the scroll carries the sides and the top, and the ModalActions
-  // footer (full width, outside the scroll) owns the space around the buttons.
-  modalContent: { margin: 20, borderRadius: MODAL_RADIUS, maxHeight: "85%", overflow: "hidden" },
-  modalScroll: { paddingHorizontal: MODAL_PADDING_H, paddingTop: MODAL_PADDING_TOP },
+  flex: { flex: 1 },
 });

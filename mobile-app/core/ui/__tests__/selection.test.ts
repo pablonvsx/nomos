@@ -1,4 +1,4 @@
-import { toggleChoice, toggleValue } from "../selection";
+import { hasDescriptions, toggleChoice, toggleValue } from "../selection";
 
 describe("toggleChoice", () => {
   it("selects the tapped option", () => {
@@ -18,5 +18,16 @@ describe("toggleValue", () => {
     expect(toggleValue(values, "b")).toEqual(["a", "b"]);
     expect(toggleValue(values, "a")).toEqual([]);
     expect(values).toEqual(["a"]);
+  });
+});
+
+describe("hasDescriptions", () => {
+  it("is true when any option explains itself", () => {
+    expect(hasDescriptions([{}, { desc: "Wet side" }])).toBe(true);
+  });
+
+  it("is false without descriptions, or with empty ones", () => {
+    expect(hasDescriptions([{}, { desc: "" }])).toBe(false);
+    expect(hasDescriptions([])).toBe(false);
   });
 });
