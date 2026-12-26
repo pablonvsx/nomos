@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { AppText } from "@/components/ui/AppText";
-import { Button } from "@/components/ui/Button";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { useI18n } from "@/contexts/i18n-context";
 
@@ -30,7 +30,7 @@ function InfoSheet({ text, onDismiss }: { text: string; onDismiss: () => void })
       visible={visible}
       title={t("common.info")}
       onDismiss={onDismiss}
-      footer={<Button variant="link" label={t("common.ok")} onPress={onDismiss} />}
+      footer={<ModalFooter variant="form" cancel={{ label: t("common.ok"), onPress: onDismiss }} />}
     >
       <AppText>{text}</AppText>
     </ModalSheet>

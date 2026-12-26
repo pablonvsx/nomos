@@ -999,6 +999,18 @@
     "erosionDetails": "Sulcos de erosão junto à drenagem."
   },
   "gallery": {
+    "backup": "Backup e conta Google",
+    "backupRunning": "Backup em andamento",
+    "backupDone": "Backup concluído",
+    "backupIncomplete": "Backup incompleto",
+    "restoreList": "Restaurar projetos",
+    "restoreError": "Erro ao listar projetos",
+    "exportWarning": "Aviso de exportação",
+    "exportOffline": "Aviso de exportação sem conexão",
+    "googleDisconnected": "Conta desconectada",
+    "googleConnected": "Conta conectada",
+    "googleError": "Erro ao conectar a conta",
+    "sampleProject": "Projeto de exemplo",
     "dialogs": "Diálogos do app",
     "openDuplicates": "Pontos duplicados",
     "openReject": "Recusar ponto",

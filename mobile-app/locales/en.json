@@ -999,6 +999,18 @@
     "erosionDetails": "Erosion rills near the drainage line."
   },
   "gallery": {
+    "backup": "Backup and Google account",
+    "backupRunning": "Backup running",
+    "backupDone": "Backup done",
+    "backupIncomplete": "Incomplete backup",
+    "restoreList": "Restore projects",
+    "restoreError": "Error listing projects",
+    "exportWarning": "Export warning",
+    "exportOffline": "Export warning offline",
+    "googleDisconnected": "Account not connected",
+    "googleConnected": "Account connected",
+    "googleError": "Error connecting the account",
+    "sampleProject": "Sample project",
     "dialogs": "App dialogs",
     "openDuplicates": "Duplicate points",
     "openReject": "Reject point",

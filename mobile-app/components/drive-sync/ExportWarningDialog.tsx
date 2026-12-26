@@ -1,10 +1,8 @@
 import React from "react";
-import { ModalBody, ModalTitle } from "@/components/ui/ModalBody";
-import { StyleSheet } from "react-native";
-import { Dialog, Portal, Text, useTheme } from "react-native-paper";
-import { ModalActions } from "@/components/ui/ModalActions";
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { MODAL_SHAPE_STYLE } from "@/constants/shape";
+
+import { AppText } from "@/components/ui/AppText";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
 import { useI18n } from "@/contexts/i18n-context";
 import { driveAvailable } from "@/core/platform/native-features";
 import type { ExportGateReason } from "@/core/project-sharing/export-gate";
@@ -16,41 +14,47 @@ interface Props {
   onDismiss: () => void;
   onExportAnyway: () => void;
   onBackup: () => void;
+  /** Whether Drive runs in this build. Set only by the component gallery. */
+  available?: boolean;
 }
 
 /** Shown before the owner exports a package that is out of date with (or cannot be checked against) the Drive backup. */
-export function ExportWarningDialog({ warning, onDismiss, onExportAnyway, onBackup }: Props) {
-  const theme = useTheme();
+export function ExportWarningDialog({
+  warning,
+  onDismiss,
+  onExportAnyway,
+  onBackup,
+  available = driveAvailable,
+}: Props) {
   const { t } = useI18n();
 
   return (
-    <Portal>
-      <Dialog visible={warning !== null} onDismiss={onDismiss} style={[MODAL_SHAPE_STYLE, { backgroundColor: theme.colors.surface }]}>
-        <ModalTitle style={MODAL_TITLE_STYLE}>{t("driveBackup.exportWarning.title")}</ModalTitle>
-        <ModalBody>
-          <Text variant="bodyMedium">
-            {warning?.reason === "pending"
-              ? t("driveBackup.exportWarning.pending")
-              : t("driveBackup.exportWarning.unverifiable")}
-          </Text>
-          {warning && (!driveAvailable || !warning.canBackup) && (
-            <Text variant="bodySmall" style={[styles.note, { color: theme.colors.error }]}>
-              {driveAvailable ? t("driveBackup.exportWarning.offline") : t("common.unavailableInExpoGo")}
-            </Text>
-          )}
-        </ModalBody>
-        <ModalActions
-          cancelLabel={t("driveBackup.exportWarning.exportAnyway")}
-          onCancel={onExportAnyway}
-          confirmLabel={t("driveBackup.exportWarning.backup")}
-          onConfirm={onBackup}
-          confirmDisabled={!driveAvailable || (warning !== null && !warning.canBackup)}
+    <ModalSheet
+      visible={warning !== null}
+      title={t("driveBackup.exportWarning.title")}
+      onDismiss={onDismiss}
+      footer={
+        <ModalFooter
+          variant="confirm"
+          cancel={{ label: t("driveBackup.exportWarning.exportAnyway"), onPress: onExportAnyway }}
+          confirm={{
+            label: t("driveBackup.exportWarning.backup"),
+            onPress: onBackup,
+            disabled: !available || (warning !== null && !warning.canBackup),
+          }}
         />
-      </Dialog>
-    </Portal>
+      }
+    >
+      <AppText color="textSecondary">
+        {warning?.reason === "pending"
+          ? t("driveBackup.exportWarning.pending")
+          : t("driveBackup.exportWarning.unverifiable")}
+      </AppText>
+      {warning && (!available || !warning.canBackup) && (
+        <AppText variant="small" color="danger">
+          {available ? t("driveBackup.exportWarning.offline") : t("common.unavailableInExpoGo")}
+        </AppText>
+      )}
+    </ModalSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  note: { marginTop: 12 },
-});

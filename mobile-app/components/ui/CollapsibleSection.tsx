@@ -17,6 +17,8 @@ export interface CollapsibleSectionProps {
   badge?: string;
   /** An information button at the end of the header. */
   info?: { onPress: () => void; accessibilityLabel: string };
+  /** False when the section opens a card, where the top line would separate nothing. */
+  bordered?: boolean;
   children: React.ReactNode;
 }
 
@@ -28,12 +30,13 @@ export function CollapsibleSection({
   onToggle,
   badge,
   info,
+  bordered = true,
   children,
 }: CollapsibleSectionProps) {
   const tokens = useTokens();
 
   return (
-    <View style={[styles.section, { borderTopColor: tokens.border }]}>
+    <View style={[styles.section, { borderTopColor: tokens.border }, !bordered && styles.unbordered]}>
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -78,6 +81,10 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: spacing.one,
     gap: spacing.two,
+  },
+  unbordered: {
+    borderTopWidth: 0,
+    paddingTop: 0,
   },
   header: {
     flexDirection: "row",

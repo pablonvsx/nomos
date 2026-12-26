@@ -1,26 +1,21 @@
 import { guardPress, resolveModalActions } from "../modal-actions";
 
 describe("resolveModalActions", () => {
-  it("splits into two columns when there is a cancel action", () => {
-    expect(resolveModalActions({ hasCancel: true })).toEqual({
-      layout: "split",
+  it("blocks nothing by default", () => {
+    expect(resolveModalActions({})).toEqual({
       confirmBlocked: false,
       cancelBlocked: false,
     });
   });
 
-  it("uses a single centered action without cancel", () => {
-    expect(resolveModalActions({ hasCancel: false }).layout).toBe("single");
-  });
-
   it("blocks only the confirm button when confirmDisabled", () => {
-    const state = resolveModalActions({ hasCancel: true, confirmDisabled: true });
+    const state = resolveModalActions({ confirmDisabled: true });
     expect(state.confirmBlocked).toBe(true);
     expect(state.cancelBlocked).toBe(false);
   });
 
   it("blocks both buttons while loading", () => {
-    const state = resolveModalActions({ hasCancel: true, loading: true });
+    const state = resolveModalActions({ loading: true });
     expect(state.confirmBlocked).toBe(true);
     expect(state.cancelBlocked).toBe(true);
   });

@@ -1,11 +1,15 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { Button, Icon, Text, useTheme } from "react-native-paper";
-import { BUTTON_RADIUS } from "@/constants/shape";
+
+import { AppText } from "@/components/ui/AppText";
+import { Button, type IconName } from "@/components/ui/Button";
+import { spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { backupStatusText, isBackupActionEnabled } from "@/core/drive-sync/backup-status-text";
 import type { BackupStatus } from "@/core/drive-sync/change-detection";
 import { driveAvailable } from "@/core/platform/native-features";
+import { useTokens } from "@/hooks/use-tokens";
 
 interface Props {
   projectStatus: BackupStatus | null;
@@ -14,6 +18,8 @@ interface Props {
   busy: boolean;
   onBackupProject: () => void;
   onBackupPoints: () => void;
+  /** Whether Drive runs in this build. Set only by the component gallery. */
+  available?: boolean;
 }
 
 export function formatBackupDate(iso: string): string {
@@ -25,24 +31,29 @@ export function formatBackupDate(iso: string): string {
  * Owner-only "Backup no Drive" block, shown inside BackupCollaborationCard:
  * one row per backup scope, with its status and its button.
  */
-export function DriveBackupRows({ projectStatus, pointsStatus, busy, onBackupProject, onBackupPoints }: Props) {
-  const theme = useTheme();
+export function DriveBackupRows({
+  projectStatus,
+  pointsStatus,
+  busy,
+  onBackupProject,
+  onBackupPoints,
+  available = driveAvailable,
+}: Props) {
+  const tokens = useTokens();
   const { t } = useI18n();
 
-  const rows = [
+  const rows: { icon: IconName; title: string; status: BackupStatus | null; onPress: () => void }[] = [
     { icon: "folder-cog-outline", title: t("driveBackup.scopeProject"), status: projectStatus, onPress: onBackupProject },
     { icon: "map-marker-multiple-outline", title: t("driveBackup.scopePoints"), status: pointsStatus, onPress: onBackupPoints },
   ];
 
   return (
-    <View>
-      <Text variant="titleSmall" style={styles.title}>
-        {t("driveBackup.cardTitle")}
-      </Text>
-      {!driveAvailable && (
-        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+    <View style={styles.block}>
+      <AppText variant="smallBold">{t("driveBackup.cardTitle")}</AppText>
+      {!available && (
+        <AppText variant="small" color="textSecondary">
           {t("common.unavailableInExpoGo")}
-        </Text>
+        </AppText>
       )}
       {rows.map((row) => {
         const text = backupStatusText(row.status, formatBackupDate);
@@ -50,22 +61,21 @@ export function DriveBackupRows({ projectStatus, pointsStatus, busy, onBackupPro
           <View key={row.title} style={styles.row}>
             <View style={styles.rowInfo}>
               <View style={styles.rowTitle}>
-                <Icon source={row.icon} size={18} color={theme.colors.onSurfaceVariant} />
-                <Text variant="labelLarge">{row.title}</Text>
+                <MaterialCommunityIcons name={row.icon} size={20} color={tokens.textSecondary} />
+                <AppText variant="small" style={styles.rowTitleText}>
+                  {row.title}
+                </AppText>
               </View>
-              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+              <AppText variant="caption" color="textSecondary">
                 {t(text.key, text.params)}
-              </Text>
+              </AppText>
             </View>
             <Button
-              mode="outlined"
-              compact
+              variant="secondary"
+              label={t("driveBackup.backupButton")}
               onPress={row.onPress}
-              disabled={!driveAvailable || busy || !isBackupActionEnabled(row.status)}
-              style={{ borderRadius: BUTTON_RADIUS }}
-            >
-              {t("driveBackup.backupButton")}
-            </Button>
+              disabled={!available || busy || !isBackupActionEnabled(row.status)}
+            />
           </View>
         );
       })}
@@ -74,8 +84,9 @@ export function DriveBackupRows({ projectStatus, pointsStatus, busy, onBackupPro
 }
 
 const styles = StyleSheet.create({
-  title: { fontWeight: "bold" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 },
-  rowInfo: { flex: 1, gap: 2 },
-  rowTitle: { flexDirection: "row", alignItems: "center", gap: 6 },
+  block: { gap: spacing.two },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.three },
+  rowInfo: { flex: 1, gap: spacing.half },
+  rowTitle: { flexDirection: "row", alignItems: "center", gap: spacing.two },
+  rowTitleText: { flexShrink: 1 },
 });

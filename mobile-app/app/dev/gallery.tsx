@@ -5,6 +5,7 @@ import { Redirect, Stack } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { BackupGallery } from "@/components/dev/BackupGallery";
 import { PointDuplicatesModal } from "@/components/project-sharing/PointDuplicatesModal";
 import { RejectPointDialog } from "@/components/project-sharing/RejectPointDialog";
 import { AppText } from "@/components/ui/AppText";
@@ -341,6 +342,8 @@ function Gallery() {
         />
         <Button variant="secondary" label={t("gallery.openReject")} onPress={() => setRejectOpen(true)} />
       </Card>
+
+      <BackupGallery />
 
       {LONG_LANGUAGES.map((language) => {
         const text = getTranslations(language).gallery;
