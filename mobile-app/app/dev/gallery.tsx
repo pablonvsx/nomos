@@ -34,7 +34,7 @@ const TEXT_VARIANTS = Object.keys(typography) as (keyof typeof typography)[];
 /** Languages with the longest labels, shown whatever the app language is. */
 const LONG_LANGUAGES = ["pt", "fr"];
 
-type Sheet = "form" | "confirm" | "destructive";
+type Sheet = "form" | "confirm" | "destructive" | "longTitle";
 
 /** Made-up points: only the number and the identifier are shown. */
 const FAKE_DUPLICATES = [1, 2].map(
@@ -253,6 +253,7 @@ function Gallery() {
           label={t("gallery.destructiveSheet")}
           onPress={() => setSheet("destructive")}
         />
+        <Button variant="secondary" label={t("gallery.longSection")} onPress={() => setSheet("longTitle")} />
       </Card>
 
       <Card
@@ -392,6 +393,7 @@ function Gallery() {
         title={t("gallery.formSheet")}
         onDismiss={closeSheet}
         dismissable={!busy}
+        close={{ onPress: closeSheet, disabled: busy }}
         footer={
           <ModalFooter
             variant="form"
@@ -402,7 +404,6 @@ function Gallery() {
               onPress: confirmSlowly,
             }}
             secondary={{ label: t("gallery.secondary"), onPress: closeSheet }}
-            cancel={{ label: t("common.cancel"), onPress: closeSheet }}
           />
         }
       >
@@ -447,6 +448,15 @@ function Gallery() {
         }
       >
         <AppText color="textSecondary">{t("gallery.deleteMessage")}</AppText>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={sheet === "longTitle"}
+        title={`${t("gallery.longLabel")} ${t("gallery.longValue")}`}
+        onDismiss={closeSheet}
+        close={{ onPress: closeSheet }}
+      >
+        <AppText color="textSecondary">{t("gallery.cardBody")}</AppText>
       </ModalSheet>
 
       <PointDuplicatesModal

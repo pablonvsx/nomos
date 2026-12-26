@@ -118,8 +118,8 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `Chip`, `ChipGroup`, `MultiChipGroup`, `RemovableChip` | Height 40, round. Off: `surfaceRaised` + border. On: `primary` + `onPrimary`. Tap again clears a single choice where the field is optional. A removable chip holds a typed item and a close button. A chip without a press only shows its label. A choice that is not possible right now is disabled at 0.4. Options without a description are chips; options with one are selectable `ListRow`s | `SurveySelect`, `SurfaceCoverInput`, option chips |
 | `TextField` | `small` label above, optional hint and unit, box 48, radius 12, `surfaceRaised`, `borderStrong`; `danger` border and message on error (the border alone when one message covers several fields); optional 48 icon action at the end of the box. The label may be left out where the screen already shows it. `editable` locks it while saving | Paper `TextInput` |
 | `SelectField` | Looks like `TextField`, opens a modal | Pickers |
-| `ModalSheet` | Scrim, centered sheet, `surface`, border, radius 20, margin 16, padding 16, max height 85%, max width 560, `subtitle` title, scrolling body (not scrolling when the content is a list that scrolls by itself) | Custom modals, `ModalBody`, `InfoBubble` |
-| Modal footer | Forms: stacked, primary then secondary then `link` cancel. Confirmations: two buttons side by side, cancel on the left. Where choosing an option already confirms it, only cancel | `ModalActions` |
+| `ModalSheet` | Scrim, centered sheet, `surface`, border, radius 20, margin 16, padding 16, max height 85%, max width 560, `subtitle` title with an optional close "x" at its end (bare 24 icon, `textSecondary`, 48 touch area, `common.close` label; a long title wraps beside it), scrolling body (not scrolling when the content is a list that scrolls by itself) | Custom modals, `ModalBody`, `InfoBubble` |
+| Modal footer | Forms: stacked, primary then secondary; the "x" is their cancel. Confirmations: two buttons side by side, cancel on the left. Left out where there is no action, as when choosing an option already confirms it | `ModalActions` |
 | `Screen` | Scroll container, `background`, padding 16, max content width (section 8); optional footer fixed below the scroll, `surface` with a top `border`; optional jump-to-top and jump-to-bottom buttons for long forms | Root `View`/`ScrollView` of each screen |
 | `ListRow` | At least 48 high: icon in `textSecondary`, title in `default` (italic for scientific names), description in `small` `textSecondary`, element on the right; a checked row works as a radio option. In forms, a radio or checkbox mark at the start shows also while unchecked. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
 | `StatRow` | Label left in `textSecondary`, value right in `smallBold` | Detail screens |
@@ -129,6 +129,14 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `IconAction` | Bare 20 icon in a 48 touch area, `primarySoft` by default, `danger` to delete; always with an accessibility label; disabled at 0.4 | Paper `IconButton` for info, edit and delete |
 | `CollapsibleSection` | Top `border`, 48 header with chevron, `smallBold` title, optional `caption` description under it, badge while closed and optional information button | Collapsible parts of the survey cards |
 | Navigation frame | Header on `background` with no shadow line; tab bar on `surface` with a top `border`; active tab `primarySoft` | `app/_layout.tsx`, `app/(tabs)/_layout.tsx` |
+
+Which sheets have the "x":
+
+- **With it:** forms, pickers, lists and information. No "Cancel" or "Close" button repeats it, and it does what that button would do, cleanups included. It is disabled while something is being saved.
+- **Without it:** confirmations, alerts and running operations (backup, species search). They are answered by their buttons.
+- A button in the cancel position that does something else stays, such as "Export anyway" or going back to a list.
+
+The "x" does not change what a tap outside or the Android back button do.
 
 Domain components keep their behavior and take the tokens: `KuchlerMatrix`, `SoilProfileInput`, `ImpactList`, `SpeciesInput`, `PhotoInput`, `AudioNotesInput`, `MapLegend`, `LayerMenu`, `ErrorBoundary`.
 

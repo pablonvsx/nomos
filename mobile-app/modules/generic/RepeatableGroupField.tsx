@@ -111,11 +111,11 @@ export function RepeatableGroupField({
             : `${label} ${editingIndex + 1}`
         }
         onDismiss={() => setModalVisible(false)}
+        close={{ onPress: () => setModalVisible(false) }}
         footer={
           <ModalFooter
             variant="form"
             confirm={{ label: t("common.save"), onPress: saveItem }}
-            cancel={{ label: t("common.cancel"), onPress: () => setModalVisible(false) }}
           />
         }
       >

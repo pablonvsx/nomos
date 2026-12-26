@@ -52,9 +52,7 @@ export function RestoreSheets({
         title={t("driveRestore.modalTitle")}
         onDismiss={onDismiss}
         dismissable={!restoring}
-        footer={
-          <ModalFooter variant="form" cancel={{ label: t("common.close"), onPress: onDismiss, disabled: restoring }} />
-        }
+        close={{ onPress: onDismiss, disabled: restoring }}
       >
         {loading ? (
           <View style={styles.loading}>

@@ -1462,6 +1462,7 @@ function UnifiedProjectDetailsScreen() {
         visible={editDialogVisible}
         title={t("projectView.editProject")}
         onDismiss={() => setEditDialogVisible(false)}
+        close={{ onPress: () => setEditDialogVisible(false) }}
         footer={
           <ModalFooter
             variant="form"
@@ -1469,7 +1470,6 @@ function UnifiedProjectDetailsScreen() {
               label: t("common.save"),
               onPress: () => handleSaveEdit(nameInput.value, descriptionInput.value),
             }}
-            cancel={{ label: t("common.cancel"), onPress: () => setEditDialogVisible(false) }}
           />
         }
       >

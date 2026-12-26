@@ -1,7 +1,8 @@
 // Every pop-up is a components/ui/ModalSheet and its buttons are a
-// components/ui/ModalFooter, which owns their order, sizes and busy state. This
-// guard reads the source and fails when a screen goes back to Paper's dialog or
-// to a footer of its own.
+// components/ui/ModalFooter, which owns their order, sizes and busy state. A
+// pop-up that is only left, with nothing to answer, is closed by the "x" of the
+// sheet and not by a button. This guard reads the source and fails when a screen
+// goes back to Paper's dialog, to a footer of its own or to a close button.
 
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
@@ -40,6 +41,28 @@ function footerExpressions(text: string): string[] {
   });
 }
 
+/** The opening tag, with its props, of every `<ModalSheet` in a source file. */
+function sheetTags(text: string): string[] {
+  return [...text.matchAll(/<ModalSheet\b/g)].map((match) => {
+    let depth = 0;
+    let end = match.index + match[0].length;
+    while (end < text.length && !(text[end] === ">" && depth === 0)) {
+      if (text[end] === "{") depth += 1;
+      else if (text[end] === "}") depth -= 1;
+      end += 1;
+    }
+    return text.slice(match.index, end + 1);
+  });
+}
+
+const sheets = files.flatMap(({ name, text }) => sheetTags(text).map((tag) => ({ name, tag })));
+
+// A footer whose only button leaves the sheet: that is what the "x" is for.
+const isLoneClose = (footer: string) =>
+  /<ModalFooter\b/.test(footer) &&
+  !/\b(confirm|secondary)=/.test(footer) &&
+  /t\(["']common\.(close|cancel)["']\)/.test(footer);
+
 // ModalFooter itself, or a local component or render function named after it.
 const FOOTER = /<\w*Footer\b|\brender\w*Footer\(/;
 
@@ -74,5 +97,19 @@ describe("modal footer", () => {
     // Guards the guard: an empty list would pass without having checked anything.
     expect(footers.length).toBeGreaterThan(20);
     expect(footers.filter(({ ok }) => !ok).map(({ name }) => name)).toEqual([]);
+  });
+
+  it("no ModalSheet footer is only a Cancel or Close button", () => {
+    const offenders = sheets
+      .filter(({ tag }) => footerExpressions(tag).some(isLoneClose))
+      .map(({ name }) => name);
+    expect(offenders).toEqual([]);
+  });
+
+  it("a ModalSheet without a footer has the \"x\"", () => {
+    const offenders = sheets
+      .filter(({ tag }) => !/\bfooter=/.test(tag) && !/\bclose=/.test(tag))
+      .map(({ name }) => name);
+    expect(offenders).toEqual([]);
   });
 });

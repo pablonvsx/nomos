@@ -140,7 +140,7 @@ export const SpeciesLinkSettingsModal: React.FC<SpeciesLinkSettingsModalProps> =
         visible={visible}
         title={t('species.speciesLinkIntegration')}
         onDismiss={onDismiss}
-        footer={<ModalFooter variant="confirm" cancel={{ label: t('common.close'), onPress: onDismiss }} />}
+        close={{ onPress: onDismiss, disabled: loading }}
       >
         <AppText color="textSecondary">{t('species.speciesLinkDescription')}</AppText>
 
