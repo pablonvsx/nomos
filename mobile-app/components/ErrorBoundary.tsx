@@ -1,24 +1,15 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import {
+  Appearance,
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
 } from "react-native";
 import { router } from "expo-router";
-import { useTheme } from "react-native-paper";
+import { opacity, radius, size, spacing, themeColors, typography } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
-
-interface ThemeColors {
-  background: string;
-  surface: string;
-  onSurface: string;
-  onSurfaceVariant: string;
-  surfaceVariant: string;
-  primary: string;
-  onPrimary: string;
-}
 
 interface Props {
   children: ReactNode;
@@ -28,7 +19,6 @@ interface Props {
   goBackLabel?: string;
   errorDetailsLabel?: string;
   showDetails?: boolean;
-  themeColors?: ThemeColors;
 }
 
 interface State {
@@ -101,47 +91,51 @@ export class ErrorBoundary extends Component<Props, State> {
       } = this.props;
       const { error, errorInfo } = this.state;
 
-      const c = this.props.themeColors;
+      // Straight from the tokens: the screen that replaces a crash must not depend
+      // on the theme context, so it follows the phone's color scheme.
+      const c = themeColors[Appearance.getColorScheme() === "dark" ? "dark" : "light"];
       return (
-        <View style={[styles.container, c && { backgroundColor: c.background }]}>
+        <View style={[styles.container, { backgroundColor: c.background }]}>
           <View style={styles.content}>
             <Text style={styles.icon}>⚠️</Text>
-            <Text style={[styles.title, c && { color: c.onSurface }]}>
-              {fallbackTitle}
-            </Text>
-            <Text style={[styles.message, c && { color: c.onSurfaceVariant }]}>
-              {fallbackMessage}
-            </Text>
+            <Text style={[styles.title, { color: c.text }]}>{fallbackTitle}</Text>
+            <Text style={[styles.message, { color: c.textSecondary }]}>{fallbackMessage}</Text>
 
             {showDetails && error && (
-              <ScrollView style={[styles.detailsContainer, c && { backgroundColor: c.surfaceVariant }]}>
-                <Text style={[styles.detailsTitle, c && { color: c.onSurface }]}>{this.props.errorDetailsLabel}</Text>
-                <Text style={[styles.detailsText, c && { color: c.onSurfaceVariant }]}>{error.toString()}</Text>
+              <ScrollView style={[styles.detailsContainer, { backgroundColor: c.surfaceRaised }]}>
+                <Text style={[styles.detailsTitle, { color: c.text }]}>{this.props.errorDetailsLabel}</Text>
+                <Text style={[styles.detailsText, { color: c.textSecondary }]}>{error.toString()}</Text>
                 {errorInfo && (
-                  <Text style={[styles.detailsText, c && { color: c.onSurfaceVariant }]}>
+                  <Text style={[styles.detailsText, { color: c.textSecondary }]}>
                     {errorInfo.componentStack}
                   </Text>
                 )}
               </ScrollView>
             )}
 
-            <View style={styles.buttonContainer}>
-              <TouchableOpacity
-                style={[styles.button, c && { backgroundColor: c.primary }]}
-                onPress={this.handleReset}
-              >
-                <Text style={[styles.buttonText, c && { color: c.onPrimary }]}>{this.props.tryAgainLabel}</Text>
-              </TouchableOpacity>
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.button,
+                { backgroundColor: c.primary, borderColor: c.primary },
+                pressed && { opacity: opacity.pressed },
+              ]}
+              onPress={this.handleReset}
+            >
+              <Text style={[styles.buttonText, { color: c.onPrimary }]}>{this.props.tryAgainLabel}</Text>
+            </Pressable>
 
-              <TouchableOpacity
-                style={[styles.button, styles.secondaryButton, c && { backgroundColor: c.surface, borderColor: c.primary }]}
-                onPress={this.handleGoBack}
-              >
-                <Text style={[styles.buttonText, styles.secondaryButtonText, c && { color: c.primary }]}>
-                  {this.props.goBackLabel}
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.button,
+                { backgroundColor: c.surfaceRaised, borderColor: c.border },
+                pressed && { opacity: opacity.pressed },
+              ]}
+              onPress={this.handleGoBack}
+            >
+              <Text style={[styles.buttonText, { color: c.text }]}>{this.props.goBackLabel}</Text>
+            </Pressable>
           </View>
         </View>
       );
@@ -151,13 +145,12 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-export function ErrorBoundaryThemed(props: Omit<Props, "themeColors" | "tryAgainLabel" | "goBackLabel" | "errorDetailsLabel">) {
-  const theme = useTheme();
+/** The boundary with its texts in the app language. */
+export function ErrorBoundaryThemed(props: Omit<Props, "tryAgainLabel" | "goBackLabel" | "errorDetailsLabel">) {
   const { t } = useI18n();
   return (
     <ErrorBoundary
       {...props}
-      themeColors={theme.colors}
       fallbackTitle={props.fallbackTitle ?? t("common.somethingWentWrong")}
       fallbackMessage={props.fallbackMessage ?? t("common.unexpectedError")}
       tryAgainLabel={t("common.tryAgain")}
@@ -170,74 +163,47 @@ export function ErrorBoundaryThemed(props: Omit<Props, "themeColors" | "tryAgain
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
+    padding: spacing.four,
   },
   content: {
+    width: "100%",
     maxWidth: 400,
-    alignItems: "center",
+    gap: spacing.three,
   },
   icon: {
-    fontSize: 64,
-    marginBottom: 20,
+    fontSize: spacing.six,
   },
   title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#333",
-    marginBottom: 12,
-    textAlign: "center",
+    ...typography.title,
   },
   message: {
-    fontSize: 16,
-    color: "#666",
-    textAlign: "center",
-    marginBottom: 24,
-    lineHeight: 22,
+    ...typography.default,
   },
   detailsContainer: {
     maxHeight: 200,
-    width: "100%",
-    backgroundColor: "#f5f5f5",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 20,
+    borderRadius: radius.small,
+    padding: spacing.three,
   },
   detailsTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#333",
-    marginBottom: 8,
+    ...typography.smallBold,
+    marginBottom: spacing.two,
   },
   detailsText: {
-    fontSize: 12,
-    color: "#666",
+    ...typography.caption,
     fontFamily: "monospace",
   },
-  buttonContainer: {
-    width: "100%",
-    gap: 12,
-  },
   button: {
-    backgroundColor: "#007AFF",
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 8,
+    minHeight: size.control,
+    borderRadius: radius.button,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.three,
+    paddingVertical: spacing.two,
     alignItems: "center",
+    justifyContent: "center",
   },
   buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  secondaryButton: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#007AFF",
-  },
-  secondaryButtonText: {
-    color: "#007AFF",
+    ...typography.smallBold,
   },
 });

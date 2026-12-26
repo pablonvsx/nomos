@@ -1,8 +1,11 @@
 import React from "react";
-import { View, StyleSheet } from "react-native";
-import { ActivityIndicator, ProgressBar, Text, useTheme } from "react-native-paper";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+
+import { AppText } from "@/components/ui/AppText";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { radius, spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 import type { OperationState } from "@/hooks/use-exclusive-operation";
-import { BUTTON_RADIUS } from "@/constants/shape";
 
 interface Props {
   operation: OperationState | null;
@@ -10,39 +13,38 @@ interface Props {
 
 /** Loading banner for a long operation; renders nothing when idle. */
 export function OperationProgressBanner({ operation }: Props) {
-  const theme = useTheme();
+  const tokens = useTokens();
   if (!operation) return null;
 
   const hasProgress = operation.total !== undefined && operation.total > 0 && operation.current !== undefined;
 
   return (
     <View
-      style={[
-        styles.container,
-        { backgroundColor: theme.colors.secondaryContainer, borderRadius: BUTTON_RADIUS },
-      ]}
+      style={[styles.container, { backgroundColor: tokens.surface, borderColor: tokens.border }]}
       accessibilityLiveRegion="polite"
     >
       <View style={styles.row}>
-        <ActivityIndicator size={20} />
-        <Text variant="bodyMedium" style={[styles.label, { color: theme.colors.onSecondaryContainer }]}>
+        <ActivityIndicator color={tokens.primary} />
+        <AppText variant="small" style={styles.label}>
           {operation.label}
-        </Text>
+        </AppText>
       </View>
       {hasProgress && (
-        <ProgressBar
-          progress={operation.current! / operation.total!}
-          color={theme.colors.primary}
-          style={styles.bar}
-        />
+        <ProgressBar fraction={operation.current! / operation.total!} accessibilityLabel={operation.label} />
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { marginHorizontal: 16, marginVertical: 8, padding: 12 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  container: {
+    marginHorizontal: spacing.three,
+    marginVertical: spacing.two,
+    padding: spacing.three,
+    gap: spacing.two,
+    borderRadius: radius.button,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.three },
   label: { flex: 1 },
-  bar: { height: 6, borderRadius: 3, marginTop: 8 },
 });

@@ -3,8 +3,8 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
-import { Button } from "@/components/ui/Button";
 import { FieldFrame } from "@/components/ui/FieldFrame";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { borderWidth, opacity, radius, size, spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
@@ -76,7 +76,7 @@ export function SelectField<T extends string>(props: SelectFieldProps<T>) {
         visible={open}
         title={label}
         onDismiss={() => setOpen(false)}
-        footer={<Button variant="link" label={t("common.cancel")} onPress={() => setOpen(false)} />}
+        footer={<ModalFooter variant="form" cancel={{ label: t("common.cancel"), onPress: () => setOpen(false) }} />}
       >
         <View>
           {options.map((option) => {

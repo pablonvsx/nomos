@@ -1,7 +1,7 @@
-// The footer of every modal and dialog goes through components/ui/ModalActions,
-// which OWNS the space around its buttons. This guard reads the source and fails
-// when a screen goes back to building its own footer, or when something above the
-// footer brings back the paddings and frame lines that used to add up.
+// Every pop-up is a components/ui/ModalSheet and its buttons are a
+// components/ui/ModalFooter, which owns their order, sizes and busy state. This
+// guard reads the source and fails when a screen goes back to Paper's dialog or
+// to a footer of its own.
 
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
@@ -21,44 +21,58 @@ function sourceFiles(dir: string): string[] {
 }
 
 const files = DIRS.flatMap((d) => sourceFiles(join(ROOT, d))).map((file) => ({
-  file,
   name: file.replace(ROOT, ""),
   text: readFileSync(file, "utf8"),
 }));
 
-describe("modal footer", () => {
-  it("nobody uses Paper's Dialog.Actions: footers are ModalActions (or ModalActionsStacked)", () => {
-    const offenders = files.filter(({ text }) => /Dialog\.Actions/.test(text)).map(({ name }) => name);
-    expect(offenders).toEqual([]);
+/** The expression of every `footer={...}` in a source file. */
+function footerExpressions(text: string): string[] {
+  return [...text.matchAll(/\bfooter=\{/g)].map((match) => {
+    const start = match.index + match[0].length;
+    let depth = 1;
+    let end = start;
+    while (end < text.length && depth > 0) {
+      if (text[end] === "{") depth += 1;
+      else if (text[end] === "}") depth -= 1;
+      end += 1;
+    }
+    return text.slice(start, end - 1);
   });
+}
 
-  it("a dialog that ends in a ModalActions uses ModalBody, not Dialog.Content (whose 24dp bottom padding would add to the footer's gap)", () => {
+// ModalFooter itself, or a local component or render function named after it.
+const FOOTER = /<\w*Footer\b|\brender\w*Footer\(/;
+
+const footers = files
+  .filter(({ text }) => /<ModalSheet\b/.test(text))
+  .flatMap(({ name, text }) =>
+    footerExpressions(text).map((expression) => ({
+      name,
+      ok: FOOTER.test(expression) && /<ModalFooter\b/.test(text),
+    })),
+  );
+
+describe("modal footer", () => {
+  it("nobody uses Paper's Dialog", () => {
     const offenders = files
-      .filter(({ text, name }) => !name.endsWith("ModalBody.tsx") && /<ModalActions/.test(text) && /<Dialog\.Content/.test(text))
+      .filter(
+        ({ text }) =>
+          /<Dialog[\s./>]/.test(text) || /import\s*\{[^}]*\bDialog\b[^}]*\}\s*from\s*"react-native-paper"/.test(text),
+      )
       .map(({ name }) => name);
     expect(offenders).toEqual([]);
   });
 
-  it("every Dialog.ScrollArea drops Paper's frame lines (MODAL_SCROLL_AREA_STYLE, directly or through a style that spreads it)", () => {
-    const offenders: string[] = [];
-    for (const { name, text } of files) {
-      for (const match of text.matchAll(/<Dialog\.ScrollArea([^>]*)>/g)) {
-        const attrs = match[1];
-        const direct = attrs.includes("MODAL_SCROLL_AREA_STYLE");
-        const viaStyles = /styles\.content/.test(attrs) && /\.\.\.MODAL_SCROLL_AREA_STYLE/.test(text);
-        if (!direct && !viaStyles) offenders.push(name);
-      }
-    }
+  it("nobody uses the old footer and body pieces", () => {
+    const offenders = files
+      .filter(({ text }) => /\b(ModalActions|ModalActionsStacked|ModalBody|ModalTitle)\b/.test(text))
+      .map(({ name }) => name);
     expect(offenders).toEqual([]);
   });
 
-  it("no ModalActions is given its own vertical padding or margin (the footer owns that space)", () => {
-    const offenders: string[] = [];
-    for (const { name, text } of files) {
-      for (const match of text.matchAll(/<ModalActions[^>]*style=\{([^}]*)\}/g)) {
-        if (/(margin|padding)(Top|Bottom|Vertical)/.test(match[1])) offenders.push(name);
-      }
-    }
-    expect(offenders).toEqual([]);
+  it("every ModalSheet footer is a ModalFooter", () => {
+    // Guards the guard: an empty list would pass without having checked anything.
+    expect(footers.length).toBeGreaterThan(20);
+    expect(footers.filter(({ ok }) => !ok).map(({ name }) => name)).toEqual([]);
   });
 });

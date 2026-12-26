@@ -3,11 +3,11 @@ import { StyleSheet, View } from "react-native";
 import Slider from "@react-native-community/slider";
 
 import { AppText } from "@/components/ui/AppText";
-import { Button } from "@/components/ui/Button";
 import { ChipGroup, RemovableChip } from "@/components/ui/Chip";
 import { FieldFrame } from "@/components/ui/FieldFrame";
 import { IconAction } from "@/components/ui/IconAction";
 import { ListRow } from "@/components/ui/ListRow";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { TextField } from "@/components/ui/TextField";
 import { radius, spacing } from "@/constants/tokens";
@@ -119,7 +119,7 @@ function CardinalPointSheet({
       visible
       title={t("survey.selectCardinalPoint")}
       onDismiss={onDismiss}
-      footer={<Button variant="link" label={t("common.close")} onPress={onDismiss} />}
+      footer={<ModalFooter variant="form" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
     >
       <View>
         {CARDINAL_POINTS.map((cardinal) => (

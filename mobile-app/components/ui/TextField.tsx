@@ -19,6 +19,7 @@ export interface TextFieldProps
     | "spellCheck"
     | "autoComplete"
     | "importantForAutofill"
+    | "secureTextEntry"
     | "autoFocus"
     | "editable"
     | "maxLength"

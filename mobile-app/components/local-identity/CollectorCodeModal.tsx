@@ -1,20 +1,10 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { MODAL_PADDING_H, MODAL_PADDING_TOP, MODAL_TITLE_GAP } from "@/constants/modal-layout";
-import { MODAL_RADIUS } from "@/constants/shape";
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet } from "react-native";
-import {
-  TextInput,
-  Text,
-  useTheme,
-  IconButton,
-  Portal,
-  Modal,
-  HelperText,
-} from "react-native-paper";
+import { AppText } from "@/components/ui/AppText";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { TextField } from "@/components/ui/TextField";
 import { getLocalCollectorCode, setLocalCollectorCode } from "@/core/local-identity/collector-code";
 import { useI18n } from "@/contexts/i18n-context";
-import { ModalActions } from "@/components/ui/ModalActions";
 
 interface CollectorCodeModalProps {
   visible: boolean;
@@ -28,7 +18,6 @@ export const CollectorCodeModal: React.FC<CollectorCodeModalProps> = ({
   onDismiss,
   onSaved,
 }) => {
-  const theme = useTheme();
   const { t } = useI18n();
 
   const [code, setCode] = useState("");
@@ -57,77 +46,35 @@ export const CollectorCodeModal: React.FC<CollectorCodeModalProps> = ({
   };
 
   return (
-    <Portal>
-      <Modal
-        visible={visible}
-        onDismiss={onDismiss}
-        contentContainerStyle={[styles.modal, { backgroundColor: theme.colors.background }]}
-      >
-        <View style={styles.header}>
-          <Text variant="titleLarge" style={[styles.headerTitle, { color: theme.colors.onSurface }]}>
-            {t("collectorCode.modalTitle")}
-          </Text>
-          <IconButton accessibilityLabel={t("common.close")} icon="close" onPress={onDismiss} />
-        </View>
-
-        <View style={styles.content}>
-          <Text
-            variant="bodyMedium"
-            style={[styles.description, { color: theme.colors.onSurfaceVariant }]}
-          >
-            {t("collectorCode.description")}
-          </Text>
-
-          <TextInput
-            mode="outlined"
-            label={t("collectorCode.inputLabel")}
-            value={code}
-            onChangeText={(value) => setCode(value.toUpperCase())}
-            maxLength={4}
-            autoCapitalize="characters"
-            editable={!saving}
-          />
-          {error && <HelperText type="error">{error}</HelperText>}
-        </View>
-
-        {/* The footer owns the space around its button, and sits outside the padded content. */}
-        <ModalActions
-          confirmLabel={t("collectorCode.save")}
-          onConfirm={handleSave}
-          loading={saving}
-          confirmDisabled={!code.trim()}
-          confirmIcon="content-save-outline"
+    <ModalSheet
+      visible={visible}
+      title={t("collectorCode.modalTitle")}
+      onDismiss={onDismiss}
+      footer={
+        <ModalFooter
+          variant="form"
+          confirm={{
+            label: t("collectorCode.save"),
+            icon: "content-save-outline",
+            onPress: handleSave,
+            busy: saving,
+            disabled: !code.trim(),
+          }}
+          cancel={{ label: t("common.close"), onPress: onDismiss }}
         />
-      </Modal>
-    </Portal>
+      }
+    >
+      <AppText color="textSecondary">{t("collectorCode.description")}</AppText>
+      <TextField
+        label={t("collectorCode.inputLabel")}
+        value={code}
+        onChangeText={(value) => setCode(value.toUpperCase())}
+        controlled
+        maxLength={4}
+        autoCapitalize="characters"
+        editable={!saving}
+        error={error ?? undefined}
+      />
+    </ModalSheet>
   );
 };
-
-const styles = StyleSheet.create({
-  modal: {
-    marginHorizontal: 16,
-    marginVertical: 32,
-    borderRadius: MODAL_RADIUS,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    // The close button is 52dp tall, so 12 above puts the title 24 from the top, as in the dialogs.
-    paddingTop: MODAL_PADDING_TOP - 12,
-    paddingLeft: MODAL_PADDING_H,
-    paddingRight: MODAL_PADDING_H - 12,
-  },
-  headerTitle: {
-    flex: 1,
-    ...MODAL_TITLE_STYLE,
-  },
-  content: {
-    paddingHorizontal: MODAL_PADDING_H,
-    paddingTop: MODAL_TITLE_GAP,
-  },
-  description: {
-    marginBottom: 16,
-    lineHeight: 22,
-    textAlign: "justify",
-  },
-});

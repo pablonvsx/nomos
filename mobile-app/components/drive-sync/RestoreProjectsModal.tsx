@@ -1,20 +1,6 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { MODAL_FOOTER_GAP_BELOW, MODAL_PADDING_H, MODAL_PADDING_TOP, MODAL_TITLE_GAP } from "@/constants/modal-layout";
-import { ModalBody, ModalTitle } from "@/components/ui/ModalBody";
-import { MODAL_SHAPE_STYLE, MODAL_RADIUS } from "@/constants/shape";
 import React, { useEffect, useState } from "react";
-import { View, FlatList, StyleSheet } from "react-native";
-import {
-  Text,
-  Card,
-  Button,
-  ActivityIndicator,
-  Dialog,
-  Portal,
-  Modal,
-  IconButton,
-  useTheme,
-} from "react-native-paper";
+
+import { RestoreSheets, type RestorableItem } from "@/components/drive-sync/RestoreSheets";
 import {
   getUsedDriveFolderIds,
   listOwnNomosProjectFolders,
@@ -24,7 +10,6 @@ import { restoreOwnProjectFromDrive, type RestoreResult } from "@/core/drive-syn
 import { describeRestoreError } from "@/core/drive-sync/restore-error-messages";
 import type { DriveFile } from "@/core/drive-sync/drive-api-client";
 import { useI18n } from "@/contexts/i18n-context";
-import { ModalActions } from "@/components/ui/ModalActions";
 import { isNetworkTimeoutError } from "@/core/net/network-timeout";
 import { runThenCloseAndShow } from "@/core/ui/close-then-show";
 import { waitForModalClose } from "@/core/ui/wait-for-modal-close";
@@ -33,6 +18,11 @@ interface RestorableProject {
   folder: DriveFile;
   projectName: string;
 }
+
+const toItem = (project: RestorableProject): RestorableItem => ({
+  id: project.folder.id,
+  name: project.projectName,
+});
 
 interface RestoreProjectsModalProps {
   visible: boolean;
@@ -46,7 +36,6 @@ export const RestoreProjectsModal: React.FC<RestoreProjectsModalProps> = ({
   onDismiss,
   onRestored,
 }) => {
-  const theme = useTheme();
   const { t } = useI18n();
 
   const [isLoadingList, setIsLoadingList] = useState(false);
@@ -139,115 +128,17 @@ export const RestoreProjectsModal: React.FC<RestoreProjectsModalProps> = ({
   };
 
   return (
-    <Portal>
-      <Modal
-        visible={visible}
-        onDismiss={handleDismiss}
-        contentContainerStyle={[styles.modal, { backgroundColor: theme.colors.background }]}
-      >
-        <View style={styles.header}>
-          <Text variant="titleLarge" style={[styles.headerTitle, { color: theme.colors.onSurface }]}>
-            {t("driveRestore.modalTitle")}
-          </Text>
-          <IconButton accessibilityLabel={t("common.close")} icon="close" onPress={handleDismiss} disabled={isRestoring} />
-        </View>
-
-        <View style={styles.content}>
-          {isLoadingList ? (
-            <View style={styles.loadingBlock}>
-              <ActivityIndicator animating size="large" />
-              <Text variant="bodyMedium" style={{ marginTop: 12, color: theme.colors.onSurfaceVariant }}>
-                {t("driveRestore.loadingProjects")}
-              </Text>
-            </View>
-          ) : error && projects.length === 0 ? (
-            <Text variant="bodyMedium" style={{ color: theme.colors.error }}>
-              {error}
-            </Text>
-          ) : projects.length === 0 ? (
-            <Text
-              variant="bodyMedium"
-              style={{ color: theme.colors.onSurfaceVariant, textAlign: "center" }}
-            >
-              {t("driveRestore.noProjectsFound")}
-            </Text>
-          ) : (
-            <FlatList
-              data={projects}
-              keyExtractor={(item) => item.folder.id}
-              renderItem={({ item }) => (
-                <Card
-                  style={styles.projectCard}
-                  mode="elevated"
-                  onPress={() => setSelected(item)}
-                >
-                  <Card.Content>
-                    <Text variant="titleMedium">{item.projectName}</Text>
-                  </Card.Content>
-                </Card>
-              )}
-            />
-          )}
-        </View>
-      </Modal>
-
-      <Dialog style={MODAL_SHAPE_STYLE} visible={selected !== null} onDismiss={() => (isRestoring ? null : setSelected(null))}>
-        <ModalTitle style={MODAL_TITLE_STYLE}>{selected?.projectName}</ModalTitle>
-        <ModalBody>
-          <Text variant="bodyMedium" style={{ textAlign: "justify" }}>
-            {t("driveRestore.confirmRestore")}
-          </Text>
-          {isRestoring && (
-            <Text variant="bodySmall" style={{ marginTop: 8, color: theme.colors.onSurfaceVariant }}>
-              {t("driveRestore.restoring")}
-            </Text>
-          )}
-          {error && (
-            <Text variant="bodySmall" style={{ color: theme.colors.error, marginTop: 8 }}>
-              {error}
-            </Text>
-          )}
-        </ModalBody>
-        <ModalActions
-          cancelLabel={t("common.cancel")}
-          onCancel={() => setSelected(null)}
-          confirmLabel={t("driveRestore.restoreButton")}
-          onConfirm={handleRestore}
-          loading={isRestoring}
-        />
-      </Dialog>
-    </Portal>
+    <RestoreSheets
+      visible={visible}
+      loading={isLoadingList}
+      items={projects.map(toItem)}
+      selected={selected ? toItem(selected) : null}
+      restoring={isRestoring}
+      error={error}
+      onSelect={(id) => setSelected(projects.find((project) => project.folder.id === id) ?? null)}
+      onCancelSelection={() => setSelected(null)}
+      onRestore={handleRestore}
+      onDismiss={handleDismiss}
+    />
   );
 };
-
-const styles = StyleSheet.create({
-  loadingBlock: { alignItems: "center", marginTop: 24 },
-  modal: {
-    marginHorizontal: 16,
-    marginVertical: 32,
-    borderRadius: MODAL_RADIUS,
-    maxHeight: "88%",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    // The close button is 52dp tall, so 12 above puts the title 24 from the top, as in the dialogs.
-    paddingTop: MODAL_PADDING_TOP - 12,
-    paddingLeft: MODAL_PADDING_H,
-    paddingRight: MODAL_PADDING_H - 12,
-  },
-  headerTitle: {
-    flex: 1,
-    ...MODAL_TITLE_STYLE,
-  },
-  content: {
-    paddingHorizontal: MODAL_PADDING_H,
-    paddingTop: MODAL_TITLE_GAP,
-    // No footer here: the list closes the modal with the footer's own bottom gap.
-    paddingBottom: MODAL_FOOTER_GAP_BELOW,
-    minHeight: 120,
-  },
-  projectCard: {
-    marginBottom: 8,
-  },
-});

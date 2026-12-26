@@ -1,9 +1,8 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { MODAL_FOOTER_GAP_BELOW, MODAL_PADDING_H, MODAL_PADDING_TOP, MODAL_TITLE_GAP } from "@/constants/modal-layout";
-import { MODAL_RADIUS } from "@/constants/shape";
 import React, { useRef, useState } from "react";
-import { View, ScrollView, StyleSheet } from "react-native";
-import { Text, Divider, useTheme, IconButton, Portal, Modal } from "react-native-paper";
+import { Card } from "@/components/ui/Card";
+import { ListRow } from "@/components/ui/ListRow";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   resolvePointDuplicate,
   type PendingDuplicate,
@@ -14,7 +13,6 @@ import {
   type DuplicateAction,
 } from "@/core/project-sharing/duplicates-session";
 import { useI18n } from "@/contexts/i18n-context";
-import { ModalActions } from "@/components/ui/ModalActions";
 
 interface PointDuplicatesModalProps {
   visible: boolean;
@@ -27,6 +25,8 @@ interface PointDuplicatesModalProps {
    * shows the consolidated summary.
    */
   onResolved: (pointId: string, action: DuplicateAction) => void;
+  /** Writes the decision. The component gallery passes one that writes nothing. */
+  resolveDuplicate?: typeof resolvePointDuplicate;
 }
 
 export const PointDuplicatesModal: React.FC<PointDuplicatesModalProps> = ({
@@ -34,8 +34,8 @@ export const PointDuplicatesModal: React.FC<PointDuplicatesModalProps> = ({
   duplicates,
   onDismiss,
   onResolved,
+  resolveDuplicate = resolvePointDuplicate,
 }) => {
-  const theme = useTheme();
   const { t } = useI18n();
 
   const [busyUuid, setBusyUuid] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export const PointDuplicatesModal: React.FC<PointDuplicatesModalProps> = ({
     if (!beginDecision(inFlight.current, pointId)) return;
     setBusyUuid(pointId);
     try {
-      await resolvePointDuplicate(duplicate, action);
+      await resolveDuplicate(duplicate, action);
       onResolved(pointId, action);
     } catch (error) {
       // The item stays in the list so the person can try again.
@@ -60,76 +60,31 @@ export const PointDuplicatesModal: React.FC<PointDuplicatesModalProps> = ({
   };
 
   return (
-    <Portal>
-      <Modal
-        visible={visible}
-        onDismiss={onDismiss}
-        contentContainerStyle={[styles.modal, { backgroundColor: theme.colors.background }]}
-      >
-        <View style={styles.header}>
-          <Text variant="titleLarge" style={[styles.headerTitle, { color: theme.colors.onSurface }]}>
-            {t("pointDuplicates.title")}
-          </Text>
-          <IconButton accessibilityLabel={t("common.close")} icon="close" onPress={onDismiss} />
-        </View>
-
-        <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
-          {duplicates.map((duplicate) => (
-            <View key={duplicate.incoming.point_uuid} style={styles.row}>
-              <Text variant="bodyMedium" style={{ color: theme.colors.onSurface }}>
-                {t("surveyView.point")} {duplicate.incoming.point_number}
-              </Text>
-              <ModalActions
-                cancelLabel={t("pointDuplicates.discard")}
-                onCancel={() => resolve(duplicate, "discard")}
-                cancelDisabled={busyUuid !== null}
-                confirmLabel={t("pointDuplicates.replace")}
-                onConfirm={() => resolve(duplicate, "replace")}
-                confirmDisabled={busyUuid !== null}
-                loading={busyUuid === duplicate.incoming.point_uuid}
-                inline
-              />
-              <Divider style={styles.rowDivider} />
-            </View>
-          ))}
-        </ScrollView>
-      </Modal>
-    </Portal>
+    <ModalSheet
+      visible={visible}
+      title={t("pointDuplicates.title")}
+      onDismiss={onDismiss}
+      footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+    >
+      {duplicates.map((duplicate) => (
+        <Card key={duplicate.incoming.point_uuid}>
+          <ListRow title={`${t("surveyView.point")} ${duplicate.incoming.point_number}`} />
+          <ModalFooter
+            variant="confirm"
+            cancel={{
+              label: t("pointDuplicates.discard"),
+              onPress: () => resolve(duplicate, "discard"),
+              disabled: busyUuid !== null,
+            }}
+            confirm={{
+              label: t("pointDuplicates.replace"),
+              onPress: () => resolve(duplicate, "replace"),
+              disabled: busyUuid !== null,
+              busy: busyUuid === duplicate.incoming.point_uuid,
+            }}
+          />
+        </Card>
+      ))}
+    </ModalSheet>
   );
 };
-
-const styles = StyleSheet.create({
-  modal: {
-    marginHorizontal: 16,
-    marginVertical: 32,
-    borderRadius: MODAL_RADIUS,
-    maxHeight: "88%",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    // The close button is 52dp tall, so 12 above puts the title 24 from the top, as in the dialogs.
-    paddingTop: MODAL_PADDING_TOP - 12,
-    paddingLeft: MODAL_PADDING_H,
-    paddingRight: MODAL_PADDING_H - 12,
-  },
-  headerTitle: {
-    flex: 1,
-    ...MODAL_TITLE_STYLE,
-  },
-  content: {
-    maxHeight: "80%",
-  },
-  contentContainer: {
-    paddingHorizontal: MODAL_PADDING_H,
-    paddingTop: MODAL_TITLE_GAP,
-    // No footer here: the list closes the modal with the footer's own bottom gap.
-    paddingBottom: MODAL_FOOTER_GAP_BELOW,
-  },
-  row: {
-    marginBottom: 12,
-  },
-  rowDivider: {
-    marginTop: 12,
-  },
-});

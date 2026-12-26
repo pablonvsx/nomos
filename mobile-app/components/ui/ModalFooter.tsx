@@ -27,7 +27,6 @@ export function ModalFooter({ variant, confirm, cancel, secondary }: ModalFooter
   const busy = confirm?.busy === true;
   // While busy every button is blocked, which also prevents a double tap.
   const state = resolveModalActions({
-    hasCancel: cancel !== undefined,
     confirmDisabled: confirm?.disabled,
     cancelDisabled: cancel?.disabled,
     loading: busy,
