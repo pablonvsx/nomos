@@ -1,9 +1,9 @@
 import { useLocalSearchParams, Stack } from "expo-router";
 import { View } from "react-native";
-import { useTheme } from "react-native-paper";
 import SpeciesManagementModal from "@/components/species/SpeciesManagementModal";
 import { useI18n } from "@/contexts/i18n-context";
 import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
+import { useTokens } from "@/hooks/use-tokens";
 
 export default function SpeciesCatalogScreen() {
   const { id, lat, lng } = useLocalSearchParams<{
@@ -12,11 +12,11 @@ export default function SpeciesCatalogScreen() {
     lng?: string;
   }>();
   const bottomPadding = useBottomContentPadding();
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.background, paddingBottom: bottomPadding }}>
+    <View style={{ flex: 1, backgroundColor: tokens.background, paddingBottom: bottomPadding }}>
       <Stack.Screen options={{ title: t("species.speciesCatalog") }} />
       <SpeciesManagementModal
         mode="screen"

@@ -121,13 +121,13 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `ModalSheet` | Scrim, centered sheet, `surface`, border, radius 20, margin 16, padding 16, max height 85%, max width 560, `subtitle` title, scrolling body (not scrolling when the content is a list that scrolls by itself) | Custom modals, `ModalBody`, `InfoBubble` |
 | Modal footer | Forms: stacked, primary then secondary then `link` cancel. Confirmations: two buttons side by side, cancel on the left. Where choosing an option already confirms it, only cancel | `ModalActions` |
 | `Screen` | Scroll container, `background`, padding 16, max content width (section 8); optional footer fixed below the scroll, `surface` with a top `border`; optional jump-to-top and jump-to-bottom buttons for long forms | Root `View`/`ScrollView` of each screen |
-| `ListRow` | At least 48 high: icon in `textSecondary`, title in `default`, description in `small` `textSecondary`, element on the right; a checked row works as a radio option. In forms, a radio or checkbox mark at the start shows also while unchecked. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
+| `ListRow` | At least 48 high: icon in `textSecondary`, title in `default` (italic for scientific names), description in `small` `textSecondary`, element on the right; a checked row works as a radio option. In forms, a radio or checkbox mark at the start shows also while unchecked. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
 | `StatRow` | Label left in `textSecondary`, value right in `smallBold` | Detail screens |
 | `ProgressBar` | Height 8, round, `surfaceRaised` track, `primary` fill, `warning` or `danger` as a limit gets close | Paper `ProgressBar` |
 | `EmptyState` | Optional `subtitle` title and one sentence in `textSecondary` saying what to do | Empty lists |
 | `MapButton` | Round, 48, `surface`, `primary` icon, with a shadow (section 3); the two jump buttons of long forms use it too | Floating `IconButton` over the maps and `ScrollJumpButtons` |
 | `IconAction` | Bare 20 icon in a 48 touch area, `primarySoft` by default, `danger` to delete; always with an accessibility label; disabled at 0.4 | Paper `IconButton` for info, edit and delete |
-| `CollapsibleSection` | Top `border`, 48 header with chevron, `smallBold` title, badge while closed and optional information button | Collapsible parts of the survey cards |
+| `CollapsibleSection` | Top `border`, 48 header with chevron, `smallBold` title, optional `caption` description under it, badge while closed and optional information button | Collapsible parts of the survey cards |
 | Navigation frame | Header on `background` with no shadow line; tab bar on `surface` with a top `border`; active tab `primarySoft` | `app/_layout.tsx`, `app/(tabs)/_layout.tsx` |
 
 Domain components keep their behavior and take the tokens: `KuchlerMatrix`, `SoilProfileInput`, `ImpactList`, `SpeciesInput`, `PhotoInput`, `AudioNotesInput`, `MapLegend`, `LayerMenu`, `ErrorBoundary`.

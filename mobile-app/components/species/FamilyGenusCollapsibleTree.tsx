@@ -1,6 +1,8 @@
 import React from "react";
-import { View, StyleSheet, Pressable } from "react-native";
-import { Text, IconButton, useTheme } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { spacing } from "@/constants/tokens";
 import {
   TaxonomyFamilyGroup,
   TaxonomyGenusGroup,
@@ -30,110 +32,48 @@ export default function FamilyGenusCollapsibleTree<T>({
   familyMeta,
   genusMeta,
 }: FamilyGenusCollapsibleTreeProps<T>) {
-  const theme = useTheme();
-
   return (
-    <>
+    <View>
       {groups.map((familyGroup) => (
-        <View key={familyGroup.family} style={styles.familyGroup}>
-          <Pressable
-            onPress={() => onToggleFamily(familyGroup.family)}
-            style={[styles.familyHeader, { backgroundColor: theme.colors.surfaceVariant }]}
-          >
-            <View style={styles.familyHeaderContent}>
-              <IconButton
-                icon={expandedFamilies.has(familyGroup.family) ? "chevron-down" : "chevron-right"}
-                size={24}
-                iconColor={theme.colors.primary}
-              />
-              <View style={{ flex: 1 }}>
-                <Text variant="titleSmall" style={{ color: theme.colors.primary, fontWeight: "600" }}>
-                  {familyGroup.family}
-                </Text>
-                <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                  {familyMeta(familyGroup)}
-                </Text>
-              </View>
-            </View>
-          </Pressable>
-
-          {expandedFamilies.has(familyGroup.family) && (
-            <View style={styles.speciesListInFamily}>
-              {familyGroup.genera.map((genusGroup) => {
-                const key = familyGenusKey(familyGroup.family, genusGroup.genus);
-                return (
-                  <View key={key}>
-                    <Pressable
-                      onPress={() => onToggleGenus(key)}
-                      style={[styles.genusHeader, { backgroundColor: theme.colors.surface }]}
-                    >
-                      <IconButton
-                        icon={expandedGenera.has(key) ? "chevron-down" : "chevron-right"}
-                        size={20}
-                        iconColor={theme.colors.secondary}
-                      />
-                      <View style={{ flex: 1 }}>
-                        <Text variant="labelLarge" style={{ color: theme.colors.secondary, fontWeight: "500" }}>
-                          {genusGroup.genus}
-                        </Text>
-                        <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                          {genusMeta(genusGroup)}
-                        </Text>
-                      </View>
-                    </Pressable>
-
-                    {expandedGenera.has(key) && (
-                      <View style={styles.speciesListInGenus}>
-                        {genusGroup.items.map((item) => (
-                          <React.Fragment key={keyOf(item)}>{renderItem(item)}</React.Fragment>
-                        ))}
-                      </View>
-                    )}
+        <CollapsibleSection
+          key={familyGroup.family}
+          title={familyGroup.family}
+          description={familyMeta(familyGroup)}
+          expanded={expandedFamilies.has(familyGroup.family)}
+          onToggle={() => onToggleFamily(familyGroup.family)}
+        >
+          <View style={styles.indent}>
+            {familyGroup.genera.map((genusGroup) => {
+              const key = familyGenusKey(familyGroup.family, genusGroup.genus);
+              return (
+                <CollapsibleSection
+                  key={key}
+                  title={genusGroup.genus}
+                  description={genusMeta(genusGroup)}
+                  expanded={expandedGenera.has(key)}
+                  onToggle={() => onToggleGenus(key)}
+                >
+                  <View style={[styles.indent, styles.items]}>
+                    {genusGroup.items.map((item) => (
+                      <React.Fragment key={keyOf(item)}>{renderItem(item)}</React.Fragment>
+                    ))}
                   </View>
-                );
-              })}
-            </View>
-          )}
-        </View>
+                </CollapsibleSection>
+              );
+            })}
+          </View>
+        </CollapsibleSection>
       ))}
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  familyGroup: {
-    marginBottom: 16,
+  indent: {
+    paddingLeft: spacing.three,
   },
-  familyHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 0,
-    paddingVertical: 8,
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  familyHeaderContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-  },
-  speciesListInFamily: {
-    paddingLeft: 8,
-    borderLeftWidth: 2,
-    borderLeftColor: "rgba(0, 0, 0, 0.1)",
-  },
-  genusHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 0,
-    paddingVertical: 6,
-    borderRadius: 6,
-    marginBottom: 8,
-    marginLeft: 8,
-  },
-  speciesListInGenus: {
-    paddingLeft: 16,
-    borderLeftWidth: 2,
-    borderLeftColor: "rgba(0, 0, 0, 0.05)",
+  items: {
+    gap: spacing.two,
+    paddingBottom: spacing.two,
   },
 });

@@ -9,6 +9,8 @@ import { useTokens } from "@/hooks/use-tokens";
 
 export interface ListRowProps {
   title: string;
+  /** For titles that are read as italic, such as a scientific name. */
+  italicTitle?: boolean;
   icon?: IconName;
   /** Text under the title. May contain AppText spans, for a colored part. */
   description?: React.ReactNode;
@@ -34,6 +36,7 @@ const INDICATOR = {
 
 export function ListRow({
   title,
+  italicTitle = false,
   icon,
   description,
   right,
@@ -70,7 +73,7 @@ export function ListRow({
         <MaterialCommunityIcons name={icon} size={24} color={tokens.textSecondary} style={muted} />
       ) : null}
       <View style={styles.texts}>
-        <AppText style={muted}>{title}</AppText>
+        <AppText style={[italicTitle && styles.italic, muted]}>{title}</AppText>
         {description ? (
           <AppText variant="small" color="textSecondary">
             {description}
@@ -93,5 +96,8 @@ const styles = StyleSheet.create({
   },
   texts: {
     flex: 1,
+  },
+  italic: {
+    fontStyle: "italic",
   },
 });
