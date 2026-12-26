@@ -1,11 +1,16 @@
 import React, { useEffect, useRef } from "react";
-import { ModalBody } from "@/components/ui/ModalBody";
-import { MODAL_SHAPE_STYLE } from "@/constants/shape";
 import { View, StyleSheet, Animated } from "react-native";
-import { Dialog, Portal, Text, ProgressBar, Icon, useTheme } from "react-native-paper";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+
+import { AppText } from "@/components/ui/AppText";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { StatRow } from "@/components/ui/StatRow";
+import { spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
+import { useTokens } from "@/hooks/use-tokens";
 import type { SpeciesSearchProgress } from "@/core/species-catalog/search-progress";
-import { ModalActions } from "@/components/ui/ModalActions";
 
 export type SearchProgress = SpeciesSearchProgress;
 export type SearchDialogPhase = "idle" | "counting" | "counted" | "searching";
@@ -29,7 +34,7 @@ export default function SpeciesSearchProgressDialog({
   onCancel,
   onConfirmCount,
 }: SpeciesSearchProgressDialogProps) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const pulseAnim = useRef(new Animated.Value(0.5)).current;
   const pulseRef = useRef<Animated.CompositeAnimation | null>(null);
@@ -38,16 +43,14 @@ export default function SpeciesSearchProgressDialog({
     gbif: {
       label: "GBIF",
       subtitle: t("species.gbifNetwork"),
-      color: theme.colors.tertiary,
       icon: "earth",
     },
     specieslink: {
       label: "SpeciesLink",
       subtitle: t("species.speciesLinkNetwork"),
-      color: theme.colors.primary,
       icon: "link-variant",
     },
-  };
+  } as const;
 
   const config = SOURCE_CONFIG[source];
 
@@ -92,228 +95,124 @@ export default function SpeciesSearchProgressDialog({
   }, [visible, isAnimating]);
 
   const statusLabel = isProcessing ? t("species.processingData") : t("species.searchingData");
+  const cancel = { label: t("species.cancel"), onPress: onCancel };
 
   return (
-    <Portal>
-      <Dialog style={MODAL_SHAPE_STYLE} visible={visible} onDismiss={() => {}} dismissable={false}>
-        <View style={styles.header}>
-          <View
-            style={[
-              styles.sourceChip,
-              { backgroundColor: config.color + "22" },
-            ]}
-          >
-            <Icon source={config.icon} size={16} color={config.color} />
-            <Text
-              variant="labelLarge"
-              style={[styles.sourceLabel, { color: config.color }]}
-            >
-              {config.label}
-            </Text>
-          </View>
-          <Text variant="titleMedium" style={styles.title}>
-            {t("species.searchingSpecies")}
-          </Text>
-          <Text
-            variant="bodySmall"
-            style={{ color: theme.colors.onSurfaceVariant }}
-          >
-            {config.subtitle}
-          </Text>
+    <ModalSheet
+      visible={visible}
+      title={t("species.searchingSpecies")}
+      onDismiss={() => {}}
+      dismissable={false}
+      footer={
+        <ModalFooter
+          variant="confirm"
+          confirm={
+            phase === "counted"
+              ? { label: t("species.startSpeciesCount"), onPress: onConfirmCount }
+              : undefined
+          }
+          cancel={cancel}
+        />
+      }
+    >
+      <View>
+        <View style={styles.source}>
+          <MaterialCommunityIcons name={config.icon} size={20} color={tokens.primarySoft} />
+          <AppText variant="smallBold" color="primarySoft">
+            {config.label}
+          </AppText>
         </View>
+        <AppText variant="small" color="textSecondary">
+          {config.subtitle}
+        </AppText>
+      </View>
 
-        <ModalBody style={styles.content}>
-          {phase === "counting" && (
-            <Animated.View style={[styles.statusRow, { opacity: pulseAnim }]}>
-              <Text
-                variant="bodyMedium"
-                style={{ color: theme.colors.onSurfaceVariant, fontStyle: "italic" }}
-              >
-                {t("species.countingOccurrences")}
-              </Text>
-            </Animated.View>
-          )}
+      {phase === "counting" && (
+        <Animated.View style={{ opacity: pulseAnim }}>
+          <AppText color="textSecondary" style={styles.status}>
+            {t("species.countingOccurrences")}
+          </AppText>
+        </Animated.View>
+      )}
 
-          {phase === "counted" && (
-            <View style={{ gap: 8 }}>
-              <Text
-                variant="headlineMedium"
-                style={{ color: config.color, fontWeight: "700", textAlign: "center" }}
-              >
-                {(occurrenceCount ?? 0).toLocaleString()}
-              </Text>
-              <Text variant="bodyMedium" style={{ textAlign: "center" }}>
-                {t("species.occurrencesFoundTitle", { count: (occurrenceCount ?? 0).toLocaleString() })}
-              </Text>
-              <Text
-                variant="bodySmall"
-                style={{ color: theme.colors.onSurfaceVariant, textAlign: "center" }}
-              >
-                {t("species.occurrencesFoundSubtitle")}
-              </Text>
+      {phase === "counted" && (
+        <View style={styles.counted}>
+          <AppText variant="title" color="primarySoft" style={styles.centered}>
+            {(occurrenceCount ?? 0).toLocaleString()}
+          </AppText>
+          <AppText style={styles.centered}>
+            {t("species.occurrencesFoundTitle", { count: (occurrenceCount ?? 0).toLocaleString() })}
+          </AppText>
+          <AppText variant="small" color="textSecondary" style={styles.centered}>
+            {t("species.occurrencesFoundSubtitle")}
+          </AppText>
+        </View>
+      )}
+
+      {phase === "searching" && (
+        <>
+          <View style={styles.progressSection}>
+            <View style={styles.progressHeader}>
+              <AppText variant="small" color="textSecondary" style={styles.progressLabel}>
+                {isProcessing
+                  ? t("species.processingSpeciesProgress", {
+                      current: processedSpecies,
+                      total: totalSpeciesToProcess,
+                    })
+                  : t("species.pageProgress", { current: currentPage, total: totalPages || currentPage })}
+              </AppText>
+              <AppText variant="smallBold" color="primarySoft">
+                {percent}%
+              </AppText>
             </View>
-          )}
+            <ProgressBar fraction={progressValue} accessibilityLabel={t("species.searchingSpecies")} />
+          </View>
 
-          {phase === "searching" && (
-            <>
-              {/* Progress bar */}
-              <View style={styles.progressSection}>
-                <View style={styles.progressHeader}>
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    {isProcessing
-                      ? t("species.processingSpeciesProgress", {
-                          current: processedSpecies,
-                          total: totalSpeciesToProcess,
-                        })
-                      : t("species.pageProgress", { current: currentPage, total: totalPages || currentPage })}
-                  </Text>
-                  <Text
-                    variant="labelLarge"
-                    style={{ color: config.color, fontWeight: "700" }}
-                  >
-                    {percent}%
-                  </Text>
-                </View>
-                <ProgressBar
-                  progress={progressValue}
-                  color={config.color}
-                  style={styles.progressBar}
-                />
-              </View>
+          <View>
+            <StatRow
+              label={t("species.pageLabel")}
+              value={totalPages > 0 ? `${currentPage}/${totalPages}` : String(currentPage)}
+            />
+            <StatRow label={t("species.speciesFoundSoFar")} value={String(progress?.uniqueSpecies ?? 0)} />
+          </View>
 
-              {/* Metrics */}
-              <View style={styles.metricsRow}>
-                <View
-                  style={[
-                    styles.metricCard,
-                    { backgroundColor: theme.colors.surfaceVariant },
-                  ]}
-                >
-                  <Text
-                    variant="labelSmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    {t("species.pageLabel")}
-                  </Text>
-                  <Text
-                    variant="headlineSmall"
-                    style={[styles.metricValue, { color: config.color }]}
-                  >
-                    {totalPages > 0 ? `${currentPage}/${totalPages}` : currentPage}
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.metricCard,
-                    { backgroundColor: theme.colors.surfaceVariant },
-                  ]}
-                >
-                  <Text
-                    variant="labelSmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
-                  >
-                    {t("species.speciesFoundSoFar")}
-                  </Text>
-                  <Text
-                    variant="headlineSmall"
-                    style={[styles.metricValue, { color: config.color }]}
-                  >
-                    {progress?.uniqueSpecies ?? 0}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Animated status */}
-              <Animated.View style={[styles.statusRow, { opacity: pulseAnim }]}>
-                <Text
-                  variant="bodySmall"
-                  style={{
-                    color: theme.colors.onSurfaceVariant,
-                    fontStyle: "italic",
-                  }}
-                >
-                  {statusLabel}
-                </Text>
-              </Animated.View>
-            </>
-          )}
-        </ModalBody>
-
-        {phase === "counted" ? (
-          <ModalActions
-            cancelLabel={t("species.cancel")}
-            onCancel={onCancel}
-            confirmLabel={t("species.startSpeciesCount")}
-            onConfirm={onConfirmCount}
-          />
-        ) : (
-          <ModalActions confirmLabel={t("species.cancel")} onConfirm={onCancel} />
-        )}
-      </Dialog>
-    </Portal>
+          <Animated.View style={{ opacity: pulseAnim }}>
+            <AppText variant="small" color="textSecondary" style={styles.status}>
+              {statusLabel}
+            </AppText>
+          </Animated.View>
+        </>
+      )}
+    </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 16,
-    gap: 4,
-  },
-  sourceChip: {
+  source: {
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 6,
-    marginBottom: 4,
+    gap: spacing.two,
   },
-  sourceLabel: {
-    fontWeight: "700",
+  status: {
+    textAlign: "center",
+    fontStyle: "italic",
   },
-  title: {
-    fontWeight: "600",
+  counted: {
+    gap: spacing.two,
   },
-  content: {
-    gap: 14,
-    paddingTop: 16,
-    minHeight: 80,
+  centered: {
+    textAlign: "center",
   },
   progressSection: {
-    gap: 6,
+    gap: spacing.two,
   },
   progressHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: spacing.two,
   },
-  progressBar: {
-    height: 8,
-    borderRadius: 4,
-  },
-  metricsRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  metricCard: {
-    flex: 1,
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    alignItems: "center",
-    gap: 2,
-  },
-  metricValue: {
-    fontWeight: "700",
-  },
-  statusRow: {
-    alignItems: "center",
-    paddingVertical: 2,
+  progressLabel: {
+    flexShrink: 1,
   },
 });

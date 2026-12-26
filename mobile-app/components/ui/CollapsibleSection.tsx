@@ -9,6 +9,8 @@ import { useTokens } from "@/hooks/use-tokens";
 
 export interface CollapsibleSectionProps {
   title: string;
+  /** Text under the title, shown open or closed, such as a count. */
+  description?: string;
   expanded: boolean;
   onToggle: () => void;
   /** Shown while closed, to say there is something inside. */
@@ -21,6 +23,7 @@ export interface CollapsibleSectionProps {
 /** A part of a card that opens and closes, for optional content. */
 export function CollapsibleSection({
   title,
+  description,
   expanded,
   onToggle,
   badge,
@@ -43,9 +46,14 @@ export function CollapsibleSection({
             size={20}
             color={tokens.primarySoft}
           />
-          <AppText variant="smallBold" style={styles.title}>
-            {title}
-          </AppText>
+          <View style={styles.title}>
+            <AppText variant="smallBold">{title}</AppText>
+            {description ? (
+              <AppText variant="caption" color="textSecondary">
+                {description}
+              </AppText>
+            ) : null}
+          </View>
           {!expanded && badge ? (
             <AppText variant="smallBold" color="primarySoft">
               {badge}

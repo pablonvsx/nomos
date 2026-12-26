@@ -1,18 +1,16 @@
 import React, { useCallback, useState } from "react";
 import { View, FlatList, StyleSheet } from "react-native";
-import {
-  Text,
-  Card,
-  Button,
-  ActivityIndicator,
-  useTheme as usePaperTheme,
-} from "react-native-paper";
+import { ActivityIndicator } from "react-native-paper";
 import { useLocalSearchParams, useFocusEffect, useRouter, Stack } from "expo-router";
 import { useAlertDialog } from "@/hooks/use-dialog";
 import { useI18n } from "@/contexts/i18n-context";
 import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
 import { getPendingPointsByProject, updatePointApprovalStatus } from "@/db/queries/points";
-import { BUTTON_RADIUS } from "@/constants/shape";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { maxWidth, spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 import { useMapData } from "@/contexts/map-data-context";
 import { getProjectById } from "@/db/queries/projects";
 import { getProjectActionVisibility } from "@/core/project-sharing/action-visibility";
@@ -26,7 +24,7 @@ export default function ProjectPendingApprovalsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { clearMapData } = useMapData();
-  const paperTheme = usePaperTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const { alert } = useAlertDialog();
   const bottomPadding = useBottomContentPadding();
@@ -108,68 +106,47 @@ export default function ProjectPendingApprovalsScreen() {
   };
 
   const renderItem = ({ item }: { item: Point }) => (
-    <Card
-      style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}
-      mode="elevated"
-      onPress={() => openPointDetails(item)}
-    >
-      <Card.Content>
-        <Text variant="titleMedium" style={{ fontWeight: "bold" }}>
-          {getPointDisplayLabel(item)}
-        </Text>
+    <Card title={getPointDisplayLabel(item)} onPress={() => openPointDetails(item)}>
+      <Button
+        variant="secondary"
+        icon="eye-outline"
+        label={t("pointApproval.viewPointData")}
+        onPress={() => openPointDetails(item)}
+        disabled={busyId !== null}
+      />
+      <View style={styles.buttonRow}>
         <Button
-          mode="outlined"
-          icon="eye-outline"
-          onPress={() => openPointDetails(item)}
+          variant="secondary"
+          label={t("pointApproval.reject")}
+          onPress={() => openRejectDialog(item)}
+          busy={busyId === item.id}
           disabled={busyId !== null}
-          style={[styles.viewButton, { borderRadius: BUTTON_RADIUS }]}
-        >
-          {t("pointApproval.viewPointData")}
-        </Button>
-        <View style={styles.buttonRow}>
-          <Button
-            mode="outlined"
-            onPress={() => openRejectDialog(item)}
-            loading={busyId === item.id}
-            disabled={busyId !== null}
-            style={[styles.buttonHalf, { borderRadius: BUTTON_RADIUS }]}
-          >
-            {t("pointApproval.reject")}
-          </Button>
-          <Button
-            mode="contained"
-            onPress={() => handleApprove(item)}
-            loading={busyId === item.id}
-            disabled={busyId !== null}
-            style={[styles.buttonHalf, { borderRadius: BUTTON_RADIUS }]}
-          >
-            {t("pointApproval.approve")}
-          </Button>
-        </View>
-      </Card.Content>
+          style={styles.buttonHalf}
+        />
+        <Button
+          label={t("pointApproval.approve")}
+          onPress={() => handleApprove(item)}
+          busy={busyId === item.id}
+          disabled={busyId !== null}
+          style={styles.buttonHalf}
+        />
+      </View>
     </Card>
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: paperTheme.colors.background, paddingBottom: bottomPadding }]}>
+    <View style={[styles.container, { backgroundColor: tokens.background }]}>
       <Stack.Screen options={{ title: t("pointApproval.pendingApprovalsTitle"), headerBackTitle: "" }} />
 
       {isLoading ? (
-        <ActivityIndicator animating size="large" style={{ marginTop: 50 }} />
+        <ActivityIndicator animating size="large" color={tokens.primary} style={styles.loading} />
       ) : (
         <FlatList
           data={points}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={
-            <Text
-              variant="bodyMedium"
-              style={{ color: paperTheme.colors.onSurfaceVariant, textAlign: "center", marginTop: 40 }}
-            >
-              {t("pointApproval.noPending")}
-            </Text>
-          }
+          contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+          ListEmptyComponent={<EmptyState message={t("pointApproval.noPending")} />}
         />
       )}
 
@@ -185,9 +162,15 @@ export default function ProjectPendingApprovalsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  listContent: { padding: 16 },
-  card: { marginBottom: 8 },
-  viewButton: { marginTop: 12 },
-  buttonRow: { flexDirection: "row", gap: 8, marginTop: 8 },
+  loading: { marginTop: spacing.six },
+  // The same column as ui/Screen, around a virtualized list.
+  content: {
+    width: "100%",
+    maxWidth: maxWidth.screen,
+    alignSelf: "center",
+    padding: spacing.three,
+    gap: spacing.three,
+  },
+  buttonRow: { flexDirection: "row", gap: spacing.two },
   buttonHalf: { flex: 1 },
 });

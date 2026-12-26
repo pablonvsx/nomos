@@ -108,6 +108,7 @@ export function ChipGroup<T extends string>(props: ChipGroupProps<T>) {
           key={option.value}
           label={option.label}
           selected={option.value === value}
+          disabled={option.disabled}
           onPress={() => onChange(toggleChoice(value, option.value, optional))}
         />
       ))}
@@ -132,6 +133,7 @@ export function MultiChipGroup<T extends string>({
           key={option.value}
           label={option.label}
           selected={values.includes(option.value)}
+          disabled={option.disabled}
           onPress={() => onChange(toggleValue(values, option.value))}
         />
       ))}

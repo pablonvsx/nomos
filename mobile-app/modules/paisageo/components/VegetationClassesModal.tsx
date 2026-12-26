@@ -1,32 +1,22 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { MODAL_PADDING_H, MODAL_SCROLL_AREA_STYLE } from "@/constants/modal-layout";
-import { ModalTitle } from "@/components/ui/ModalBody";
-import React, { useState, useCallback, useMemo } from "react";
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  FlatList,
-} from "react-native";
-import {
-  Dialog,
-  Button,
-  Text,
-  useTheme as usePaperTheme,
-  IconButton,
-  TextInput,
-  Card,
-  ActivityIndicator,
-} from "react-native-paper";
+import React, { useState, useCallback } from "react";
+import { View, StyleSheet } from "react-native";
+
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconAction } from "@/components/ui/IconAction";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { TextField } from "@/components/ui/TextField";
+import { spacing } from "@/constants/tokens";
 import { VegetationClass, VegetationClassification } from "@/types/database";
-import { BUTTON_RADIUS, MODAL_SHAPE_STYLE } from "@/constants/shape";
-import { ModalActions } from "@/components/ui/ModalActions";
 import {
   createVegetationClassification,
   updateVegetationClassification,
 } from "@/db/queries/vegetation-classifications";
 import { useI18n } from "@/contexts/i18n-context";
-import { useAlertDialog } from "@/hooks/use-dialog";
+import { useAlertDialog, withDialogScope } from "@/hooks/use-dialog";
 
 interface VegetationClassesModalProps {
   projectId: number;
@@ -42,14 +32,13 @@ interface EditingClass extends VegetationClass {
 
 const generateClassId = () => `class_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-export default function VegetationClassesModal({
+function VegetationClassesModal({
   projectId,
   visible,
   existingClassification,
   onClose,
   onSave,
 }: VegetationClassesModalProps) {
-  const theme = usePaperTheme();
   const { t } = useI18n();
   const { confirm, alert } = useAlertDialog();
 
@@ -201,218 +190,118 @@ export default function VegetationClassesModal({
     t,
   ]);
 
-  const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        // Slightly smaller than the classifications management dialog it
-        // opens over, so the one underneath stays visible around it (see the
-        // note there on why maxHeight/minHeight and not a fixed height).
-        dialog: {
-          backgroundColor: theme.colors.surface,
-          marginHorizontal: 32,
-          maxHeight: "80%",
-          minHeight: "53%",
-        },
-        // No frame lines and no vertical padding: the title's margin and the ModalActions footer
-        // own the space above and below the scrolling list.
-        content: {
-          ...MODAL_SCROLL_AREA_STYLE,
-          paddingHorizontal: MODAL_PADDING_H,
-          paddingVertical: 0,
-        },
-        input: {
-          marginBottom: 12,
-        },
-        sectionTitle: {
-          marginTop: 16,
-          marginBottom: 8,
-          fontWeight: "bold",
-        },
-        classCard: {
-          marginVertical: 3,
-          backgroundColor: theme.colors.surfaceVariant,
-        },
-        classCardContent: {
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingVertical: 4,
-        },
-        // 32dp visual target (was the 40dp default); hitSlop keeps the touch area comfortable.
-        classIconButton: {
-          margin: 0,
-          width: 32,
-          height: 32,
-        },
-        classInfo: {
-          flex: 1,
-        },
-        editForm: {
-          marginVertical: 12,
-          padding: 12,
-          backgroundColor: theme.colors.background,
-          borderRadius: 8,
-          borderColor: theme.colors.primary,
-          borderWidth: 1,
-        },
-        editFormButton: {
-          flexDirection: "row",
-          justifyContent: "flex-end",
-          marginTop: 8,
-          gap: 8,
-        },
-        addButton: {
-          marginVertical: 12,
-        },
-        emptyText: {
-          textAlign: "center",
-          marginVertical: 16,
-          color: theme.colors.onSurfaceVariant,
-        },
-      }),
-    [theme]
-  );
-
-  if (!visible) return null;
-
   return (
-    <Dialog
+    <ModalSheet
       visible={visible}
+      title={t("vegetationClassification.manageClasses")}
       onDismiss={onClose}
-      style={[MODAL_SHAPE_STYLE, styles.dialog]}
+      footer={
+        <ModalFooter
+          variant="form"
+          confirm={{ label: t("common.save"), onPress: handleSaveClassification, busy: saving }}
+          cancel={{ label: t("common.cancel"), onPress: onClose }}
+        />
+      }
     >
-      <ModalTitle style={MODAL_TITLE_STYLE} numberOfLines={1}>
-        {t("vegetationClassification.manageClasses")}
-      </ModalTitle>
+      {/* Classification Name */}
+      {!editingClassId && (
+        <TextField
+          label={t("vegetationClassification.classificationName")}
+          value={classificationName}
+          onChangeText={setClassificationName}
+          editable={!saving}
+        />
+      )}
 
-      <Dialog.ScrollArea style={styles.content}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {/* Classification Name */}
-          {!editingClassId && (
-            <TextInput
-              label={t("vegetationClassification.classificationName")}
-              value={classificationName}
-              onChangeText={setClassificationName}
-              mode="outlined"
-              style={styles.input}
-              editable={!saving}
-            />
-          )}
+      {/* Classes List */}
+      <AppText variant="smallBold">{t("vegetationClassification.vegetationClasses")}</AppText>
 
-          {/* Classes List */}
-          <Text style={styles.sectionTitle}>{t("vegetationClassification.vegetationClasses")}</Text>
-
-          {editingClassId ? (
-            // Edit Form
-            <View style={styles.editForm}>
-              <TextInput
-                label={t("vegetationClassification.className")}
-                value={editingClassName}
-                onChangeText={setEditingClassName}
-                mode="outlined"
-                style={styles.input}
-                editable={!saving}
-              />
-              <TextInput
-                label={t("vegetationClassification.classDescription")}
-                value={editingClassDescription}
-                onChangeText={setEditingClassDescription}
-                mode="outlined"
-                multiline
-                numberOfLines={2}
-                style={styles.input}
-                editable={!saving}
-              />
-              <View style={styles.editFormButton}>
-                <Button
-                  onPress={() => setEditingClassId(null)}
-                  disabled={saving}
-                >
-                  {t("common.cancel")}
-                </Button>
-                <Button
-                  onPress={handleSaveClassEdit}
-                  disabled={saving}
-                  mode="contained"
-                  style={{ borderRadius: BUTTON_RADIUS }}
-                >
-                  {t("common.save")}
-                </Button>
-              </View>
-            </View>
-          ) : (
-            <>
-              {classes.length === 0 ? (
-                <Text style={styles.emptyText}>{t("vegetationClassification.noClassesAdded")}</Text>
-              ) : (
-                <FlatList
-                  scrollEnabled={false}
-                  data={classes}
-                  keyExtractor={(item) => item.id}
-                  renderItem={({ item }) => (
-                    <Card style={styles.classCard}>
-                      <Card.Content style={styles.classCardContent}>
-                        <View style={styles.classInfo}>
-                          <Text variant="bodyMedium" style={{ fontWeight: "bold" }}>
-                            {item.name}
-                          </Text>
-                          {item.description && (
-                            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                              {item.description}
-                            </Text>
-                          )}
-                        </View>
-                        <View style={{ flexDirection: "row" }}>
-                          <IconButton
-                            accessibilityLabel={t("common.edit")}
-                            icon="pencil"
-                            size={20}
-                            style={styles.classIconButton}
-                            hitSlop={4}
-                            onPress={() => handleEditClass(item)}
-                            disabled={saving}
-                          />
-                          <IconButton
-                            accessibilityLabel={t("common.delete")}
-                            icon="delete"
-                            size={20}
-                            iconColor={theme.colors.error}
-                            style={styles.classIconButton}
-                            hitSlop={4}
-                            onPress={() => handleDeleteClass(item.id)}
-                            disabled={saving}
-                          />
-                        </View>
-                      </Card.Content>
-                    </Card>
-                  )}
-                />
-              )}
-            </>
-          )}
-
-          {!editingClassId && (
+      {editingClassId ? (
+        // Edit Form
+        <Card selected>
+          <TextField
+            label={t("vegetationClassification.className")}
+            value={editingClassName}
+            onChangeText={setEditingClassName}
+            editable={!saving}
+          />
+          <TextField
+            label={t("vegetationClassification.classDescription")}
+            value={editingClassDescription}
+            onChangeText={setEditingClassDescription}
+            multiline
+            editable={!saving}
+          />
+          <View style={styles.formButtons}>
             <Button
-              mode="outlined"
-              onPress={handleAddClass}
-              style={[styles.addButton, { borderRadius: BUTTON_RADIUS }]}
+              variant="link"
+              label={t("common.cancel")}
+              onPress={() => setEditingClassId(null)}
               disabled={saving}
-              icon="plus"
-            >
-              {t("vegetationClassification.addClass")}
-            </Button>
-          )}
-        </ScrollView>
-      </Dialog.ScrollArea>
+            />
+            <Button label={t("common.save")} onPress={handleSaveClassEdit} disabled={saving} />
+          </View>
+        </Card>
+      ) : classes.length === 0 ? (
+        <EmptyState message={t("vegetationClassification.noClassesAdded")} />
+      ) : (
+        classes.map((item) => (
+          <Card key={item.id} style={styles.classCard}>
+            <View style={styles.classInfo}>
+              <AppText variant="smallBold">{item.name}</AppText>
+              {item.description ? (
+                <AppText variant="small" color="textSecondary">
+                  {item.description}
+                </AppText>
+              ) : null}
+            </View>
+            <IconAction
+              icon="pencil"
+              accessibilityLabel={t("common.edit")}
+              onPress={() => handleEditClass(item)}
+              disabled={saving}
+            />
+            <IconAction
+              icon="delete"
+              color="danger"
+              accessibilityLabel={t("common.delete")}
+              onPress={() => handleDeleteClass(item.id)}
+              disabled={saving}
+            />
+          </Card>
+        ))
+      )}
 
-      <ModalActions
-        cancelLabel={t("common.cancel")}
-        onCancel={onClose}
-        cancelDisabled={saving}
-        confirmLabel={t("common.save")}
-        onConfirm={handleSaveClassification}
-        loading={saving}
-      />
-    </Dialog>
+      {!editingClassId && (
+        <Button
+          variant="secondary"
+          icon="plus"
+          label={t("vegetationClassification.addClass")}
+          onPress={handleAddClass}
+          disabled={saving}
+        />
+      )}
+    </ModalSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  formButtons: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: spacing.two,
+  },
+  classCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.one,
+    paddingVertical: spacing.two,
+    paddingRight: spacing.two,
+  },
+  classInfo: {
+    flex: 1,
+  },
+});
+
+// Own dialog scope: its alerts and confirmations must show above its sheet.
+export default withDialogScope(VegetationClassesModal);

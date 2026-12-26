@@ -4,32 +4,27 @@
  * Allows searching, adding, editing, and removing species
  */
 
-import { ModalBody, ModalTitle } from "@/components/ui/ModalBody";
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { ModalActions } from "@/components/ui/ModalActions";
 import React, { useState, useCallback, useRef } from "react";
 import {
   View,
   StyleSheet,
   ScrollView,
   FlatList,
-  Pressable,
   ActivityIndicator,
 } from "react-native";
-import {
-  Modal,
-  Portal,
-  Text,
-  Button,
-  TextInput,
-  Card,
-  useTheme,
-  IconButton,
-  Divider,
-  Dialog,
-  Icon,
-  SegmentedButtons,
-} from "react-native-paper";
+import { Modal, Portal } from "react-native-paper";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ChipGroup } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconAction } from "@/components/ui/IconAction";
+import { ListRow } from "@/components/ui/ListRow";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { TextField } from "@/components/ui/TextField";
+import { maxWidth, radius, spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 import SpeciesSearchProgressDialog, { SearchDialogPhase } from "./SpeciesSearchProgressDialog";
 import FamilyGenusCollapsibleTree from "./FamilyGenusCollapsibleTree";
 import SpeciesResultCard from "./SpeciesResultCard";
@@ -59,7 +54,6 @@ import { ProjectSpeciesCatalog } from "@/types/database";
 import type { SpeciesLinkSearchResult } from "@/core/species-catalog/specieslink";
 import { LocationPickerModal } from "@/components/survey/InsertLocationModal";
 import { APIKeyManager } from "@/core/species-catalog/api-key-manager";
-import { BUTTON_RADIUS, SEGMENTED_BUTTONS_SHAPE_THEME, MODAL_SHAPE_STYLE, MODAL_RADIUS } from "@/constants/shape";
 import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system/next";
 import * as Sharing from "expo-sharing";
@@ -81,6 +75,7 @@ interface SpeciesManagementModalProps {
 }
 
 const RADIUS_OPTIONS = [1, 5, 10, 20, 50] as const;
+const RADIUS_CHOICES = RADIUS_OPTIONS.map((km) => ({ value: String(km), label: `${km} km` }));
 
 interface ManualSpeciesInput {
   scientificName: string;
@@ -101,7 +96,7 @@ function SpeciesManagementModal({
   onSpeciesImported,
   mode = "modal",
 }: SpeciesManagementModalProps) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t, currentLanguage } = useI18n();
   const { alert } = useAlertDialog();
 
@@ -740,14 +735,6 @@ function SpeciesManagementModal({
     }
   };
 
-  const renderSearchResult = ({ item }: { item: any }) => (
-    <SpeciesResultCard item={item} onImport={() => handleImportSpecies(item)} />
-  );
-
-  const renderSpeciesLinkResult = ({ item }: { item: SpeciesLinkSearchResult }) => (
-    <SpeciesResultCard item={item} onImport={() => handleImportSpeciesLink(item)} />
-  );
-
   const toggleResultFamilyExpanded = (family: string) => {
     const next = new Set(expandedResultFamilies);
     next.has(family) ? next.delete(family) : next.add(family);
@@ -785,710 +772,488 @@ function SpeciesManagementModal({
     );
   };
 
+  // What differs between the two sources in the search tab.
+  const source: {
+    locationLabel: string;
+    searching: boolean;
+    onSearch: () => void;
+    total: number;
+    filtered: any[];
+    filterText: string;
+    setFilterText: (text: string) => void;
+    onImport: (item: any) => void;
+    onImportAll: () => void;
+  } =
+    searchSource === "gbif"
+      ? {
+          locationLabel: t("species.selectLocationButton"),
+          searching: isSearching,
+          onSearch: handleSearchByLocation,
+          total: searchResults.length,
+          filtered: searchResults.filter(s =>
+            s.scientificName.toLowerCase().includes(gbifSearchText.toLowerCase()) ||
+            s.family?.toLowerCase().includes(gbifSearchText.toLowerCase()) ||
+            s.commonNames?.some((cn: { name: string; language: string }) => cn.name.toLowerCase().includes(gbifSearchText.toLowerCase()))
+          ),
+          filterText: gbifSearchText,
+          setFilterText: setGbifSearchText,
+          onImport: handleImportSpecies,
+          onImportAll: handleImportAllSpecies,
+        }
+      : {
+          locationLabel: t("species.selectLocation"),
+          searching: isSpeciesLinkSearching,
+          onSearch: handleSearchSpeciesLink,
+          total: speciesLinkResults.length,
+          filtered: speciesLinkResults.filter(s =>
+            s.scientificName.toLowerCase().includes(speciesLinkSearchText.toLowerCase()) ||
+            s.family?.toLowerCase().includes(speciesLinkSearchText.toLowerCase()) ||
+            s.genus?.toLowerCase().includes(speciesLinkSearchText.toLowerCase())
+          ),
+          filterText: speciesLinkSearchText,
+          setFilterText: setSpeciesLinkSearchText,
+          onImport: handleImportSpeciesLink,
+          onImportAll: handleImportAllSpeciesLink,
+        };
+
+  const needsSpeciesLinkKey = searchSource === "specieslink" && !isSpeciesLinkConfigured;
+  const showResults = !needsSpeciesLinkKey && source.total > 0;
+
+  const clearAction = (text: string, onClear: () => void) =>
+    text ? { icon: "close" as const, accessibilityLabel: t("common.clear"), onPress: onClear } : undefined;
+
+  const searchControls = (
+    <View style={styles.group}>
+      <ChipGroup
+        options={[
+          { value: "gbif", label: "GBIF" },
+          { value: "specieslink", label: "SpeciesLink" },
+        ]}
+        value={searchSource}
+        onChange={setSearchSource}
+      />
+
+      {needsSpeciesLinkKey ? (
+        <Card>
+          <AppText variant="smallBold">{t("species.speciesLinkNotConfigured")}</AppText>
+          <AppText variant="small">{t("species.configureSpeciesLink")}</AppText>
+        </Card>
+      ) : (
+        <>
+          <Button
+            variant="secondary"
+            icon="map-marker"
+            label={
+              selectedLocation
+                ? `${selectedLocation.latitude.toFixed(4)}, ${selectedLocation.longitude.toFixed(4)}`
+                : source.locationLabel
+            }
+            onPress={handleOpenLocationPicker}
+          />
+
+          <AppText variant="small" color="textSecondary">
+            {t("species.searchRadius")}
+          </AppText>
+          <ChipGroup
+            options={RADIUS_CHOICES}
+            value={String(radiusKm)}
+            onChange={(value) => setRadiusKm(Number(value))}
+          />
+
+          <Button
+            icon="magnify"
+            label={t("species.searchNearby")}
+            onPress={source.onSearch}
+            busy={source.searching}
+            disabled={!selectedLocation}
+          />
+
+          {showResults ? (
+            <>
+              <TextField
+                key={searchSource}
+                accessibilityLabel={t("species.filterResults")}
+                placeholder={t("species.filterResults")}
+                value={source.filterText}
+                onChangeText={source.setFilterText}
+                action={clearAction(source.filterText, () => source.setFilterText(""))}
+              />
+              <View style={styles.resultsHeader}>
+                <AppText variant="smallBold" style={styles.flex}>
+                  {t("species.resultsCount", { count: source.filtered.length })}
+                </AppText>
+                <Button
+                  icon="check-all"
+                  label={t("species.addAll")}
+                  onPress={source.onImportAll}
+                  busy={source.searching}
+                />
+              </View>
+              <ChipGroup
+                options={[
+                  { value: "records", label: t("species.sortByRecords") },
+                  { value: "taxonomy", label: t("species.sortByTaxonomy") },
+                ]}
+                value={resultSortMode}
+                onChange={setResultSortMode}
+              />
+            </>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+
+  const renderCatalogSpecies = (item: ProjectSpeciesCatalog) => (
+    <ListRow
+      title={item.scientific_name}
+      italicTitle
+      description={
+        item.common_names && item.common_names.length > 0
+          ? item.common_names.map((cn, idx) => (
+              <React.Fragment key={idx}>
+                {idx > 0 ? "\n" : ""}
+                {cn.common_name}
+                {cn.language ? (
+                  <AppText variant="caption" color="textSecondary">
+                    {` (${cn.language})`}
+                  </AppText>
+                ) : null}
+              </React.Fragment>
+            ))
+          : undefined
+      }
+      right={
+        <View style={styles.actions}>
+          <IconAction
+            icon="pencil"
+            accessibilityLabel={t("common.edit")}
+            onPress={() => handleOpenEditModal(item)}
+          />
+          <IconAction
+            icon="delete"
+            color="danger"
+            accessibilityLabel={t("common.delete")}
+            onPress={() => {
+              setSpeciestoDelete(item.id);
+              setDeleteConfirmVisible(true);
+            }}
+          />
+        </View>
+      }
+    />
+  );
+
+  const renderCatalog = () => {
+    const filteredCatalogSpecies = projectSpecies.filter(s =>
+      s.scientific_name.toLowerCase().includes(catalogSearchText.toLowerCase()) ||
+      s.common_names?.some(cn => cn.common_name.toLowerCase().includes(catalogSearchText.toLowerCase()))
+    );
+    const catalogGroups = groupByFamilyAndGenus(filteredCatalogSpecies, {
+      noFamilyLabel: t("species.noFamily"),
+      noGenusLabel: t("species.noGenus"),
+      labelOf: (s) => s.scientific_name,
+    });
+
+    return (
+      <FamilyGenusCollapsibleTree
+        groups={catalogGroups}
+        expandedFamilies={expandedFamilies}
+        expandedGenera={expandedGenera}
+        onToggleFamily={toggleFamilyExpanded}
+        onToggleGenus={toggleGenusExpanded}
+        keyOf={(item) => item.id}
+        familyMeta={(group) => {
+          const count = group.genera.reduce((total, g) => total + g.items.length, 0);
+          return t("species.speciesCountMeta", { count });
+        }}
+        genusMeta={(group) => t("species.speciesCountMeta", { count: group.items.length })}
+        renderItem={renderCatalogSpecies}
+      />
+    );
+  };
+
   const isScreen = mode === "screen";
-  const contentStyle = isScreen
-    ? { flex: 1, paddingHorizontal: 16, paddingBottom: 16 }
-    : styles.content;
+  const bodyStyle = isScreen ? styles.screenBody : styles.modalBody;
 
   const inner = (
     <>
       {!isScreen && (
         <View style={styles.header}>
-          <Text variant="headlineSmall" style={MODAL_TITLE_STYLE}>{t("species.manageSpecies")}</Text>
-          <IconButton accessibilityLabel={t("common.close")} icon="close" onPress={onDismiss} />
+          <AppText variant="title" style={styles.flex}>
+            {t("species.manageSpecies")}
+          </AppText>
+          <IconAction icon="close" color="text" accessibilityLabel={t("common.close")} onPress={onDismiss} />
         </View>
       )}
 
-        <View style={[styles.tabBar, { borderBottomColor: theme.colors.outlineVariant, backgroundColor: theme.colors.surface }]}>
-          {(
-            [
-              { value: "search", label: t("species.search"), icon: "magnify" },
-              { value: "manage", label: t("species.mySpecies"), icon: "folder-open" },
-            ] as const
-          ).map((tab) => {
-            const active = activeTab === tab.value;
-            return (
-              <Pressable
-                key={tab.value}
-                style={[
-                  styles.tabItem,
-                  active && { borderBottomColor: theme.colors.primary },
-                ]}
-                onPress={() => setActiveTab(tab.value)}
-              >
-                <Icon
-                  source={tab.icon}
-                  size={18}
-                  color={active ? theme.colors.primary : theme.colors.onSurfaceVariant}
-                />
-                <Text
-                  variant="labelSmall"
-                  style={{
-                    color: active ? theme.colors.primary : theme.colors.onSurfaceVariant,
-                    fontWeight: active ? "700" : "400",
-                  }}
-                >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+      <View style={styles.tabs}>
+        <ChipGroup
+          options={[
+            { value: "search", label: t("species.search") },
+            { value: "manage", label: t("species.mySpecies") },
+          ]}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
+      </View>
 
-        {activeTab === "search" ? (
-          <ScrollView style={contentStyle}>
-            <SegmentedButtons
-              theme={SEGMENTED_BUTTONS_SHAPE_THEME}
-              value={searchSource}
-              onValueChange={(v) => setSearchSource(v as "gbif" | "specieslink")}
-              buttons={[
-                { value: "gbif", label: "GBIF" },
-                { value: "specieslink", label: "SpeciesLink" },
-              ]}
-              style={{ marginTop: 12, marginBottom: 8 }}
+      {activeTab === "search" ? (
+        // The list is the scrolling body itself, so long results render little by little.
+        <FlatList
+          style={bodyStyle}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          data={showResults && resultSortMode === "records" ? source.filtered : []}
+          keyExtractor={(item) => item.scientificName}
+          renderItem={({ item }) => (
+            <SpeciesResultCard item={item} onImport={() => source.onImport(item)} />
+          )}
+          ListHeaderComponent={searchControls}
+          ListFooterComponent={
+            showResults && resultSortMode === "taxonomy"
+              ? renderGroupedResults(source.filtered, source.onImport)
+              : undefined
+          }
+        />
+      ) : (
+        <ScrollView
+          style={bodyStyle}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Card title={t("species.addManually")}>
+            <TextField
+              label={`${t("species.scientificName")} *`}
+              value={manualSpecies.scientificName}
+              onChangeText={(text) => setManualSpecies({ ...manualSpecies, scientificName: text })}
             />
-            {searchSource === "gbif" ? (
-              <>
-            {/* Location picker */}
-            <Button
-              mode="outlined"
-              icon="map-marker"
-              onPress={handleOpenLocationPicker}
-              style={[styles.locationButton, { borderRadius: BUTTON_RADIUS }]}
-            >
-              {selectedLocation
-                ? `${selectedLocation.latitude.toFixed(4)}, ${selectedLocation.longitude.toFixed(4)}`
-                : t("species.selectLocationButton")}
-            </Button>
-
-            {/* Radius selector */}
-            <Text variant="labelMedium" style={{ marginTop: 12, marginBottom: 4, color: theme.colors.onSurfaceVariant }}>
-              {t("species.searchRadius")}
-            </Text>
-            <View style={styles.radiusRow}>
-              {RADIUS_OPTIONS.map((km) => {
-                const selected = radiusKm === km;
-                return (
-                  <Pressable
-                    key={km}
-                    onPress={() => setRadiusKm(km)}
-                    style={[
-                      styles.radiusChip,
-                      {
-                        backgroundColor: selected
-                          ? theme.colors.primaryContainer
-                          : theme.colors.surfaceVariant,
-                        borderColor: selected
-                          ? theme.colors.primary
-                          : "transparent",
-                      },
-                    ]}
-                  >
-                    <Text
-                      variant="labelMedium"
-                      style={{
-                        color: selected
-                          ? theme.colors.onPrimaryContainer
-                          : theme.colors.onSurfaceVariant,
-                        fontWeight: selected ? "700" : "400",
-                      }}
-                    >
-                      {km} km
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {/* Search button and GBIF search bar */}
-            <View style={{ gap: 12, marginTop: 12 }}>
-              <Button
-                mode="contained"
-                icon="magnify"
-                onPress={handleSearchByLocation}
-                loading={isSearching}
-                disabled={isSearching || !selectedLocation}
-                style={[styles.button, { borderRadius: BUTTON_RADIUS }]}
-              >
-                {t("species.searchNearby")}
-              </Button>
-
-              {searchResults.length > 0 && (
-                <TextInput
-                  placeholder={t("species.filterResults")}
-                  value={gbifSearchText}
-                  onChangeText={setGbifSearchText}
-                  mode="outlined"
-                  left={<TextInput.Icon icon="magnify" />}
-                  right={gbifSearchText ? <TextInput.Icon icon="close" onPress={() => setGbifSearchText("")} /> : undefined}
-                  style={styles.input}
-                />
-              )}
-            </View>
-
-            {searchResults.length > 0 && (
-              <>
-                <View style={styles.resultsHeader}>
-                  <Text variant="titleSmall" style={styles.sectionTitle}>
-                    {t("species.resultsCount", { count: searchResults.filter(s =>
-                      s.scientificName.toLowerCase().includes(gbifSearchText.toLowerCase()) ||
-                      s.family?.toLowerCase().includes(gbifSearchText.toLowerCase()) ||
-                      s.commonNames?.some((cn: { name: string; language: string }) => cn.name.toLowerCase().includes(gbifSearchText.toLowerCase()))
-                    ).length })}
-                  </Text>
-                  <Button
-                    mode="contained"
-                    icon="check-all"
-                    onPress={handleImportAllSpecies}
-                    loading={isSearching}
-                    disabled={isSearching}
-                    compact
-                    style={{ borderRadius: BUTTON_RADIUS }}
-                  >
-                    {t("species.addAll")}
-                  </Button>
-                </View>
-                <SegmentedButtons
-                  theme={SEGMENTED_BUTTONS_SHAPE_THEME}
-                  value={resultSortMode}
-                  onValueChange={(v) => setResultSortMode(v as "records" | "taxonomy")}
-                  buttons={[
-                    { value: "records", label: t("species.sortByRecords"), icon: "sort-numeric-descending" },
-                    { value: "taxonomy", label: t("species.sortByTaxonomy"), icon: "file-tree" },
-                  ]}
-                  style={{ marginBottom: 12 }}
-                />
-                {(() => {
-                  const filteredGbifResults = searchResults.filter(s =>
-                    s.scientificName.toLowerCase().includes(gbifSearchText.toLowerCase()) ||
-                    s.family?.toLowerCase().includes(gbifSearchText.toLowerCase()) ||
-                    s.commonNames?.some((cn: { name: string; language: string }) => cn.name.toLowerCase().includes(gbifSearchText.toLowerCase()))
-                  );
-                  return resultSortMode === "records" ? (
-                    <FlatList
-                      data={filteredGbifResults}
-                      renderItem={renderSearchResult}
-                      keyExtractor={(item) => item.scientificName}
-                      scrollEnabled={false}
-                    />
-                  ) : (
-                    renderGroupedResults(filteredGbifResults, handleImportSpecies)
-                  );
-                })()}
-              </>
-            )}
-              </>
-            ) : (
-              <>
-            {/* SpeciesLink Configuration Check */}
-            {!isSpeciesLinkConfigured ? (
-              <Card style={{ marginBottom: 16, backgroundColor: theme.colors.surfaceVariant }}>
-                <Card.Content>
-                  <View style={{ gap: 8 }}>
-                    <Text variant="titleSmall">{t("species.speciesLinkNotConfigured")}</Text>
-                    <Text variant="bodySmall">
-                      {t("species.configureSpeciesLink")}
-                    </Text>
-                  </View>
-                </Card.Content>
-              </Card>
-            ) : (
-              <>
-                {/* Location picker */}
-                <Button
-                  mode="outlined"
-                  icon="map-marker"
-                  onPress={handleOpenLocationPicker}
-                  style={[styles.locationButton, { borderRadius: BUTTON_RADIUS }]}
-                >
-                  {selectedLocation
-                    ? `${selectedLocation.latitude.toFixed(4)}, ${selectedLocation.longitude.toFixed(4)}`
-                    : t("species.selectLocation")}
-                </Button>
-
-                {/* Radius selector */}
-                <Text variant="labelMedium" style={{ marginTop: 12, marginBottom: 4, color: theme.colors.onSurfaceVariant }}>
-                  {t("species.searchRadius")}
-                </Text>
-                <View style={styles.radiusRow}>
-                  {RADIUS_OPTIONS.map((km) => {
-                    const selected = radiusKm === km;
-                    return (
-                      <Pressable
-                        key={km}
-                        onPress={() => setRadiusKm(km)}
-                        style={[
-                          styles.radiusChip,
-                          {
-                            backgroundColor: selected
-                              ? theme.colors.primaryContainer
-                              : theme.colors.surfaceVariant,
-                            borderColor: selected
-                              ? theme.colors.primary
-                              : "transparent",
-                          },
-                        ]}
-                      >
-                        <Text
-                          variant="labelMedium"
-                          style={{
-                            color: selected
-                              ? theme.colors.onPrimaryContainer
-                              : theme.colors.onSurfaceVariant,
-                            fontWeight: selected ? "700" : "400",
-                          }}
-                        >
-                          {km} km
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                {/* Search button and filter bar */}
-                <View style={{ gap: 12, marginTop: 12 }}>
-                  <Button
-                    mode="contained"
-                    icon="magnify"
-                    onPress={handleSearchSpeciesLink}
-                    loading={isSpeciesLinkSearching}
-                    disabled={isSpeciesLinkSearching || !selectedLocation}
-                    style={[styles.button, { borderRadius: BUTTON_RADIUS }]}
-                  >
-                    {t("species.searchNearby")}
-                  </Button>
-
-                  {speciesLinkResults.length > 0 && (
-                    <TextInput
-                      placeholder={t("species.filterResults")}
-                      value={speciesLinkSearchText}
-                      onChangeText={setSpeciesLinkSearchText}
-                      mode="outlined"
-                      left={<TextInput.Icon icon="magnify" />}
-                      right={speciesLinkSearchText ? <TextInput.Icon icon="close" onPress={() => setSpeciesLinkSearchText("")} /> : undefined}
-                      style={styles.input}
-                    />
-                  )}
-                </View>
-
-                {speciesLinkResults.length > 0 && (
-                  <>
-                    <View style={styles.resultsHeader}>
-                      <Text variant="titleSmall" style={styles.sectionTitle}>
-                        {t("species.resultsCount", { count: speciesLinkResults.filter(s =>
-                          s.scientificName.toLowerCase().includes(speciesLinkSearchText.toLowerCase()) ||
-                          s.family?.toLowerCase().includes(speciesLinkSearchText.toLowerCase()) ||
-                          s.genus?.toLowerCase().includes(speciesLinkSearchText.toLowerCase())
-                        ).length })}
-                      </Text>
-                      <Button
-                        mode="contained"
-                        icon="check-all"
-                        onPress={handleImportAllSpeciesLink}
-                        loading={isSpeciesLinkSearching}
-                        disabled={isSpeciesLinkSearching}
-                        compact
-                        style={{ borderRadius: BUTTON_RADIUS }}
-                      >
-                        {t("species.addAll")}
-                      </Button>
-                    </View>
-                    <SegmentedButtons
-                      theme={SEGMENTED_BUTTONS_SHAPE_THEME}
-                      value={resultSortMode}
-                      onValueChange={(v) => setResultSortMode(v as "records" | "taxonomy")}
-                      buttons={[
-                        { value: "records", label: t("species.sortByRecords"), icon: "sort-numeric-descending" },
-                        { value: "taxonomy", label: t("species.sortByTaxonomy"), icon: "file-tree" },
-                      ]}
-                      style={{ marginBottom: 12 }}
-                    />
-                    {(() => {
-                      const filteredSpeciesLinkResults = speciesLinkResults.filter(s =>
-                        s.scientificName.toLowerCase().includes(speciesLinkSearchText.toLowerCase()) ||
-                        s.family?.toLowerCase().includes(speciesLinkSearchText.toLowerCase()) ||
-                        s.genus?.toLowerCase().includes(speciesLinkSearchText.toLowerCase())
-                      );
-                      return resultSortMode === "records" ? (
-                        <FlatList
-                          data={filteredSpeciesLinkResults}
-                          renderItem={renderSpeciesLinkResult}
-                          keyExtractor={(item) => item.scientificName}
-                          scrollEnabled={false}
-                        />
-                      ) : (
-                        renderGroupedResults(filteredSpeciesLinkResults, handleImportSpeciesLink)
-                      );
-                    })()}
-                  </>
-                )}
-              </>
-            )}
-              </>
-            )}
-          </ScrollView>
-        ) : (
-          <ScrollView style={contentStyle}>
-            {/* Manual Entry Section */}
-            <View>
-              <Text variant="titleSmall" style={[styles.sectionTitle, { marginTop: 8 }]}>
-                {t("species.addManually")}
-              </Text>
-
-              <TextInput
-                label={`${t("species.scientificName")} *`}
-                value={manualSpecies.scientificName}
-                onChangeText={(text) =>
-                  setManualSpecies({ ...manualSpecies, scientificName: text })
-                }
-                mode="outlined"
-                style={styles.input}
-              />
-
-              <TextInput
-                label={t("species.family")}
-                value={manualSpecies.family}
-                onChangeText={(text) =>
-                  setManualSpecies({ ...manualSpecies, family: text })
-                }
-                mode="outlined"
-                style={styles.input}
-              />
-
-              <TextInput
-                label={t("species.genus")}
-                value={manualSpecies.genus}
-                onChangeText={(text) =>
-                  setManualSpecies({ ...manualSpecies, genus: text })
-                }
-                mode="outlined"
-                style={styles.input}
-              />
-
-              {manualSpecies.commonNames.map((cn, idx) => (
-                <TextInput
-                  key={`manual-cn-${idx}`}
-                  label={`${t("species.commonName")} ${idx + 1}`}
-                  value={cn.name}
-                  onChangeText={(text) => {
-                    const updated = [...manualSpecies.commonNames];
-                    updated[idx].name = text;
-                    setManualSpecies({ ...manualSpecies, commonNames: updated });
-                  }}
-                  mode="outlined"
-                  style={styles.input}
-                />
-              ))}
-
-              <Button
-                mode="contained-tonal"
-                onPress={handleAddManualSpecies}
-                style={[styles.button, { borderRadius: BUTTON_RADIUS }]}
-              >
-                {t("species.addSpecies")}
-              </Button>
-            </View>
-
-            {/* Catalog Section */}
-            <Divider style={[styles.divider, { marginTop: 24 }]} />
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text variant="titleSmall" style={styles.sectionTitle}>
-                {t("species.mySpecies")}
-              </Text>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <IconButton
-                  accessibilityLabel={t("species.importCatalog")}
-                  icon="upload-outline"
-                  size={22}
-                  iconColor={theme.colors.primary}
-                  onPress={handleImportCatalog}
-                  disabled={isImportingCatalog}
-                />
-                {projectSpecies.length > 0 && (
-                  <>
-                    <IconButton
-                      accessibilityLabel={t("common.export")}
-                      icon="share-variant-outline"
-                      size={22}
-                      iconColor={theme.colors.primary}
-                      onPress={handleExportCatalog}
-                      disabled={isExportingCatalog}
-                    />
-                    <IconButton
-                      accessibilityLabel={t("common.delete")}
-                      icon="trash-can"
-                      size={22}
-                      iconColor={theme.colors.error}
-                      onPress={() => setResetCatalogConfirmVisible(true)}
-                    />
-                  </>
-                )}
-              </View>
-            </View>
-
-            {projectSpecies.length > 0 && (
-              <TextInput
-                placeholder={t("species.searchCatalogPlaceholder")}
-                value={catalogSearchText}
-                onChangeText={setCatalogSearchText}
-                mode="outlined"
-                left={<TextInput.Icon icon="magnify" />}
-                right={catalogSearchText ? <TextInput.Icon icon="close" onPress={() => setCatalogSearchText("")} /> : undefined}
-                style={[styles.input, { marginBottom: 12 }]}
-              />
-            )}
-
-            {isLoadingSpecies ? (
-              <ActivityIndicator size="large" color={theme.colors.primary} />
-            ) : projectSpecies.length > 0 ? (
-              (() => {
-                const filteredCatalogSpecies = projectSpecies.filter(s =>
-                  s.scientific_name.toLowerCase().includes(catalogSearchText.toLowerCase()) ||
-                  s.common_names?.some(cn => cn.common_name.toLowerCase().includes(catalogSearchText.toLowerCase()))
-                );
-                const catalogGroups = groupByFamilyAndGenus(filteredCatalogSpecies, {
-                  noFamilyLabel: t("species.noFamily"),
-                  noGenusLabel: t("species.noGenus"),
-                  labelOf: (s) => s.scientific_name,
-                });
-
-                return (
-                  <FamilyGenusCollapsibleTree
-                    groups={catalogGroups}
-                    expandedFamilies={expandedFamilies}
-                    expandedGenera={expandedGenera}
-                    onToggleFamily={toggleFamilyExpanded}
-                    onToggleGenus={toggleGenusExpanded}
-                    keyOf={(item) => item.id}
-                    familyMeta={(group) => {
-                      const count = group.genera.reduce((total, g) => total + g.items.length, 0);
-                      return t("species.speciesCountMeta", { count });
-                    }}
-                    genusMeta={(group) => t("species.speciesCountMeta", { count: group.items.length })}
-                    renderItem={(item) => (
-                      <Card style={[styles.speciesCard, { backgroundColor: theme.colors.surface }]}>
-                        <Card.Content style={{ paddingBottom: 8 }}>
-                          {/* First row: Scientific name + edit/delete buttons */}
-                          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
-                            <Text variant="titleSmall" style={{ color: theme.colors.primary, fontStyle: "italic", flex: 1 }}>
-                              {item.scientific_name}
-                            </Text>
-                            <View style={styles.actionButtons}>
-                              <IconButton
-                                accessibilityLabel={t("common.edit")}
-                                icon="pencil"
-                                size={18}
-                                iconColor={theme.colors.primary}
-                                onPress={() => handleOpenEditModal(item)}
-                              />
-                              <IconButton
-                                accessibilityLabel={t("common.delete")}
-                                icon="delete"
-                                size={18}
-                                iconColor={theme.colors.error}
-                                onPress={() => {
-                                  setSpeciestoDelete(item.id);
-                                  setDeleteConfirmVisible(true);
-                                }}
-                              />
-                            </View>
-                          </View>
-
-                          {/* Common names - with better visibility */}
-                          {item.common_names && item.common_names.length > 0 && (
-                            <View style={{ marginBottom: 6 }}>
-                              {item.common_names.map((cn, idx) => (
-                                <Text key={idx} variant="bodySmall" style={{ color: theme.colors.secondary, lineHeight: 18 }}>
-                                  {cn.common_name}
-                                  {cn.language && <Text style={{ fontSize: 11, color: theme.colors.onSurfaceVariant }}> ({cn.language})</Text>}
-                                </Text>
-                              ))}
-                            </View>
-                          )}
-                        </Card.Content>
-                      </Card>
-                    )}
-                  />
-                );
-              })()
-            ) : (
-              <Text variant="bodyMedium" style={{ textAlign: "center", marginTop: 20 }}>
-                {t("species.noRegisteredSpecies")}
-              </Text>
-            )}
-          </ScrollView>
-        )}
-
-        {/* Edit Species Modal */}
-        <Portal>
-          <Dialog style={MODAL_SHAPE_STYLE} visible={editModalVisible} onDismiss={handleCloseEditModal}>
-            <ModalTitle style={MODAL_TITLE_STYLE}>{t("species.editSpecies")}</ModalTitle>
-            <ModalBody>
-              <TextInput
-                label={`${t("species.scientificName")} *`}
-                value={editedSpeciesData.scientificName}
-                onChangeText={(text) =>
-                  setEditedSpeciesData({ ...editedSpeciesData, scientificName: text })
-                }
-                mode="outlined"
-                style={[styles.input, { marginTop: 16 }]}
-              />
-
-              <TextInput
-                label={t("species.family")}
-                value={editedSpeciesData.family}
-                onChangeText={(text) =>
-                  setEditedSpeciesData({ ...editedSpeciesData, family: text })
-                }
-                mode="outlined"
-                style={styles.input}
-              />
-
-              <TextInput
-                label={t("species.genus")}
-                value={editedSpeciesData.genus}
-                onChangeText={(text) =>
-                  setEditedSpeciesData({ ...editedSpeciesData, genus: text })
-                }
-                mode="outlined"
-                style={styles.input}
-              />
-
-              <Text variant="labelSmall" style={{ marginTop: 16, marginBottom: 8 }}>
-                {t("species.commonNames")}
-              </Text>
-
-              {editedSpeciesData.commonNames.map((cn, idx) => (
-                <View key={`edit-cn-${idx}`} style={styles.commonNameRow}>
-                  <TextInput
-                    label={`${t("species.commonName")} ${idx + 1}`}
-                    value={cn.name}
-                    onChangeText={(text) => {
-                      const updated = [...editedSpeciesData.commonNames];
-                      updated[idx].name = text;
-                      setEditedSpeciesData({ ...editedSpeciesData, commonNames: updated });
-                    }}
-                    mode="outlined"
-                    style={{ flex: 1 }}
-                  />
-                  {editedSpeciesData.commonNames.length > 1 && (
-                    <IconButton
-                      accessibilityLabel={t("common.close")}
-                      icon="close"
-                      size={20}
-                      onPress={() => {
-                        const updated = editedSpeciesData.commonNames.filter((_, i) => i !== idx);
-                        setEditedSpeciesData({ ...editedSpeciesData, commonNames: updated });
-                      }}
-                    />
-                  )}
-                </View>
-              ))}
-
-              <Button
-                mode="outlined"
-                icon="plus"
-                onPress={() => {
-                  setEditedSpeciesData({
-                    ...editedSpeciesData,
-                    commonNames: [
-                      ...editedSpeciesData.commonNames,
-                      { name: "", language: currentLanguage },
-                    ],
-                  });
+            <TextField
+              label={t("species.family")}
+              value={manualSpecies.family ?? ""}
+              onChangeText={(text) => setManualSpecies({ ...manualSpecies, family: text })}
+            />
+            <TextField
+              label={t("species.genus")}
+              value={manualSpecies.genus ?? ""}
+              onChangeText={(text) => setManualSpecies({ ...manualSpecies, genus: text })}
+            />
+            {manualSpecies.commonNames.map((cn, idx) => (
+              <TextField
+                key={`manual-cn-${idx}`}
+                label={`${t("species.commonName")} ${idx + 1}`}
+                value={cn.name}
+                onChangeText={(text) => {
+                  const updated = [...manualSpecies.commonNames];
+                  updated[idx].name = text;
+                  setManualSpecies({ ...manualSpecies, commonNames: updated });
                 }}
-                style={{ marginTop: 8, borderRadius: BUTTON_RADIUS }}
-              >
-                {t("species.addCommonName")}
-              </Button>
-            </ModalBody>
-            <ModalActions
-              cancelLabel={t("species.cancel")}
-              onCancel={handleCloseEditModal}
-              confirmLabel={t("common.save")}
-              onConfirm={handleSaveEdit}
-            />
-          </Dialog>
-        </Portal>
+              />
+            ))}
+            <Button variant="secondary" label={t("species.addSpecies")} onPress={handleAddManualSpecies} />
+          </Card>
 
-        {/* Delete Confirmation Dialog */}
-        <Portal>
-          <Dialog style={MODAL_SHAPE_STYLE} visible={deleteConfirmVisible} onDismiss={() => setDeleteConfirmVisible(false)}>
-            <ModalTitle style={MODAL_TITLE_STYLE}>{t("species.confirmDelete")}</ModalTitle>
-            <ModalBody>
-              <Text variant="bodyMedium">{t("species.deleteMessage")}</Text>
-            </ModalBody>
-            <ModalActions
-              cancelLabel={t("species.cancel")}
-              onCancel={() => setDeleteConfirmVisible(false)}
-              confirmLabel={t("common.remove")}
-              onConfirm={() => {
+          <View style={styles.catalogHeader}>
+            <AppText variant="subtitle" style={styles.flex}>
+              {t("species.mySpecies")}
+            </AppText>
+            <IconAction
+              icon="upload-outline"
+              iconSize={24}
+              accessibilityLabel={t("species.importCatalog")}
+              onPress={handleImportCatalog}
+              disabled={isImportingCatalog}
+            />
+            {projectSpecies.length > 0 && (
+              <>
+                <IconAction
+                  icon="share-variant-outline"
+                  iconSize={24}
+                  accessibilityLabel={t("common.export")}
+                  onPress={handleExportCatalog}
+                  disabled={isExportingCatalog}
+                />
+                <IconAction
+                  icon="trash-can"
+                  iconSize={24}
+                  color="danger"
+                  accessibilityLabel={t("common.delete")}
+                  onPress={() => setResetCatalogConfirmVisible(true)}
+                />
+              </>
+            )}
+          </View>
+
+          {projectSpecies.length > 0 && (
+            <TextField
+              accessibilityLabel={t("species.searchCatalogPlaceholder")}
+              placeholder={t("species.searchCatalogPlaceholder")}
+              value={catalogSearchText}
+              onChangeText={setCatalogSearchText}
+              action={clearAction(catalogSearchText, () => setCatalogSearchText(""))}
+            />
+          )}
+
+          {isLoadingSpecies ? (
+            <ActivityIndicator size="large" color={tokens.primary} />
+          ) : projectSpecies.length > 0 ? (
+            renderCatalog()
+          ) : (
+            <EmptyState message={t("species.noRegisteredSpecies")} />
+          )}
+        </ScrollView>
+      )}
+
+      {/* Edit Species Modal */}
+      <ModalSheet
+        visible={editModalVisible}
+        title={t("species.editSpecies")}
+        onDismiss={handleCloseEditModal}
+        footer={
+          <ModalFooter
+            variant="form"
+            confirm={{ label: t("common.save"), onPress: handleSaveEdit }}
+            cancel={{ label: t("species.cancel"), onPress: handleCloseEditModal }}
+          />
+        }
+      >
+        <TextField
+          label={`${t("species.scientificName")} *`}
+          value={editedSpeciesData.scientificName}
+          onChangeText={(text) => setEditedSpeciesData({ ...editedSpeciesData, scientificName: text })}
+        />
+        <TextField
+          label={t("species.family")}
+          value={editedSpeciesData.family ?? ""}
+          onChangeText={(text) => setEditedSpeciesData({ ...editedSpeciesData, family: text })}
+        />
+        <TextField
+          label={t("species.genus")}
+          value={editedSpeciesData.genus ?? ""}
+          onChangeText={(text) => setEditedSpeciesData({ ...editedSpeciesData, genus: text })}
+        />
+
+        <AppText variant="smallBold">{t("species.commonNames")}</AppText>
+
+        {editedSpeciesData.commonNames.map((cn, idx) => (
+          <TextField
+            key={`edit-cn-${idx}`}
+            label={`${t("species.commonName")} ${idx + 1}`}
+            value={cn.name}
+            onChangeText={(text) => {
+              const updated = [...editedSpeciesData.commonNames];
+              updated[idx].name = text;
+              setEditedSpeciesData({ ...editedSpeciesData, commonNames: updated });
+            }}
+            action={
+              editedSpeciesData.commonNames.length > 1
+                ? {
+                    icon: "close",
+                    accessibilityLabel: t("common.close"),
+                    onPress: () => {
+                      const updated = editedSpeciesData.commonNames.filter((_, i) => i !== idx);
+                      setEditedSpeciesData({ ...editedSpeciesData, commonNames: updated });
+                    },
+                  }
+                : undefined
+            }
+          />
+        ))}
+
+        <Button
+          variant="secondary"
+          icon="plus"
+          label={t("species.addCommonName")}
+          onPress={() => {
+            setEditedSpeciesData({
+              ...editedSpeciesData,
+              commonNames: [
+                ...editedSpeciesData.commonNames,
+                { name: "", language: currentLanguage },
+              ],
+            });
+          }}
+        />
+      </ModalSheet>
+
+      {/* Delete Confirmation Dialog */}
+      <ModalSheet
+        visible={deleteConfirmVisible}
+        title={t("species.confirmDelete")}
+        onDismiss={() => setDeleteConfirmVisible(false)}
+        footer={
+          <ModalFooter
+            variant="confirm"
+            confirm={{
+              label: t("common.remove"),
+              destructive: true,
+              onPress: () => {
                 if (speciesToDelete) {
                   handleDeleteSpecies(speciesToDelete);
                 }
-              }}
-              destructive
-            />
-          </Dialog>
-        </Portal>
+              },
+            }}
+            cancel={{ label: t("species.cancel"), onPress: () => setDeleteConfirmVisible(false) }}
+          />
+        }
+      >
+        <AppText>{t("species.deleteMessage")}</AppText>
+      </ModalSheet>
 
-        {/* Reset Catalog Confirmation Dialog */}
-        <Portal>
-          <Dialog style={MODAL_SHAPE_STYLE} visible={resetCatalogConfirmVisible} onDismiss={() => setResetCatalogConfirmVisible(false)}>
-            <ModalTitle style={MODAL_TITLE_STYLE}>{t("species.resetCatalogTitle")}</ModalTitle>
-            <ModalBody>
-              <Text variant="bodyMedium">
-                {t("species.resetCatalogMessage")}
-              </Text>
-            </ModalBody>
-            <ModalActions
-              cancelLabel={t("species.cancel")}
-              onCancel={() => setResetCatalogConfirmVisible(false)}
-              confirmLabel={t("species.removeAll")}
-              onConfirm={handleResetCatalog}
-              destructive
-            />
-          </Dialog>
-        </Portal>
+      {/* Reset Catalog Confirmation Dialog */}
+      <ModalSheet
+        visible={resetCatalogConfirmVisible}
+        title={t("species.resetCatalogTitle")}
+        onDismiss={() => setResetCatalogConfirmVisible(false)}
+        footer={
+          <ModalFooter
+            variant="confirm"
+            confirm={{ label: t("species.removeAll"), destructive: true, onPress: handleResetCatalog }}
+            cancel={{ label: t("species.cancel"), onPress: () => setResetCatalogConfirmVisible(false) }}
+          />
+        }
+      >
+        <AppText>{t("species.resetCatalogMessage")}</AppText>
+      </ModalSheet>
 
-        {/* Location Picker Modal */}
-        <LocationPickerModal
-          visible={locationPickerVisible}
-          onDismiss={() => setLocationPickerVisible(false)}
-          onConfirm={handleConfirmLocation}
-          initialCoordinate={selectedLocation || undefined}
-          mapData={{
-            layerData: null,
-            routeData: null,
-            surveyPoints: [],
-          }}
-        />
+      {/* Location Picker Modal */}
+      <LocationPickerModal
+        visible={locationPickerVisible}
+        onDismiss={() => setLocationPickerVisible(false)}
+        onConfirm={handleConfirmLocation}
+        initialCoordinate={selectedLocation || undefined}
+        mapData={{
+          layerData: null,
+          routeData: null,
+          surveyPoints: [],
+        }}
+      />
 
-        <SpeciesSearchProgressDialog
-          visible={isSearching && gbifSearchPhase !== "idle"}
-          source="gbif"
-          phase={gbifSearchPhase}
-          progress={searchProgress}
-          occurrenceCount={gbifOccurrenceCount}
-          onCancel={handleCancelGbifSearch}
-          onConfirmCount={handleConfirmGbifSearch}
-        />
+      <SpeciesSearchProgressDialog
+        visible={isSearching && gbifSearchPhase !== "idle"}
+        source="gbif"
+        phase={gbifSearchPhase}
+        progress={searchProgress}
+        occurrenceCount={gbifOccurrenceCount}
+        onCancel={handleCancelGbifSearch}
+        onConfirmCount={handleConfirmGbifSearch}
+      />
 
-        <SpeciesSearchProgressDialog
-          visible={isSpeciesLinkSearching && speciesLinkSearchPhase !== "idle"}
-          source="specieslink"
-          phase={speciesLinkSearchPhase}
-          progress={speciesLinkSearchProgress}
-          occurrenceCount={speciesLinkOccurrenceCount}
-          onCancel={handleCancelSpeciesLinkSearch}
-          onConfirmCount={handleConfirmSpeciesLinkSearch}
-        />
+      <SpeciesSearchProgressDialog
+        visible={isSpeciesLinkSearching && speciesLinkSearchPhase !== "idle"}
+        source="specieslink"
+        phase={speciesLinkSearchPhase}
+        progress={speciesLinkSearchProgress}
+        occurrenceCount={speciesLinkOccurrenceCount}
+        onCancel={handleCancelSpeciesLinkSearch}
+        onConfirmCount={handleConfirmSpeciesLinkSearch}
+      />
     </>
   );
 
   if (isScreen) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <View style={[styles.screenBody, { backgroundColor: tokens.background }]}>
         {inner}
       </View>
     );
@@ -1499,7 +1264,7 @@ function SpeciesManagementModal({
       <Modal
         visible={visible}
         onDismiss={onDismiss}
-        contentContainerStyle={[styles.modal, { backgroundColor: theme.colors.background }]}
+        contentContainerStyle={[styles.modal, { backgroundColor: tokens.background }]}
       >
         {inner}
       </Modal>
@@ -1509,95 +1274,55 @@ function SpeciesManagementModal({
 
 const styles = StyleSheet.create({
   modal: {
-    margin: 16,
-    borderRadius: MODAL_RADIUS,
+    margin: spacing.three,
+    borderRadius: radius.card,
     maxHeight: "90%",
   },
   header: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
+    gap: spacing.two,
+    paddingHorizontal: spacing.three,
+    paddingTop: spacing.three,
   },
-  tabBar: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
+  tabs: {
+    width: "100%",
+    maxWidth: maxWidth.screen,
+    alignSelf: "center",
+    paddingHorizontal: spacing.three,
+    paddingVertical: spacing.two,
   },
-  tabItem: {
+  screenBody: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-    gap: 3,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
   },
-  content: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
+  modalBody: {
     maxHeight: "80%",
   },
-  input: {
-    marginBottom: 12,
+  content: {
+    width: "100%",
+    maxWidth: maxWidth.screen,
+    alignSelf: "center",
+    padding: spacing.three,
+    paddingTop: spacing.two,
+    gap: spacing.three,
   },
-  button: {
-    marginVertical: 12,
-  },
-  sectionTitle: {
-    marginTop: 16,
-    marginBottom: 12,
-    fontWeight: "600",
-  },
-  divider: {
-    marginVertical: 16,
-  },
-  speciesCard: {
-    marginBottom: 12,
-  },
-  locationButtonContainer: {
-    marginBottom: 12,
-  },
-  locationButton: {
-    marginVertical: 8,
-    paddingVertical: 8,
-  },
-  locationCard: {
-    marginBottom: 12,
+  group: {
+    gap: spacing.three,
   },
   resultsHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 16,
-    marginBottom: 12,
-    gap: 8,
+    gap: spacing.two,
   },
-  actionButtons: {
+  catalogHeader: {
     flexDirection: "row",
     alignItems: "center",
-    marginLeft: 8,
   },
-  commonNameRow: {
+  actions: {
     flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-    gap: 4,
   },
-  radiusRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 10,
-    marginBottom: 4,
-  },
-  radiusChip: {
+  flex: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1.5,
   },
 });
 

@@ -1,31 +1,22 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { MODAL_PADDING_H, MODAL_SCROLL_AREA_STYLE } from "@/constants/modal-layout";
-import { ModalTitle } from "@/components/ui/ModalBody";
-import { MODAL_SHAPE_STYLE } from "@/constants/shape";
-import React, { useState, useCallback, useEffect, useMemo } from "react";
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  FlatList,
-} from "react-native";
-import {
-  Dialog,
-  Text,
-  useTheme as usePaperTheme,
-  IconButton,
-  Card,
-  ActivityIndicator,
-  Divider,
-} from "react-native-paper";
+import React, { useState, useCallback, useEffect } from "react";
+import { View, StyleSheet } from "react-native";
+import { ActivityIndicator } from "react-native-paper";
+
+import { AppText } from "@/components/ui/AppText";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconAction } from "@/components/ui/IconAction";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { spacing } from "@/constants/tokens";
 import { VegetationClassification } from "@/types/database";
-import { ModalActions } from "@/components/ui/ModalActions";
 import {
   getVegetationClassificationsByProject,
   deleteVegetationClassification,
 } from "@/db/queries/vegetation-classifications";
 import { useI18n } from "@/contexts/i18n-context";
-import { useAlertDialog } from "@/hooks/use-dialog";
+import { useAlertDialog, withDialogScope } from "@/hooks/use-dialog";
+import { useTokens } from "@/hooks/use-tokens";
 import VegetationClassesModal from "./VegetationClassesModal";
 
 interface VegetationClassificationsManagementModalProps {
@@ -35,13 +26,13 @@ interface VegetationClassificationsManagementModalProps {
   onClassificationsChanged?: () => void;
 }
 
-export default function VegetationClassificationsManagementModal({
+function VegetationClassificationsManagementModal({
   projectId,
   visible,
   onClose,
   onClassificationsChanged,
 }: VegetationClassificationsManagementModalProps) {
-  const theme = usePaperTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const { confirm, alert } = useAlertDialog();
 
@@ -101,132 +92,52 @@ export default function VegetationClassificationsManagementModal({
     );
   }, [projectId, confirm, alert, t, onClassificationsChanged]);
 
-  const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        // Large dialog; the classes editor opens on top of it, slightly
-        // smaller, so the one underneath stays visible around it. Percentage
-        // maxHeight/minHeight (like the pickers in protocol/builder.tsx), not a
-        // fixed height: Paper's Dialog adds its own vertical margins, so a
-        // fixed height overflows the screen and stretches the footer.
-        dialog: {
-          backgroundColor: theme.colors.surface,
-          marginHorizontal: 16,
-          maxHeight: "92%",
-          minHeight: "65%",
-        },
-        // No frame lines and no vertical padding: the title's margin and the ModalActions footer
-        // own the space above and below the scrolling list.
-        content: {
-          ...MODAL_SCROLL_AREA_STYLE,
-          paddingHorizontal: MODAL_PADDING_H,
-          paddingVertical: 0,
-        },
-        loadingContainer: {
-          justifyContent: "center",
-          alignItems: "center",
-          paddingVertical: 20,
-        },
-        emptyText: {
-          textAlign: "center",
-          marginVertical: 16,
-          color: theme.colors.onSurfaceVariant,
-        },
-        classificationCard: {
-          marginVertical: 6,
-          backgroundColor: theme.colors.surfaceVariant,
-        },
-        classificationCardContent: {
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingVertical: 8,
-          paddingHorizontal: 12,
-        },
-        classificationInfo: {
-          flex: 1,
-        },
-        cardActions: {
-          flexDirection: "row",
-        },
-      }),
-    [theme]
-  );
-
-  if (!visible) return null;
-
   return (
     <>
-      <Dialog
+      <ModalSheet
         visible={visible}
+        title={t("vegetationClassification.manageClassifications")}
         onDismiss={onClose}
-        style={[MODAL_SHAPE_STYLE, styles.dialog]}
+        footer={
+          <ModalFooter
+            variant="form"
+            confirm={{ label: t("common.add"), onPress: handleCreateNew }}
+            cancel={{ label: t("common.close"), onPress: onClose }}
+          />
+        }
       >
-        <ModalTitle style={MODAL_TITLE_STYLE} numberOfLines={1}>
-          {t("vegetationClassification.manageClassifications")}
-        </ModalTitle>
+        {loading ? (
+          <View style={styles.loading}>
+            <ActivityIndicator animating size="large" color={tokens.primary} />
+          </View>
+        ) : classifications.length === 0 ? (
+          <EmptyState message={t("vegetationClassification.noCustomClassifications")} />
+        ) : (
+          classifications.map((item) => (
+            <Card key={item.id} style={styles.card}>
+              <View style={styles.info}>
+                <AppText variant="smallBold">{item.name}</AppText>
+                <AppText variant="small" color="textSecondary">
+                  {item.classes.length} {t("vegetationClassification.classes")}
+                </AppText>
+              </View>
+              <IconAction
+                icon="pencil"
+                accessibilityLabel={t("common.edit")}
+                onPress={() => handleEdit(item)}
+              />
+              <IconAction
+                icon="delete"
+                color="danger"
+                accessibilityLabel={t("common.delete")}
+                onPress={() => handleDelete(item)}
+              />
+            </Card>
+          ))
+        )}
+      </ModalSheet>
 
-        <Dialog.ScrollArea style={styles.content}>
-          {loading ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator animating size="large" />
-            </View>
-          ) : (
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {classifications.length === 0 ? (
-                <Text style={styles.emptyText}>
-                  {t("vegetationClassification.noCustomClassifications")}
-                </Text>
-              ) : (
-                <FlatList
-                  scrollEnabled={false}
-                  data={classifications}
-                  keyExtractor={(item) => item.id.toString()}
-                  renderItem={({ item }) => (
-                    <Card style={styles.classificationCard}>
-                      <Card.Content style={styles.classificationCardContent}>
-                        <View style={styles.classificationInfo}>
-                          <Text variant="bodyMedium" style={{ fontWeight: "bold" }}>
-                            {item.name}
-                          </Text>
-                          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                            {item.classes.length} {t("vegetationClassification.classes")}
-                          </Text>
-                        </View>
-                        <View style={styles.cardActions}>
-                          <IconButton
-                            accessibilityLabel={t("common.edit")}
-                            icon="pencil"
-                            size={20}
-                            onPress={() => handleEdit(item)}
-                            iconColor={theme.colors.primary}
-                          />
-                          <IconButton
-                            accessibilityLabel={t("common.delete")}
-                            icon="delete"
-                            size={20}
-                            onPress={() => handleDelete(item)}
-                            iconColor={theme.colors.error}
-                          />
-                        </View>
-                      </Card.Content>
-                    </Card>
-                  )}
-                />
-              )}
-            </ScrollView>
-          )}
-        </Dialog.ScrollArea>
-
-        <ModalActions
-          cancelLabel={t("common.close")}
-          onCancel={onClose}
-          confirmLabel={t("common.add")}
-          onConfirm={handleCreateNew}
-        />
-      </Dialog>
-
-      {/* Vegetation Classes Editor Modal */}
+      {/* Rendered after the sheet above, so it opens on top of it. */}
       <VegetationClassesModal
         projectId={projectId}
         visible={classesModalVisible}
@@ -250,3 +161,23 @@ export default function VegetationClassificationsManagementModal({
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    alignItems: "center",
+    paddingVertical: spacing.four,
+  },
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.one,
+    paddingVertical: spacing.two,
+    paddingRight: spacing.two,
+  },
+  info: {
+    flex: 1,
+  },
+});
+
+// Own dialog scope: the confirmations must show above the sheets.
+export default withDialogScope(VegetationClassificationsManagementModal);
