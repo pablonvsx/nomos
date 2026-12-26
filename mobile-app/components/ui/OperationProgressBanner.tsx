@@ -2,6 +2,7 @@ import React from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
+import { Column } from "@/components/ui/Column";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { radius, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
@@ -19,20 +20,22 @@ export function OperationProgressBanner({ operation }: Props) {
   const hasProgress = operation.total !== undefined && operation.total > 0 && operation.current !== undefined;
 
   return (
-    <View
-      style={[styles.container, { backgroundColor: tokens.surface, borderColor: tokens.border }]}
-      accessibilityLiveRegion="polite"
-    >
-      <View style={styles.row}>
-        <ActivityIndicator color={tokens.primary} />
-        <AppText variant="small" style={styles.label}>
-          {operation.label}
-        </AppText>
+    <Column>
+      <View
+        style={[styles.container, { backgroundColor: tokens.surface, borderColor: tokens.border }]}
+        accessibilityLiveRegion="polite"
+      >
+        <View style={styles.row}>
+          <ActivityIndicator color={tokens.primary} />
+          <AppText variant="small" style={styles.label}>
+            {operation.label}
+          </AppText>
+        </View>
+        {hasProgress && (
+          <ProgressBar fraction={operation.current! / operation.total!} accessibilityLabel={operation.label} />
+        )}
       </View>
-      {hasProgress && (
-        <ProgressBar fraction={operation.current! / operation.total!} accessibilityLabel={operation.label} />
-      )}
-    </View>
+    </Column>
   );
 }
 

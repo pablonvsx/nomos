@@ -9,6 +9,7 @@ import { MapDataProvider } from "@/contexts/map-data-context";
 import { DialogProvider } from "../hooks/use-dialog";
 import { BackupModal } from "@/components/drive-sync/BackupModal";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
+import { useOrientationLock } from "@/hooks/use-orientation-lock";
 import { ProtocolKernelProvider } from "@/contexts/protocol-registry-context";
 import { paperColors } from "@/constants/paper-colors";
 import "react-native-reanimated";
@@ -30,6 +31,7 @@ export default function RootLayout() {
 function ThemedApp() {
   const { isDarkMode } = useTheme();
   const { isReady } = useAppBootstrap();
+  useOrientationLock();
 
   const colorMode = isDarkMode ? "dark" : "light";
   const paperTheme = {

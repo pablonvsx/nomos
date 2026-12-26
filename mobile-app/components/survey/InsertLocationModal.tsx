@@ -20,6 +20,7 @@ import {
 import { LayerMenu } from "@/components/map/LayerMenu";
 import { MapButton } from "@/components/map/MapButton";
 import { AppText } from "@/components/ui/AppText";
+import { Column } from "@/components/ui/Column";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { fixedColors, radius, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
@@ -464,11 +465,13 @@ export function LocationPickerModal({
             { backgroundColor: tokens.surface, borderTopColor: tokens.border, paddingBottom: insets.bottom + spacing.three },
           ]}
         >
-          <ModalFooter
-            variant="confirm"
-            cancel={{ label: t("common.cancel"), onPress: onDismiss }}
-            confirm={{ label: t("common.confirm"), onPress: handleConfirm, disabled: !tempMarker }}
-          />
+          <Column>
+            <ModalFooter
+              variant="confirm"
+              cancel={{ label: t("common.cancel"), onPress: onDismiss }}
+              confirm={{ label: t("common.confirm"), onPress: handleConfirm, disabled: !tempMarker }}
+            />
+          </Column>
         </View>
       </View>
     </Modal>

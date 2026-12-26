@@ -10,7 +10,8 @@ const baseConfig = {
   slug: 'nomos',
   // Single source of truth for the app version: package.json (read at runtime via expo-constants).
   version: require('./package.json').version,
-  orientation: 'portrait',
+  // Phones are locked to portrait at runtime (hooks/use-orientation-lock.ts); tablets rotate.
+  orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'nomos',
   userInterfaceStyle: 'automatic',

@@ -9,6 +9,7 @@ import { File, Paths } from "expo-file-system";
 import { useAlertDialog } from "@/hooks/use-dialog";
 import { useExclusiveOperation } from "@/hooks/use-exclusive-operation";
 import { OperationProgressBanner } from "@/components/ui/OperationProgressBanner";
+import { columnStyle } from "@/components/ui/Column";
 import { closeModalThenShow } from "@/core/ui/close-then-show";
 import { waitForModalClose } from "@/core/ui/wait-for-modal-close";
 import { useI18n } from "@/contexts/i18n-context";
@@ -582,6 +583,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tabsContainer: {
+    ...columnStyle,
     paddingHorizontal: spacing.three,
     paddingTop: spacing.three,
     paddingBottom: spacing.two,
@@ -590,6 +592,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
+    ...columnStyle,
     padding: spacing.three,
     paddingTop: spacing.two,
     // Room for the floating button.

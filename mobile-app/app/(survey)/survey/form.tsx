@@ -7,6 +7,7 @@ import InfoBubble from "@/components/ui/InfoBubble";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Column, columnStyle } from "@/components/ui/Column";
 import { Screen } from "@/components/ui/Screen";
 import { spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
@@ -742,16 +743,18 @@ export default function SurveyFormScreen() {
       />
 
       <Screen scrollJumps contentStyle={styles.content}>
-        {/* Info Header */}
-        <AppText variant="small" color="textSecondary" style={styles.headerInfo}>
-          {t("survey.locationLabel")}:{" "}
-          {(isEditMode && originalLocation ? originalLocation.latitude : Number(latitude)).toFixed(5)},{" "}
-          {(isEditMode && originalLocation ? originalLocation.longitude : Number(longitude)).toFixed(5)}
-        </AppText>
+        <Column>
+          {/* Info Header */}
+          <AppText variant="small" color="textSecondary" style={styles.headerInfo}>
+            {t("survey.locationLabel")}:{" "}
+            {(isEditMode && originalLocation ? originalLocation.latitude : Number(latitude)).toFixed(5)},{" "}
+            {(isEditMode && originalLocation ? originalLocation.longitude : Number(longitude)).toFixed(5)}
+          </AppText>
+        </Column>
 
         {isCustomProtocol ? (
           activeModules.map((module) => (
-            <View key={module.id}>
+            <View key={module.id} style={module.id === "vegetation" ? undefined : columnStyle}>
               {renderModuleCard(
                 module.id,
                 module.id === "vegetation"
@@ -762,32 +765,34 @@ export default function SurveyFormScreen() {
           ))
         ) : (
           <>
-            {/* Homogeneity confirmation - first card, as in the original protocol. */}
-            <HomogeneityCard
-              lang={lang}
-              value={vegDataForRender.homogeneity_check ?? false}
-              onChange={getVegFieldOnChange("homogeneity_check")}
-              onInfoPress={handleInfoPress}
-            />
+            <Column>
+              {/* Homogeneity confirmation - first card, as in the original protocol. */}
+              <HomogeneityCard
+                lang={lang}
+                value={vegDataForRender.homogeneity_check ?? false}
+                onChange={getVegFieldOnChange("homogeneity_check")}
+                onInfoPress={handleInfoPress}
+              />
 
-            {/* Parcel size - right below homogeneity. */}
-            <PlotSizeCard
-              lang={lang}
-              value={pointFields["point_size"]}
-              onChange={getPointFieldOnChange("point_size")}
-              onInfoPress={handleInfoPress}
-            />
+              {/* Parcel size - right below homogeneity. */}
+              <PlotSizeCard
+                lang={lang}
+                value={pointFields["point_size"]}
+                onChange={getPointFieldOnChange("point_size")}
+                onInfoPress={handleInfoPress}
+              />
 
-            {/* Vegetation conservation status + land use (conditional). */}
-            <ConservationCard
-              lang={lang}
-              conservationValue={vegDataForRender.conservation_status}
-              landUseValue={vegDataForRender.land_use}
-              isSubstituted={isVegetationSubstituted}
-              onConservationChange={getVegFieldOnChange("conservation_status")}
-              onLandUseChange={getVegFieldOnChange("land_use")}
-              onInfoPress={handleInfoPress}
-            />
+              {/* Vegetation conservation status + land use (conditional). */}
+              <ConservationCard
+                lang={lang}
+                conservationValue={vegDataForRender.conservation_status}
+                landUseValue={vegDataForRender.land_use}
+                isSubstituted={isVegetationSubstituted}
+                onConservationChange={getVegFieldOnChange("conservation_status")}
+                onLandUseChange={getVegFieldOnChange("land_use")}
+                onInfoPress={handleInfoPress}
+              />
+            </Column>
 
             {/* Vegetation structure: Kuchler matrix + classification, inside
                 VegetationModuleRenderer itself. Disappears when replaced. */}
@@ -797,82 +802,86 @@ export default function SurveyFormScreen() {
                 customClasses: customVegClasses,
               })}
 
-            {/* Floristic survey: not module data (species live in their own
-                satellite table), disappears along with the structure when the
-                vegetation was replaced. */}
-            {!isVegetationSubstituted && (
+            <Column>
+              {/* Floristic survey: not module data (species live in their own
+                  satellite table), disappears along with the structure when the
+                  vegetation was replaced. */}
+              {!isVegetationSubstituted && (
+                <Card
+                  title={FLORA_SECTION_TITLE[lang] ?? FLORA_SECTION_TITLE["pt"]}
+                  info={cardInfo(
+                    SPECIES_FIELD.description
+                      ? SPECIES_FIELD.description[lang] ?? SPECIES_FIELD.description["pt"]
+                      : undefined,
+                  )}
+                  style={styles.sectionCard}
+                >
+                  <GenericFieldRow
+                    field={SPECIES_FIELD}
+                    value={speciesValue}
+                    onChange={handleSpeciesChange}
+                    language={lang}
+                    projectId={projectId ? Number(projectId) : undefined}
+                    surveyPointId={surveyPointIdForMedia}
+                  />
+                </Card>
+              )}
+
+              {renderModuleCard("geoecological_constraints")}
+              {renderModuleCard("impacts")}
+
               <Card
-                title={FLORA_SECTION_TITLE[lang] ?? FLORA_SECTION_TITLE["pt"]}
+                title={PHOTOS_SECTION_TITLE[lang] ?? PHOTOS_SECTION_TITLE["pt"]}
                 info={cardInfo(
-                  SPECIES_FIELD.description
-                    ? SPECIES_FIELD.description[lang] ?? SPECIES_FIELD.description["pt"]
+                  PHOTOS_FIELD.description
+                    ? PHOTOS_FIELD.description[lang] ?? PHOTOS_FIELD.description["pt"]
                     : undefined,
                 )}
                 style={styles.sectionCard}
               >
                 <GenericFieldRow
-                  field={SPECIES_FIELD}
-                  value={speciesValue}
-                  onChange={handleSpeciesChange}
+                  field={PHOTOS_FIELD}
+                  value={pointFields["photos"]}
+                  onChange={getPointFieldOnChange("photos")}
                   language={lang}
                   projectId={projectId ? Number(projectId) : undefined}
                   surveyPointId={surveyPointIdForMedia}
                 />
               </Card>
-            )}
 
-            {renderModuleCard("geoecological_constraints")}
-            {renderModuleCard("impacts")}
-
-            <Card
-              title={PHOTOS_SECTION_TITLE[lang] ?? PHOTOS_SECTION_TITLE["pt"]}
-              info={cardInfo(
-                PHOTOS_FIELD.description
-                  ? PHOTOS_FIELD.description[lang] ?? PHOTOS_FIELD.description["pt"]
-                  : undefined,
-              )}
-              style={styles.sectionCard}
-            >
-              <GenericFieldRow
-                field={PHOTOS_FIELD}
-                value={pointFields["photos"]}
-                onChange={getPointFieldOnChange("photos")}
-                language={lang}
-                projectId={projectId ? Number(projectId) : undefined}
-                surveyPointId={surveyPointIdForMedia}
-              />
-            </Card>
-
-            <Card title={NOTES_SECTION_TITLE[lang] ?? NOTES_SECTION_TITLE["pt"]} style={styles.sectionCard}>
-              <View>
-                <GenericFieldRow
-                  field={ADDITIONAL_NOTES_FIELD}
-                  value={pointFields["additional_notes"]}
-                  onChange={getPointFieldOnChange("additional_notes")}
-                  language={lang}
-                />
-                <GenericFieldRow
-                  field={AUDIO_NOTES_FIELD}
-                  value={pointFields["audio_notes"]}
-                  onChange={getPointFieldOnChange("audio_notes")}
-                  language={lang}
-                  projectId={projectId ? Number(projectId) : undefined}
-                  surveyPointId={surveyPointIdForMedia}
-                />
-              </View>
-            </Card>
+              <Card title={NOTES_SECTION_TITLE[lang] ?? NOTES_SECTION_TITLE["pt"]} style={styles.sectionCard}>
+                <View>
+                  <GenericFieldRow
+                    field={ADDITIONAL_NOTES_FIELD}
+                    value={pointFields["additional_notes"]}
+                    onChange={getPointFieldOnChange("additional_notes")}
+                    language={lang}
+                  />
+                  <GenericFieldRow
+                    field={AUDIO_NOTES_FIELD}
+                    value={pointFields["audio_notes"]}
+                    onChange={getPointFieldOnChange("audio_notes")}
+                    language={lang}
+                    projectId={projectId ? Number(projectId) : undefined}
+                    surveyPointId={surveyPointIdForMedia}
+                  />
+                </View>
+              </Card>
+            </Column>
           </>
         )}
 
-        <Button
-          label={isEditMode ? t("survey.updatePlot") : t("survey.savePlot")}
-          icon="content-save"
-          onPress={isCustomProtocol ? handleSaveCustom : handleSavePaisageo}
-          busy={isSaving}
-          busyLabel={t("survey.savingPlot")}
-          disabled={isSaving || isNavigating}
-          style={styles.saveButton}
-        />
+        <Column>
+          <Button
+            label={isEditMode ? t("survey.updatePlot") : t("survey.savePlot")}
+            icon="content-save"
+            onPress={isCustomProtocol ? handleSaveCustom : handleSavePaisageo}
+            busy={isSaving}
+            busyLabel={t("survey.savingPlot")}
+            disabled={isSaving || isNavigating}
+            style={styles.saveButton}
+          />
+        </Column>
       </Screen>
 
       <InfoBubble text={infoText} onDismiss={() => setInfoText(null)} />
@@ -883,8 +892,9 @@ export default function SurveyFormScreen() {
 const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.three },
   loadingText: { marginTop: spacing.three, textAlign: "center" },
-  // The cards set their own spacing, the same as the module cards still to be migrated.
-  content: { gap: 0 },
+  // The cards set their own spacing. There is no width cap on the whole content: each part
+  // is a Column, except the vegetation card, whose Küchler matrix uses a tablet's full width.
+  content: { gap: 0, maxWidth: "100%" },
   headerInfo: { marginBottom: spacing.three, textAlign: "center" },
   // Each field row brings its own space below, so the card adds none.
   sectionCard: { marginBottom: spacing.four, paddingBottom: 0, gap: spacing.three },
