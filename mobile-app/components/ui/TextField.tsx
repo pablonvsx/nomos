@@ -17,6 +17,7 @@ export interface TextFieldProps
     | "autoCapitalize"
     | "autoCorrect"
     | "autoFocus"
+    | "editable"
     | "maxLength"
     | "returnKeyType"
     | "onSubmitEditing"

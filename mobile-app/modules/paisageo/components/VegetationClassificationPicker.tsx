@@ -1,23 +1,12 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { MODAL_PADDING_H, MODAL_SCROLL_AREA_STYLE } from "@/constants/modal-layout";
-import { ModalTitle } from "@/components/ui/ModalBody";
-import { MODAL_SHAPE_STYLE } from "@/constants/shape";
-import { ModalActions } from "@/components/ui/ModalActions";
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  FlatList,
-} from "react-native";
-import {
-  Dialog,
-  RadioButton,
-  Text,
-  useTheme as usePaperTheme,
-  Card,
-  ActivityIndicator,
-} from "react-native-paper";
+import React, { useState, useEffect, useCallback } from "react";
+import { View, StyleSheet } from "react-native";
+import { ActivityIndicator } from "react-native-paper";
+
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListRow } from "@/components/ui/ListRow";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { spacing } from "@/constants/tokens";
 import {
   getVegetationClassificationsByProject,
   setActiveVegetationClassification,
@@ -25,6 +14,7 @@ import {
 } from "@/db/queries/vegetation-classifications";
 import { VegetationClassification } from "@/types/database";
 import { useI18n } from "@/contexts/i18n-context";
+import { useTokens } from "@/hooks/use-tokens";
 
 interface VegetationClassificationPickerProps {
   projectId: number;
@@ -39,7 +29,7 @@ export default function VegetationClassificationPicker({
   onClose,
   onConfigChange,
 }: VegetationClassificationPickerProps) {
-  const theme = usePaperTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
 
   const [selectedClassificationId, setSelectedClassificationId] = useState<number | null>(null);
@@ -92,107 +82,51 @@ export default function VegetationClassificationPicker({
     }
   }, [projectId, selectedClassificationId, onClose, onConfigChange]);
 
-  const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        dialog: {
-          backgroundColor: theme.colors.surface,
-        },
-        // No frame lines and no vertical padding: the title's margin and the ModalActions footer
-        // own the space above and below the scrolling list.
-        content: {
-          ...MODAL_SCROLL_AREA_STYLE,
-          paddingHorizontal: MODAL_PADDING_H,
-          paddingVertical: 0,
-        },
-        loadingContainer: {
-          justifyContent: "center",
-          alignItems: "center",
-          paddingVertical: 20,
-        },
-        classificationCard: {
-          marginVertical: 8,
-          backgroundColor: theme.colors.surfaceVariant,
-        },
-        classificationCardSelected: {
-          borderColor: theme.colors.primary,
-          borderWidth: 2,
-        },
-        emptyText: {
-          textAlign: "center",
-          marginVertical: 16,
-          color: theme.colors.onSurfaceVariant,
-        },
-      }),
-    [theme]
-  );
-
-  if (!visible) return null;
-
   return (
-    <Dialog
+    <ModalSheet
       visible={visible}
+      title={t("vegetationClassification.selectClassification")}
       onDismiss={onClose}
-      style={[MODAL_SHAPE_STYLE, styles.dialog]}
+      footer={
+        <ModalFooter
+          variant="form"
+          confirm={{
+            label: t("common.save"),
+            onPress: handleSave,
+            busy: saving,
+            disabled: loading || !selectedClassificationId,
+          }}
+          cancel={{ label: t("common.cancel"), onPress: onClose }}
+        />
+      }
     >
-      <ModalTitle style={MODAL_TITLE_STYLE}>{t("vegetationClassification.selectClassification")}</ModalTitle>
-
-      <Dialog.ScrollArea style={styles.content}>
-        {loading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator animating size="large" />
-          </View>
-        ) : customClassifications.length === 0 ? (
-          <Text style={styles.emptyText}>
-            {t("vegetationClassification.noCustomClassifications")}
-          </Text>
-        ) : (
-          <ScrollView showsVerticalScrollIndicator={false}>
-            <FlatList
-              scrollEnabled={false}
-              data={customClassifications}
-              keyExtractor={(item) => item.id.toString()}
-              renderItem={({ item }) => (
-                <Card
-                  style={[
-                    styles.classificationCard,
-                    selectedClassificationId === item.id && styles.classificationCardSelected,
-                  ]}
-                  onPress={() => setSelectedClassificationId(item.id)}
-                >
-                  <Card.Content>
-                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                      <View style={{ flex: 1 }}>
-                        <Text variant="bodyMedium" style={{ fontWeight: "bold" }}>
-                          {item.name}
-                        </Text>
-                        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                          {item.classes.length} {t("vegetationClassification.classes")}
-                        </Text>
-                      </View>
-                      <RadioButton
-                        value={item.id.toString()}
-                        status={selectedClassificationId === item.id ? "checked" : "unchecked"}
-                        onPress={() => setSelectedClassificationId(item.id)}
-                        color={theme.colors.primary}
-                      />
-                    </View>
-                  </Card.Content>
-                </Card>
-              )}
+      {loading ? (
+        <View style={styles.loading}>
+          <ActivityIndicator animating size="large" color={tokens.primary} />
+        </View>
+      ) : customClassifications.length === 0 ? (
+        <EmptyState message={t("vegetationClassification.noCustomClassifications")} />
+      ) : (
+        <View>
+          {customClassifications.map((item) => (
+            <ListRow
+              key={item.id}
+              title={item.name}
+              description={`${item.classes.length} ${t("vegetationClassification.classes")}`}
+              indicator="radio"
+              checked={selectedClassificationId === item.id}
+              onPress={() => setSelectedClassificationId(item.id)}
             />
-          </ScrollView>
-        )}
-      </Dialog.ScrollArea>
-
-      <ModalActions
-        cancelLabel={t("common.cancel")}
-        onCancel={onClose}
-        confirmLabel={t("common.save")}
-        onConfirm={handleSave}
-        loading={saving}
-        confirmDisabled={loading || !selectedClassificationId}
-      />
-    </Dialog>
+          ))}
+        </View>
+      )}
+    </ModalSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    alignItems: "center",
+    paddingVertical: spacing.four,
+  },
+});
