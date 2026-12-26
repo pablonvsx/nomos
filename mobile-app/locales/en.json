@@ -459,6 +459,10 @@
     }
   },
   "protocol": {
+    "discardChangesTitle": "Discard changes?",
+    "discardChangesMessage": "This protocol has changes that have not been saved. If you leave now, they will be lost.",
+    "discardChanges": "Discard",
+    "keepEditing": "Keep editing",
     "inUse": "Protocol in Use",
     "inUseMessage": "This protocol is being used in {count} project(s). It cannot be edited while there are associated projects.",
     "inUseDeleteMessage": "This protocol is being used in {count} project(s). It cannot be deleted.",

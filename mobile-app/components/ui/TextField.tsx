@@ -16,6 +16,9 @@ export interface TextFieldProps
     | "keyboardType"
     | "autoCapitalize"
     | "autoCorrect"
+    | "spellCheck"
+    | "autoComplete"
+    | "importantForAutofill"
     | "autoFocus"
     | "editable"
     | "maxLength"
@@ -45,6 +48,7 @@ export interface TextFieldProps
   controlled?: boolean;
   /** An icon button at the end of the box. It does not take the focus. */
   action?: { icon: IconName; onPress: () => void; accessibilityLabel: string };
+  onBlur?: () => void;
   /** To move the focus here from the code. */
   focusRef?: React.Ref<{ focus: () => void }>;
 }
@@ -63,6 +67,7 @@ export function TextField({
   action,
   accessibilityLabel,
   focusRef,
+  onBlur,
   ...inputProps
 }: TextFieldProps) {
   const tokens = useTokens();
@@ -115,7 +120,10 @@ export function TextField({
             setFocusedText(value);
             onFieldFocus?.(event);
           }}
-          onBlur={() => setFocusedText(null)}
+          onBlur={() => {
+            setFocusedText(null);
+            onBlur?.();
+          }}
           error={invalid || Boolean(error)}
           placeholder={placeholder}
           placeholderTextColor={tokens.textSecondary}

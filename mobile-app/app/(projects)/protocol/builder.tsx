@@ -4,41 +4,28 @@
  * Form builder interface similar to Google Forms
  */
 
-import { MODAL_SCROLL_AREA_STYLE } from "@/constants/modal-layout";
-import { ModalBody, ModalTitle } from "@/components/ui/ModalBody";
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { ModalActions } from "@/components/ui/ModalActions";
 import { ScientificModulePickerDialog } from "@/components/protocol/ScientificModulePickerDialog";
 import React, { useState, useEffect, useMemo, useCallback, memo } from "react";
-import {
-  View,
-  ScrollView,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  Dimensions,
-} from "react-native";
-import {
-  Text,
-  Card,
-  Button,
-  TextInput,
-  IconButton,
-  Icon,
-  Portal,
-  Dialog,
-  useTheme,
-  SegmentedButtons,
-  RadioButton,
-  Chip,
-} from "react-native-paper";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { View, StyleSheet } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
+
+import { AppText } from "@/components/ui/AppText";
+import { Button, type IconName } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Chip, ChipGroup } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconAction } from "@/components/ui/IconAction";
+import { ListRow } from "@/components/ui/ListRow";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { Screen } from "@/components/ui/Screen";
+import { TextField } from "@/components/ui/TextField";
+import { spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useAlertDialog } from "@/hooks/use-dialog";
-import { useScrollToInput } from "@/hooks/use-scroll-to-input";
 import { useStableTextInput } from "@/hooks/use-stable-text-input";
-import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
+import { useTokens } from "@/hooks/use-tokens";
 import {
   createCustomProtocol,
   updateCustomProtocol,
@@ -54,6 +41,7 @@ import {
 } from "@/types/database";
 import OptionsListInput from "@/modules/custom/components/OptionsListInput";
 import { slugifyFieldKey, collectFieldKeys } from "@/modules/custom/slugify-field-key";
+import { serializeProtocolDraft } from "@/modules/custom/protocol-draft";
 import { validateProtocolDraft } from "@/modules/custom/protocol-validation";
 import {
   getFieldTypeOptions,
@@ -65,14 +53,12 @@ import {
   listBuilderAttachableModules,
   SharedModuleCatalogEntry,
 } from "@/modules/registry";
-import { BUTTON_RADIUS, SEGMENTED_BUTTONS_SHAPE_THEME, MODAL_SHAPE_STYLE } from "@/constants/shape";
 
 export default function ProtocolBuilderScreen() {
-  const theme = useTheme();
   const router = useRouter();
   const { t, currentLanguage } = useI18n();
   const { alert, confirm } = useAlertDialog();
-  const bottomPadding = useBottomContentPadding();
+  const tokens = useTokens();
   const params = useLocalSearchParams();
   const protocolId = params.id ? Number(params.id) : undefined;
 
@@ -85,6 +71,21 @@ export default function ProtocolBuilderScreen() {
   const [collectionInstructions, setCollectionInstructions] = useState("");
   const [sections, setSections] = useState<CustomSection[]>([]);
   const [saving, setSaving] = useState(false);
+
+  // Unsaved changes: the draft as it was opened, and the sections holding text
+  // that is only written to the draft when the field loses the focus.
+  const [baseline, setBaseline] = useState<string | null>(null);
+  const [released, setReleased] = useState(false);
+  const [pendingSections, setPendingSections] = useState<ReadonlySet<string>>(() => new Set());
+  const handlePendingText = useCallback((sectionId: string, pending: boolean) => {
+    setPendingSections((current) => {
+      if (current.has(sectionId) === pending) return current;
+      const next = new Set(current);
+      if (pending) next.add(sectionId);
+      else next.delete(sectionId);
+      return next;
+    });
+  }, []);
 
   // Dialog states
   const [addFieldDialog, setAddFieldDialog] = useState(false);
@@ -104,7 +105,16 @@ export default function ProtocolBuilderScreen() {
       loadProtocol();
     } else {
       // Start with one empty section
-      addNewSection();
+      const initial = addNewSection();
+      setBaseline(
+        serializeProtocolDraft({
+          name: "",
+          theme: "",
+          description: "",
+          collectionInstructions: "",
+          sections: initial,
+        }),
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [protocolId]);
@@ -120,6 +130,15 @@ export default function ProtocolBuilderScreen() {
         setProtocolDescription(protocol.description || "");
         setCollectionInstructions(protocol.collection_instructions || "");
         setSections(protocol.schema.sections);
+        setBaseline(
+          serializeProtocolDraft({
+            name: protocol.name,
+            theme: protocol.theme || "",
+            description: protocol.description || "",
+            collectionInstructions: protocol.collection_instructions || "",
+            sections: protocol.schema.sections,
+          }),
+        );
       }
     } catch (error) {
       console.error("Error loading protocol:", error);
@@ -133,7 +152,9 @@ export default function ProtocolBuilderScreen() {
       title: "",
       fields: [],
     };
-    setSections([...sections, newSection]);
+    const next = [...sections, newSection];
+    setSections(next);
+    return next;
   };
 
   // Modules already attached to this protocol - filters them out of the
@@ -265,6 +286,34 @@ export default function ProtocolBuilderScreen() {
     );
   };
 
+  const hasUnsavedChanges =
+    !released &&
+    baseline !== null &&
+    (pendingSections.size > 0 ||
+      serializeProtocolDraft({
+        name: protocolName,
+        theme: protocolTheme,
+        description: protocolDescription,
+        collectionInstructions,
+        sections,
+      }) !== baseline);
+
+  // Covers the header arrow, the Android back button and the back gesture.
+  const allowLeaving = usePreventRemove(hasUnsavedChanges, ({ repeat }) => {
+    confirm(
+      t("protocol.discardChangesTitle"),
+      t("protocol.discardChangesMessage"),
+      () => {
+        setReleased(true);
+        repeat();
+      },
+      () => {},
+      t("protocol.discardChanges"),
+      t("protocol.keepEditing"),
+      true,
+    );
+  });
+
   // The rules live in a pure module (shared with the protocol-file import and
   // covered by tests); this only shows the first error found.
   const validateProtocol = (): boolean => {
@@ -314,6 +363,9 @@ export default function ProtocolBuilderScreen() {
         alert(t("common.success"), t("protocol.protocolCreated"));
       }
 
+      // Saved: leaving must not ask to discard.
+      setReleased(true);
+      allowLeaving();
       router.back();
     } catch (error) {
       console.error("Error saving protocol:", error);
@@ -324,11 +376,7 @@ export default function ProtocolBuilderScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: theme.colors.background }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 80}
-    >
+    <>
       <Stack.Screen
         options={{
           title: protocolId
@@ -337,94 +385,58 @@ export default function ProtocolBuilderScreen() {
         }}
       />
 
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
-        keyboardShouldPersistTaps="handled"
-      >
+      <Screen>
         {/* Recommendation / guidance card. Content is a placeholder for now
             (Pablo will elaborate it later) - just needs to exist here at
             the top so the section has a fixed place in the layout. */}
-        <Card
-          mode="outlined"
-          style={[
-            styles.card,
-            { backgroundColor: theme.colors.primaryContainer },
-          ]}
-        >
-          <Card.Content>
-            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
-              <Icon source="lightbulb-outline" size={20} color={theme.colors.onPrimaryContainer} />
-              <Text
-                variant="titleMedium"
-                style={{ color: theme.colors.onPrimaryContainer, marginLeft: 8 }}
-              >
-                {t("protocol.recommendationTitle")}
-              </Text>
-            </View>
-            <Text
-              variant="bodySmall"
-              style={{ color: theme.colors.onPrimaryContainer, textAlign: "justify" }}
-            >
-              {t("protocol.recommendationText")}
-            </Text>
-          </Card.Content>
+        <Card style={{ backgroundColor: tokens.primaryContainer }}>
+          <View style={styles.guidanceTitle}>
+            <MaterialCommunityIcons name="lightbulb-outline" size={20} color={tokens.onPrimaryContainer} />
+            <AppText variant="subtitle" color="onPrimaryContainer" style={styles.flex}>
+              {t("protocol.recommendationTitle")}
+            </AppText>
+          </View>
+          <AppText variant="small" color="onPrimaryContainer">
+            {t("protocol.recommendationText")}
+          </AppText>
         </Card>
 
         {/* Protocol Info */}
-        <Card mode="outlined" style={styles.card}>
-          <Card.Content>
-            <Text
-              variant="titleMedium"
-              style={{ color: theme.colors.onSurface, marginBottom: 12 }}
-            >
-              {t("protocol.protocolInfoTitle")}
-            </Text>
-            <TextInput
-              mode="outlined"
-              label={t("protocol.protocolName") + " *"}
-              value={protocolName}
-              onChangeText={setProtocolName}
-              placeholder={t("protocol.protocolNamePlaceholder")}
-              autoComplete="off"
-              importantForAutofill="no"
-              style={styles.input}
-            />
-            <TextInput
-              mode="outlined"
-              label={t("protocol.theme") + " *"}
-              value={protocolTheme}
-              onChangeText={setProtocolTheme}
-              placeholder={t("protocol.themePlaceholder")}
-              autoComplete="off"
-              importantForAutofill="no"
-              style={styles.input}
-            />
-            <TextInput
-              mode="outlined"
-              label={t("protocol.description")}
-              value={protocolDescription}
-              onChangeText={setProtocolDescription}
-              placeholder={t("protocol.descriptionPlaceholder")}
-              multiline
-              numberOfLines={3}
-              autoComplete="off"
-              importantForAutofill="no"
-              style={styles.input}
-            />
-            <TextInput
-              mode="outlined"
-              label={t("protocol.collectionInstructions")}
-              value={collectionInstructions}
-              onChangeText={setCollectionInstructions}
-              placeholder={t("protocol.collectionInstructionsPlaceholder")}
-              multiline
-              numberOfLines={4}
-              autoComplete="off"
-              importantForAutofill="no"
-              style={styles.input}
-            />
-          </Card.Content>
+        <Card title={t("protocol.protocolInfoTitle")}>
+          <TextField
+            label={t("protocol.protocolName") + " *"}
+            value={protocolName}
+            onChangeText={setProtocolName}
+            placeholder={t("protocol.protocolNamePlaceholder")}
+            autoComplete="off"
+            importantForAutofill="no"
+          />
+          <TextField
+            label={t("protocol.theme") + " *"}
+            value={protocolTheme}
+            onChangeText={setProtocolTheme}
+            placeholder={t("protocol.themePlaceholder")}
+            autoComplete="off"
+            importantForAutofill="no"
+          />
+          <TextField
+            label={t("protocol.description")}
+            value={protocolDescription}
+            onChangeText={setProtocolDescription}
+            placeholder={t("protocol.descriptionPlaceholder")}
+            multiline
+            autoComplete="off"
+            importantForAutofill="no"
+          />
+          <TextField
+            label={t("protocol.collectionInstructions")}
+            value={collectionInstructions}
+            onChangeText={setCollectionInstructions}
+            placeholder={t("protocol.collectionInstructionsPlaceholder")}
+            multiline
+            autoComplete="off"
+            importantForAutofill="no"
+          />
         </Card>
 
         {/* Sections */}
@@ -444,47 +456,32 @@ export default function ProtocolBuilderScreen() {
             onDeleteField={(fieldIndex: number) =>
               deleteField(section.id, fieldIndex)
             }
-            theme={theme}
+            onPendingText={handlePendingText}
             getFieldTypes={getFieldTypes}
             t={t}
           />
         ))}
 
-        {/* Add Section Button */}
         <Button
-          mode="outlined"
+          variant="secondary"
           icon="plus"
+          label={t("protocol.addSection")}
           onPress={addNewSection}
-          style={[styles.addSectionButton, { borderRadius: BUTTON_RADIUS }]}
-        >
-          {t("protocol.addSection")}
-        </Button>
-
-        {/* Add Scientific Module Button */}
+        />
         <Button
-          mode="outlined"
+          variant="secondary"
           icon="flask-outline"
+          label={t("protocol.addScientificModule")}
           onPress={() => setAddModuleDialog(true)}
           disabled={availableSharedModules.length === 0}
-          style={[styles.addSectionButton, { borderRadius: BUTTON_RADIUS }]}
-        >
-          {t("protocol.addScientificModule")}
-        </Button>
-
-        {/* Save Button */}
+        />
         <Button
-          mode="contained"
           icon="content-save"
+          label={protocolId ? t("protocol.updateProtocol") : t("protocol.createProtocol")}
           onPress={handleSave}
-          loading={saving}
-          disabled={saving}
-          style={{ borderRadius: BUTTON_RADIUS }}
-        >
-          {protocolId
-            ? t("protocol.updateProtocol")
-            : t("protocol.createProtocol")}
-        </Button>
-      </ScrollView>
+          busy={saving}
+        />
+      </Screen>
 
       {/* Field Form Dialog */}
       <FieldFormDialog
@@ -497,7 +494,6 @@ export default function ProtocolBuilderScreen() {
         fieldData={fieldFormData}
         onFieldDataChange={setFieldFormData}
         isEdit={editFieldDialog}
-        theme={theme}
         getFieldTypes={getFieldTypes}
         t={t}
       />
@@ -513,7 +509,24 @@ export default function ProtocolBuilderScreen() {
           t={t}
         />
       )}
-    </KeyboardAvoidingView>
+    </>
+  );
+}
+
+// A field of a section, or a sub-field of a group, with its edit and delete buttons.
+function FieldRow({ field, fieldType, onEdit, onDelete, t }: any) {
+  return (
+    <ListRow
+      icon={(fieldType?.icon || "help-circle-outline") as IconName}
+      title={field.required ? `${field.label} *` : field.label}
+      description={fieldType?.label || field.type}
+      right={
+        <View style={styles.fieldActions}>
+          <IconAction icon="pencil" accessibilityLabel={t("common.edit")} onPress={onEdit} />
+          <IconAction icon="delete" color="danger" accessibilityLabel={t("common.delete")} onPress={onDelete} />
+        </View>
+      }
+    />
   );
 }
 
@@ -526,7 +539,7 @@ function SectionCard({
   onAddField,
   onEditField,
   onDeleteField,
-  theme,
+  onPendingText,
   getFieldTypes,
   t,
 }: any) {
@@ -555,133 +568,84 @@ function SectionCard({
     }
   };
 
+  // Tells the screen while there is typed text that blur has not written yet.
+  const pendingText =
+    localTitle !== section.title || localDescription !== (section.description || "");
+  useEffect(() => {
+    onPendingText(section.id, pendingText);
+  }, [section.id, pendingText, onPendingText]);
+  useEffect(() => () => onPendingText(section.id, false), [section.id, onPendingText]);
+
+  const deleteButton = (
+    <IconAction
+      icon="delete"
+      color="danger"
+      accessibilityLabel={t("protocol.deleteSection")}
+      onPress={onDelete}
+    />
+  );
+
   // Prefab scientific module sections (moduleRef set) have a fixed identity
   // owned by the shared module's ModuleDescriptor/renderer - the real
   // renderers ignore CustomSection.title entirely, so it's shown read-only
   // instead of editable, and there's no field list to manage here.
   if (section.moduleRef) {
     return (
-      <Card mode="outlined" style={styles.sectionCard}>
+      <Card>
         <View style={styles.sectionHeader}>
-          <View style={styles.sectionHeaderTitle}>
-            <Text variant="titleMedium" style={{ paddingVertical: 8 }}>
-              {section.title}
-            </Text>
-          </View>
-          <IconButton
-            icon="delete"
-            onPress={onDelete}
-            accessibilityLabel={t("protocol.deleteSection")}
-          />
+          <AppText variant="subtitle" style={styles.flex}>
+            {section.title}
+          </AppText>
+          {deleteButton}
         </View>
-        <Card.Content>
-          <Chip icon="flask-outline" style={{ alignSelf: "flex-start" }}>
-            {t("protocol.scientificModuleBadge")}
-          </Chip>
-        </Card.Content>
+        <View style={styles.badge}>
+          <Chip label={t("protocol.scientificModuleBadge")} />
+        </View>
       </Card>
     );
   }
 
   return (
-    <Card mode="outlined" style={styles.sectionCard}>
-      {/* Custom header (not Card.Title): Card.Title's `title` prop only supports
-          string/<Text> children and wraps it in a <Text numberOfLines={1}>, which
-          is not a valid host for a focusable TextInput and caused flicker/focus
-          loss while typing. This View reproduces Card.Title's layout metrics. */}
+    <Card>
       <View style={styles.sectionHeader}>
-        <View style={styles.sectionHeaderTitle}>
-          <TextInput
+        <View style={styles.flex}>
+          <TextField
+            accessibilityLabel={t("protocol.sectionTitle")}
+            placeholder={t("protocol.sectionTitle")}
             value={localTitle}
             onChangeText={setLocalTitle}
             onBlur={handleTitleBlur}
-            placeholder={t("protocol.sectionTitle")}
-            style={{ backgroundColor: "transparent" }}
-            underlineColor="transparent"
-            activeUnderlineColor={theme.colors.primary}
             autoComplete="off"
             importantForAutofill="no"
           />
         </View>
-        <IconButton
-          icon="delete"
-          onPress={onDelete}
-          accessibilityLabel={t("protocol.deleteSection")}
-        />
+        {deleteButton}
       </View>
-      <Card.Content>
-        <TextInput
-          mode="outlined"
-          label={t("protocol.sectionDescription")}
-          value={localDescription}
-          onChangeText={setLocalDescription}
-          onBlur={handleDescriptionBlur}
-          multiline
-          numberOfLines={2}
-          style={{ marginBottom: 16 }}
-          autoComplete="off"
-          importantForAutofill="no"
-        />
+      <TextField
+        label={t("protocol.sectionDescription")}
+        value={localDescription}
+        onChangeText={setLocalDescription}
+        onBlur={handleDescriptionBlur}
+        multiline
+        autoComplete="off"
+        importantForAutofill="no"
+      />
 
-        {/* Fields List */}
-        {section.fields.map((field: CustomFieldConfig, fieldIndex: number) => {
-          const fieldType = fieldTypes.find(
-            (ft: FieldTypeOption) => ft.value === field.type,
-          );
-          return (
-            <Card key={field.key} mode="contained" style={styles.fieldCard}>
-              <Card.Content>
-                <View style={styles.fieldRow}>
-                  <IconButton
-                    icon={fieldType?.icon || "help-circle-outline"}
-                    size={20}
-                    iconColor={theme.colors.onSurfaceVariant}
-                    style={{ margin: 0, marginRight: 4 }}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text variant="bodyMedium" style={{ fontWeight: "600" }}>
-                      {field.label}
-                      {field.required && (
-                        <Text style={{ color: theme.colors.error }}> *</Text>
-                      )}
-                    </Text>
-                    <Text
-                      variant="bodySmall"
-                      style={{ color: theme.colors.onSurfaceVariant }}
-                    >
-                      {fieldType?.label || field.type}
-                    </Text>
-                  </View>
-                  <View style={styles.fieldActions}>
-                    <IconButton
-                      accessibilityLabel={t("common.edit")}
-                      icon="pencil"
-                      size={20}
-                      onPress={() => onEditField(fieldIndex)}
-                    />
-                    <IconButton
-                      accessibilityLabel={t("common.delete")}
-                      icon="delete"
-                      size={20}
-                      onPress={() => onDeleteField(fieldIndex)}
-                    />
-                  </View>
-                </View>
-              </Card.Content>
-            </Card>
-          );
-        })}
+      {/* Fields List */}
+      <View>
+        {section.fields.map((field: CustomFieldConfig, fieldIndex: number) => (
+          <FieldRow
+            key={field.key}
+            field={field}
+            fieldType={fieldTypes.find((ft: FieldTypeOption) => ft.value === field.type)}
+            onEdit={() => onEditField(fieldIndex)}
+            onDelete={() => onDeleteField(fieldIndex)}
+            t={t}
+          />
+        ))}
+      </View>
 
-        {/* Add Field Button */}
-        <Button
-          mode="text"
-          icon="plus"
-          onPress={onAddField}
-          style={{ marginTop: 8 }}
-        >
-          {t("protocol.addField")}
-        </Button>
-      </Card.Content>
+      <Button variant="link" icon="plus" label={t("protocol.addField")} onPress={onAddField} />
     </Card>
   );
 }
@@ -695,12 +659,6 @@ const EMPTY_OPTIONS: CustomFieldOption[] = [];
 // Same rationale as EMPTY_OPTIONS above, for the "repeatable_group" item fields list.
 const EMPTY_ITEM_FIELDS: CustomFieldConfig[] = [];
 
-// Fixed field dialog height, calculated once from the initial window
-// - never recalculated when the keyboard opens (which would make the modal
-// shrink/grow along with the keyboard). The internal ScrollView + useScrollToInput
-// take care of keeping the focused field visible, without needing to resize the dialog.
-const FIELD_DIALOG_MAX_HEIGHT = Dimensions.get("window").height * 0.8;
-
 // Field type selection list, extracted so it only mounts (and reconciles
 // its ~12 icon rows) while actually open, instead of sitting in the tree
 // for the FieldFormDialog's whole lifetime and re-rendering on every
@@ -711,73 +669,32 @@ const TypeSelectionDialog = memo(function TypeSelectionDialog({
   fieldTypes,
   selectedType,
   onSelect,
-  theme,
   t,
 }: any) {
   return (
-    <Portal>
-      <Dialog
-        visible={visible}
-        onDismiss={onDismiss}
-        style={[MODAL_SHAPE_STYLE, { maxHeight: "70%" }]}
-      >
-        <ModalTitle style={MODAL_TITLE_STYLE} numberOfLines={1}>
-          {t("protocol.selectFieldType")}
-        </ModalTitle>
-        <Dialog.ScrollArea style={[{ paddingHorizontal: 0 }, MODAL_SCROLL_AREA_STYLE]}>
-          <ScrollView contentContainerStyle={{ paddingVertical: 8 }}>
-            {fieldTypes.map((type: FieldTypeOption) => {
-              const isSelected = selectedType === type.value;
-              return (
-                <Pressable
-                  key={type.value}
-                  onPress={() => onSelect(type.value as CustomFieldType)}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    paddingVertical: 10,
-                    paddingHorizontal: 20,
-                    backgroundColor: isSelected
-                      ? theme.colors.primaryContainer
-                      : "transparent",
-                  }}
-                >
-                  <Icon
-                    source={type.icon}
-                    size={22}
-                    color={isSelected ? theme.colors.primary : theme.colors.onSurfaceVariant}
-                  />
-                  <Text
-                    variant="bodyMedium"
-                    style={{
-                      flex: 1,
-                      marginLeft: 16,
-                      color: isSelected ? theme.colors.primary : theme.colors.onSurface,
-                      fontWeight: isSelected ? "600" : "400",
-                    }}
-                  >
-                    {type.label}
-                  </Text>
-                  {isSelected && (
-                    <Icon source="check" size={18} color={theme.colors.primary} />
-                  )}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </Dialog.ScrollArea>
-        <ModalActions confirmLabel={t("common.close")} onConfirm={onDismiss} />
-      </Dialog>
-    </Portal>
+    <ModalSheet
+      visible={visible}
+      title={t("protocol.selectFieldType")}
+      onDismiss={onDismiss}
+      footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+    >
+      <View>
+        {fieldTypes.map((type: FieldTypeOption) => (
+          <ListRow
+            key={type.value}
+            icon={type.icon as IconName}
+            title={type.label}
+            checked={selectedType === type.value}
+            onPress={() => onSelect(type.value as CustomFieldType)}
+          />
+        ))}
+      </View>
+    </ModalSheet>
   );
 });
 
 // Unit selection list for the Number field type. Same shape as
-// TypeSelectionDialog above (own Dialog + own Portal, mounted only while
-// open) - a Menu anchored inside FieldFormDialog's own Dialog was tried
-// first, but nesting two react-native-paper Modals (Dialog + Menu) leaves
-// the outer Dialog deaf to touches the second time the Menu closes, a known
-// RN/Android nested-Modal issue. Stacking a separate Portal avoids it.
+// TypeSelectionDialog above, mounted only while open.
 const UnitSelectionDialog = memo(function UnitSelectionDialog({
   visible,
   onDismiss,
@@ -785,94 +702,49 @@ const UnitSelectionDialog = memo(function UnitSelectionDialog({
   onSelectCustom,
   selectedUnit,
   isCustom,
-  theme,
   t,
 }: any) {
   const renderItem = (label: string, isSelected: boolean, onPress: () => void, key: string) => (
-    <Pressable
-      key={key}
-      onPress={onPress}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        paddingVertical: 10,
-        paddingHorizontal: 20,
-        backgroundColor: isSelected ? theme.colors.primaryContainer : "transparent",
-      }}
-    >
-      <Text
-        variant="bodyMedium"
-        style={{
-          flex: 1,
-          color: isSelected ? theme.colors.primary : theme.colors.onSurface,
-          fontWeight: isSelected ? "600" : "400",
-        }}
-      >
-        {label}
-      </Text>
-      {isSelected && <Icon source="check" size={18} color={theme.colors.primary} />}
-    </Pressable>
+    <ListRow key={key} title={label} checked={isSelected} onPress={onPress} />
   );
 
   return (
-    <Portal>
-      <Dialog visible={visible} onDismiss={onDismiss} style={[MODAL_SHAPE_STYLE, { maxHeight: "70%" }]}>
-        <ModalTitle style={MODAL_TITLE_STYLE} numberOfLines={1}>
-          {t("protocol.selectUnit")}
-        </ModalTitle>
-        <Dialog.ScrollArea style={[{ paddingHorizontal: 0 }, MODAL_SCROLL_AREA_STYLE]}>
-          <ScrollView contentContainerStyle={{ paddingVertical: 8 }}>
-            {renderItem(t("protocol.noUnit"), !isCustom && !selectedUnit, () => onSelectUnit(undefined), "none")}
-            {CURATED_UNITS.map((u) =>
-              renderItem(u, !isCustom && selectedUnit === u, () => onSelectUnit(u), u),
-            )}
-            {renderItem(t("protocol.customUnit"), isCustom, onSelectCustom, "custom")}
-          </ScrollView>
-        </Dialog.ScrollArea>
-        <ModalActions confirmLabel={t("common.close")} onConfirm={onDismiss} />
-      </Dialog>
-    </Portal>
+    <ModalSheet
+      visible={visible}
+      title={t("protocol.selectUnit")}
+      onDismiss={onDismiss}
+      footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+    >
+      <View>
+        {renderItem(t("protocol.noUnit"), !isCustom && !selectedUnit, () => onSelectUnit(undefined), "none")}
+        {CURATED_UNITS.map((u) =>
+          renderItem(u, !isCustom && selectedUnit === u, () => onSelectUnit(u), u),
+        )}
+        {renderItem(t("protocol.customUnit"), isCustom, onSelectCustom, "custom")}
+      </View>
+    </ModalSheet>
   );
 });
 
-// Options manager for radio/checkbox fields, extracted out of the inline
-// tertiaryContainer block (which used to render OptionsListInput directly in
-// the field dialog, including every option's description input, and made
-// the dialog very tall/cluttered). Same nested Dialog + own Portal pattern
-// as TypeSelectionDialog/UnitSelectionDialog above, mounted only while open.
+// Options manager for radio/checkbox fields, kept out of the field dialog so
+// that one stays short. Mounted only while open.
 const OptionsManagerDialog = memo(function OptionsManagerDialog({
   visible,
   onDismiss,
   options,
   onChange,
   placeholder,
-  theme,
   t,
 }: any) {
-  const { scrollViewRef, handleFocus } = useScrollToInput();
   return (
-    <Portal>
-      <Dialog visible={visible} onDismiss={onDismiss} style={[MODAL_SHAPE_STYLE, { maxHeight: "80%" }]}>
-        <ModalTitle style={MODAL_TITLE_STYLE} numberOfLines={1}>
-          {t("protocol.manageOptions")}
-        </ModalTitle>
-        <Dialog.ScrollArea style={[{ paddingHorizontal: 0 }, MODAL_SCROLL_AREA_STYLE]}>
-          <ScrollView
-            ref={scrollViewRef}
-            contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 8 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <OptionsListInput
-              value={options}
-              onChange={onChange}
-              onFocus={handleFocus}
-              placeholder={placeholder}
-            />
-          </ScrollView>
-        </Dialog.ScrollArea>
-        <ModalActions confirmLabel={t("common.close")} onConfirm={onDismiss} />
-      </Dialog>
-    </Portal>
+    <ModalSheet
+      visible={visible}
+      title={t("protocol.manageOptions")}
+      onDismiss={onDismiss}
+      footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+    >
+      <OptionsListInput value={options} onChange={onChange} placeholder={placeholder} />
+    </ModalSheet>
   );
 });
 
@@ -880,14 +752,12 @@ const OptionsManagerDialog = memo(function OptionsManagerDialog({
 // itself (below) to add/edit each sub-field, with the field-type list
 // filtered to exclude "repeatable_group" (no nesting - a group's sub-fields
 // mirror the kernel's DynamicGroupRule.itemFields, which never contains
-// another dynamic group). Same nested Dialog + own Portal pattern as
-// OptionsManagerDialog above, mounted only while open.
+// another dynamic group). Mounted only while open.
 const ItemFieldsManagerDialog = memo(function ItemFieldsManagerDialog({
   visible,
   onDismiss,
   itemFields,
   onChange,
-  theme,
   t,
 }: any) {
   const [subFieldDialogVisible, setSubFieldDialogVisible] = useState(false);
@@ -949,60 +819,32 @@ const ItemFieldsManagerDialog = memo(function ItemFieldsManagerDialog({
 
   return (
     <>
-      <Portal>
-        <Dialog visible={visible} onDismiss={onDismiss} style={[MODAL_SHAPE_STYLE, { maxHeight: "80%" }]}>
-          <ModalTitle style={MODAL_TITLE_STYLE} numberOfLines={1}>
-            {t("protocol.manageItemFields")}
-          </ModalTitle>
-          <Dialog.ScrollArea style={[{ paddingHorizontal: 0 }, MODAL_SCROLL_AREA_STYLE]}>
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 8 }}>
-              {itemFields.map((field: CustomFieldConfig, index: number) => {
-                const fieldType = itemFieldTypes.find((ft: FieldTypeOption) => ft.value === field.type);
-                return (
-                  <Card key={field.key} mode="contained" style={styles.fieldCard}>
-                    <Card.Content>
-                      <View style={styles.fieldRow}>
-                        <IconButton
-                          icon={fieldType?.icon || "help-circle-outline"}
-                          size={20}
-                          iconColor={theme.colors.onSurfaceVariant}
-                          style={{ margin: 0, marginRight: 4 }}
-                        />
-                        <View style={{ flex: 1 }}>
-                          <Text variant="bodyMedium" style={{ fontWeight: "600" }}>
-                            {field.label}
-                            {field.required && <Text style={{ color: theme.colors.error }}> *</Text>}
-                          </Text>
-                          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                            {fieldType?.label || field.type}
-                          </Text>
-                        </View>
-                        <View style={styles.fieldActions}>
-                          <IconButton accessibilityLabel={t("common.edit")} icon="pencil" size={20} onPress={() => openEditSubField(index)} />
-                          <IconButton accessibilityLabel={t("common.delete")} icon="delete" size={20} onPress={() => deleteSubField(index)} />
-                        </View>
-                      </View>
-                    </Card.Content>
-                  </Card>
-                );
-              })}
-              {itemFields.length === 0 && (
-                <Text
-                  variant="bodySmall"
-                  style={{ color: theme.colors.onSurfaceVariant, marginBottom: 8 }}
-                >
-                  {t("protocol.noItemFieldsAdded")}
-                </Text>
-              )}
-              <Button mode="text" icon="plus" onPress={openAddSubField} style={{ marginTop: 8 }}>
-                {t("protocol.addItemField")}
-              </Button>
-            </ScrollView>
-          </Dialog.ScrollArea>
-          <ModalActions confirmLabel={t("common.close")} onConfirm={onDismiss} />
-        </Dialog>
-      </Portal>
+      <ModalSheet
+        visible={visible}
+        title={t("protocol.manageItemFields")}
+        onDismiss={onDismiss}
+        footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+      >
+        {itemFields.length === 0 ? (
+          <EmptyState message={t("protocol.noItemFieldsAdded")} />
+        ) : (
+          <View>
+            {itemFields.map((field: CustomFieldConfig, index: number) => (
+              <FieldRow
+                key={field.key}
+                field={field}
+                fieldType={itemFieldTypes.find((ft: FieldTypeOption) => ft.value === field.type)}
+                onEdit={() => openEditSubField(index)}
+                onDelete={() => deleteSubField(index)}
+                t={t}
+              />
+            ))}
+          </View>
+        )}
+        <Button variant="link" icon="plus" label={t("protocol.addItemField")} onPress={openAddSubField} />
+      </ModalSheet>
 
+      {/* After the sheet above, so it opens on top of it. */}
       {subFieldDialogVisible && (
         <FieldFormDialog
           visible={subFieldDialogVisible}
@@ -1011,7 +853,6 @@ const ItemFieldsManagerDialog = memo(function ItemFieldsManagerDialog({
           fieldData={subFieldFormData}
           onFieldDataChange={setSubFieldFormData}
           isEdit={subFieldEditIndex !== null}
-          theme={theme}
           getFieldTypes={getItemFieldTypes}
           t={t}
         />
@@ -1020,44 +861,23 @@ const ItemFieldsManagerDialog = memo(function ItemFieldsManagerDialog({
   );
 });
 
-// Validation popup, styled like the app's standard alert (DialogProvider in
-// hooks/use-dialog.tsx). Can't reuse useAlertDialog()'s alert() directly:
-// its Portal is mounted once at the app root (app/_layout.tsx), and Paper's
-// PortalManager stacks portals in mount order without reordering on update
-// (node_modules/react-native-paper/src/components/Portal/PortalManager.tsx)
-// - so it would always render *behind* this dialog's own Portal, invisible.
-// Nesting it here (like TypeSelectionDialog above) guarantees it stacks on
-// top, while looking identical to the app-wide alert.
+// Validation popup of the field form. Not useAlertDialog()'s alert(): that one
+// is mounted at the app root, and Paper stacks portals in mount order, so it
+// would render behind the form's sheet. Mounted only while there is a message.
 const FieldValidationAlert = memo(function FieldValidationAlert({
   message,
   onDismiss,
-  theme,
   t,
 }: any) {
   return (
-    <Portal>
-      <Dialog
-        visible={!!message}
-        onDismiss={onDismiss}
-        style={[MODAL_SHAPE_STYLE, { backgroundColor: theme.colors.surface }]}
-      >
-        <ModalTitle
-          numberOfLines={1}
-          style={[MODAL_TITLE_STYLE, { color: theme.colors.onSurface, textAlign: "justify" }]}
-        >
-          {t("common.error")}
-        </ModalTitle>
-        <ModalBody>
-          <Text
-            variant="bodyMedium"
-            style={{ color: theme.colors.onSurfaceVariant, textAlign: "justify" }}
-          >
-            {message}
-          </Text>
-        </ModalBody>
-        <ModalActions confirmLabel="OK" onConfirm={onDismiss} />
-      </Dialog>
-    </Portal>
+    <ModalSheet
+      visible={!!message}
+      title={t("common.error")}
+      onDismiss={onDismiss}
+      footer={<ModalFooter variant="confirm" confirm={{ label: "OK", onPress: onDismiss }} />}
+    >
+      <AppText color="textSecondary">{message}</AppText>
+    </ModalSheet>
   );
 });
 
@@ -1069,7 +889,6 @@ function FieldFormDialog({
   fieldData,
   onFieldDataChange,
   isEdit,
-  theme,
   getFieldTypes,
   t,
 }: any) {
@@ -1112,7 +931,6 @@ function FieldFormDialog({
   const needsUnit = fieldData.type === "number";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const fieldTypes = useMemo(() => getFieldTypes(), [t]);
-  const { scrollViewRef, handleFocus } = useScrollToInput();
 
   // Dismiss any leftover validation popup when a different field is opened.
   useEffect(() => {
@@ -1212,371 +1030,245 @@ function FieldFormDialog({
     setUnitDialogVisible(false);
   }, []);
 
+  const typeOption = fieldTypes.find((ft: FieldTypeOption) => ft.value === fieldData.type);
+
+  // The nested pickers come after the form's sheet, mounted only while open,
+  // so each one opens on top and the form never closes while picking.
   return (
-    <Portal>
-      {/* No KeyboardAvoidingView: the dialog keeps a fixed height
-          (FIELD_DIALOG_MAX_HEIGHT, calculated once, not recalculated
-          when the keyboard opens) instead of shrinking/growing as the
-          keyboard appears. useScrollToInput (via scrollViewRef/handleFocus)
-          already takes care of keeping the focused field visible through scrolling. */}
-      <Dialog
+    <>
+      <ModalSheet
         visible={visible}
+        title={isEdit ? t("protocol.editField") : t("protocol.newField")}
         onDismiss={onDismiss}
-        style={[MODAL_SHAPE_STYLE, { maxHeight: FIELD_DIALOG_MAX_HEIGHT }]}
+        footer={
+          <ModalFooter
+            variant="form"
+            confirm={{ label: t("common.save"), onPress: validateAndSave }}
+            cancel={{ label: t("common.cancel"), onPress: onDismiss }}
+          />
+        }
       >
-        <ModalTitle style={MODAL_TITLE_STYLE} numberOfLines={1}>
-          {isEdit ? t("protocol.editField") : t("protocol.newField")}
-        </ModalTitle>
-        <Dialog.ScrollArea style={MODAL_SCROLL_AREA_STYLE}>
-          <ScrollView
-            ref={scrollViewRef}
-            contentContainerStyle={{ paddingHorizontal: 24 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <TextInput
-              key={labelInput.resetKey}
-              mode="outlined"
-              label={t("protocol.fieldLabel") + " *"}
-              {...labelInput.inputProps}
-              onFocus={(e: any) => {
-                labelInput.onFocus();
-                handleFocus(e);
-              }}
-              placeholder={t("protocol.fieldLabelPlaceholder")}
-              autoCorrect={false}
-              spellCheck={false}
-              autoComplete="off"
-              importantForAutofill="no"
-              style={styles.dialogInput}
-            />
+        <TextField
+          key={labelInput.resetKey}
+          label={t("protocol.fieldLabel") + " *"}
+          value={labelInput.value}
+          onChangeText={labelInput.inputProps.onChangeText}
+          placeholder={t("protocol.fieldLabelPlaceholder")}
+          autoCorrect={false}
+          spellCheck={false}
+          autoComplete="off"
+          importantForAutofill="no"
+        />
 
+        <Button
+          variant="secondary"
+          icon={(fieldData.type ? typeOption?.icon : "format-list-bulleted-type") as IconName}
+          label={fieldData.type ? (typeOption?.label ?? fieldData.type) : t("protocol.selectType")}
+          onPress={() => setTypeDialogVisible(true)}
+        />
+
+        {needsDescription && (
+          <TextField
+            key={descriptionInput.resetKey}
+            label={t("protocol.fieldDescription")}
+            value={descriptionInput.value}
+            onChangeText={descriptionInput.inputProps.onChangeText}
+            placeholder={t("protocol.fieldDescriptionPlaceholder")}
+            multiline
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete="off"
+            importantForAutofill="no"
+          />
+        )}
+
+        {needsOptions && (
+          <View style={styles.group}>
+            <AppText variant="small">{t("protocol.options") + " *"}</AppText>
             <Button
-              mode="outlined"
-              onPress={() => setTypeDialogVisible(true)}
-              contentStyle={{ justifyContent: "flex-start" }}
-              icon={
-                fieldData.type
-                  ? fieldTypes.find(
-                      (t: FieldTypeOption) => t.value === fieldData.type,
-                    )?.icon
-                  : "format-list-bulleted-type"
-              }
-              style={[styles.dialogInput, { width: "100%", borderRadius: BUTTON_RADIUS }]}
-            >
-              {fieldData.type
-                ? fieldTypes.find(
-                    (ft: FieldTypeOption) => ft.value === fieldData.type,
-                  )?.label
-                : t("protocol.selectType")}
-            </Button>
+              variant="secondary"
+              icon="format-list-bulleted"
+              label={`${t("protocol.manageOptions")} (${fieldData.options?.length || 0})`}
+              onPress={() => setOptionsDialogVisible(true)}
+            />
+            <AppText variant="small" color="textSecondary" numberOfLines={1}>
+              {fieldData.options?.length
+                ? fieldData.options.map((o: CustomFieldOption) => o.value).join(", ")
+                : t("protocol.noOptionsAdded")}
+            </AppText>
+          </View>
+        )}
 
-            {/* Type Selection Dialog: a second Dialog layered on top, so
-                "Novo Campo" never closes/reopens while picking a type (that
-                round-trip was the source of several stale-state bugs when
-                this used to navigate to a full-screen route instead).
-                Only mounted while open - see TypeSelectionDialog above. */}
-            {typeDialogVisible && (
-              <TypeSelectionDialog
-                visible={typeDialogVisible}
-                onDismiss={() => setTypeDialogVisible(false)}
-                fieldTypes={fieldTypes}
-                selectedType={fieldData.type}
-                onSelect={handleTypeSelect}
-                theme={theme}
-                t={t}
-              />
+        {needsItemFields && (
+          <View style={styles.group}>
+            <AppText variant="small">{t("protocol.itemFields") + " *"}</AppText>
+            <Button
+              variant="secondary"
+              icon="format-list-group"
+              label={`${t("protocol.manageItemFields")} (${fieldData.itemFields?.length || 0})`}
+              onPress={() => setItemFieldsDialogVisible(true)}
+            />
+            <AppText variant="small" color="textSecondary" numberOfLines={1}>
+              {fieldData.itemFields?.length
+                ? fieldData.itemFields.map((f: CustomFieldConfig) => f.label).join(", ")
+                : t("protocol.noItemFieldsAdded")}
+            </AppText>
+          </View>
+        )}
+
+        {(needsMin || needsMax) && (
+          <View style={styles.limits}>
+            {needsMin && (
+              <View style={styles.flex}>
+                <TextField
+                  key={minInput.resetKey}
+                  label={t("protocol.minimum")}
+                  value={minInput.value}
+                  onChangeText={minInput.inputProps.onChangeText}
+                  keyboardType="numbers-and-punctuation"
+                  autoComplete="off"
+                  importantForAutofill="no"
+                />
+              </View>
             )}
+            {needsMax && (
+              <View style={styles.flex}>
+                <TextField
+                  key={maxInput.resetKey}
+                  label={
+                    fieldData.type === "rating"
+                      ? t("protocol.maximum") + " *"
+                      : t("protocol.maximum")
+                  }
+                  value={maxInput.value}
+                  onChangeText={maxInput.inputProps.onChangeText}
+                  keyboardType="numeric"
+                  autoComplete="off"
+                  importantForAutofill="no"
+                />
+              </View>
+            )}
+          </View>
+        )}
 
-            {needsDescription && (
-              <TextInput
-                key={descriptionInput.resetKey}
-                mode="outlined"
-                label={t("protocol.fieldDescription")}
-                {...descriptionInput.inputProps}
-                onFocus={(e: any) => {
-                  descriptionInput.onFocus();
-                  handleFocus(e);
-                }}
-                placeholder={t("protocol.fieldDescriptionPlaceholder")}
-                multiline
-                numberOfLines={2}
+        {needsUnit && (
+          <>
+            <Button
+              variant="secondary"
+              label={
+                unitIsCustom
+                  ? t("protocol.customUnit")
+                  : fieldData.unit
+                    ? fieldData.unit
+                    : t("protocol.selectUnit")
+              }
+              onPress={() => setUnitDialogVisible(true)}
+            />
+            {unitIsCustom && (
+              <TextField
+                key={unitInput.resetKey}
+                label={t("protocol.customUnit")}
+                value={unitInput.value}
+                onChangeText={unitInput.inputProps.onChangeText}
+                placeholder={t("protocol.customUnitPlaceholder")}
                 autoCorrect={false}
                 spellCheck={false}
                 autoComplete="off"
                 importantForAutofill="no"
-                style={styles.dialogInput}
               />
             )}
+          </>
+        )}
 
-            {needsOptions && (
-              <View style={styles.dialogInput}>
-                <Text
-                  variant="bodyMedium"
-                  style={{ marginBottom: 8, color: theme.colors.onSurface }}
-                >
-                  {t("protocol.options") + " *"}
-                </Text>
-                <Button
-                  mode="outlined"
-                  icon="format-list-bulleted"
-                  onPress={() => setOptionsDialogVisible(true)}
-                  contentStyle={{ justifyContent: "flex-start" }}
-                  style={{ width: "100%", borderRadius: BUTTON_RADIUS }}
-                >
-                  {`${t("protocol.manageOptions")} (${fieldData.options?.length || 0})`}
-                </Button>
-                <Text
-                  variant="bodySmall"
-                  numberOfLines={1}
-                  style={{ marginTop: 6, color: theme.colors.onSurfaceVariant }}
-                >
-                  {fieldData.options?.length
-                    ? fieldData.options.map((o: CustomFieldOption) => o.value).join(", ")
-                    : t("protocol.noOptionsAdded")}
-                </Text>
+        <View style={styles.group}>
+          <AppText variant="small">{t("protocol.requiredField")}</AppText>
+          <ChipGroup
+            options={[
+              { value: "no", label: t("common.no") },
+              { value: "yes", label: t("common.yes") },
+            ]}
+            value={fieldData.required ? "yes" : "no"}
+            onChange={(value) => onFieldDataChange({ ...fieldData, required: value === "yes" })}
+          />
+        </View>
+      </ModalSheet>
 
-                {/* Own Dialog + own Portal (see OptionsManagerDialog above),
-                    only mounted while open - same pattern as
-                    TypeSelectionDialog/UnitSelectionDialog. */}
-                {optionsDialogVisible && (
-                  <OptionsManagerDialog
-                    visible={optionsDialogVisible}
-                    onDismiss={() => setOptionsDialogVisible(false)}
-                    options={fieldData.options || EMPTY_OPTIONS}
-                    onChange={handleOptionsChange}
-                    placeholder={t("protocol.optionsPlaceholder")}
-                    theme={theme}
-                    t={t}
-                  />
-                )}
-              </View>
-            )}
-
-            {needsItemFields && (
-              <View style={styles.dialogInput}>
-                <Text
-                  variant="bodyMedium"
-                  style={{ marginBottom: 8, color: theme.colors.onSurface }}
-                >
-                  {t("protocol.itemFields") + " *"}
-                </Text>
-                <Button
-                  mode="outlined"
-                  icon="format-list-group"
-                  onPress={() => setItemFieldsDialogVisible(true)}
-                  contentStyle={{ justifyContent: "flex-start" }}
-                  style={{ width: "100%", borderRadius: BUTTON_RADIUS }}
-                >
-                  {`${t("protocol.manageItemFields")} (${fieldData.itemFields?.length || 0})`}
-                </Button>
-                <Text
-                  variant="bodySmall"
-                  numberOfLines={1}
-                  style={{ marginTop: 6, color: theme.colors.onSurfaceVariant }}
-                >
-                  {fieldData.itemFields?.length
-                    ? fieldData.itemFields.map((f: CustomFieldConfig) => f.label).join(", ")
-                    : t("protocol.noItemFieldsAdded")}
-                </Text>
-
-                {/* Own Dialog + own Portal (see ItemFieldsManagerDialog above),
-                    only mounted while open - same pattern as OptionsManagerDialog. */}
-                {itemFieldsDialogVisible && (
-                  <ItemFieldsManagerDialog
-                    visible={itemFieldsDialogVisible}
-                    onDismiss={() => setItemFieldsDialogVisible(false)}
-                    itemFields={fieldData.itemFields || EMPTY_ITEM_FIELDS}
-                    onChange={handleItemFieldsChange}
-                    theme={theme}
-                    t={t}
-                  />
-                )}
-              </View>
-            )}
-
-            {(needsMin || needsMax) && (
-              <View style={styles.row}>
-                {needsMin && (
-                  <TextInput
-                    key={minInput.resetKey}
-                    mode="outlined"
-                    label={t("protocol.minimum")}
-                    {...minInput.inputProps}
-                    onFocus={(e: any) => {
-                      minInput.onFocus();
-                      handleFocus(e);
-                    }}
-                    keyboardType="numbers-and-punctuation"
-                    autoComplete="off"
-                    importantForAutofill="no"
-                    style={[styles.dialogInput, { flex: 1, marginRight: 8 }]}
-                  />
-                )}
-                {needsMax && (
-                  <TextInput
-                    key={maxInput.resetKey}
-                    mode="outlined"
-                    label={
-                      fieldData.type === "rating"
-                        ? t("protocol.maximum") + " *"
-                        : t("protocol.maximum")
-                    }
-                    {...maxInput.inputProps}
-                    onFocus={(e: any) => {
-                      maxInput.onFocus();
-                      handleFocus(e);
-                    }}
-                    keyboardType="numeric"
-                    autoComplete="off"
-                    importantForAutofill="no"
-                    style={[styles.dialogInput, { flex: 1 }]}
-                  />
-                )}
-              </View>
-            )}
-
-            {needsUnit && (
-              <>
-                <Button
-                  mode="outlined"
-                  onPress={() => setUnitDialogVisible(true)}
-                  contentStyle={{ justifyContent: "flex-start" }}
-                  style={[styles.dialogInput, { width: "100%", borderRadius: BUTTON_RADIUS }]}
-                >
-                  {unitIsCustom
-                    ? t("protocol.customUnit")
-                    : fieldData.unit
-                      ? fieldData.unit
-                      : t("protocol.selectUnit")}
-                </Button>
-
-                {/* Own Dialog + own Portal (see UnitSelectionDialog above),
-                    only mounted while open - same pattern as
-                    TypeSelectionDialog, avoids nesting a Menu's Modal
-                    inside this Dialog's Modal. */}
-                {unitDialogVisible && (
-                  <UnitSelectionDialog
-                    visible={unitDialogVisible}
-                    onDismiss={() => setUnitDialogVisible(false)}
-                    onSelectUnit={handleUnitSelect}
-                    onSelectCustom={handleCustomUnitSelect}
-                    selectedUnit={fieldData.unit}
-                    isCustom={unitIsCustom}
-                    theme={theme}
-                    t={t}
-                  />
-                )}
-                {unitIsCustom && (
-                  <TextInput
-                    key={unitInput.resetKey}
-                    mode="outlined"
-                    label={t("protocol.customUnit")}
-                    {...unitInput.inputProps}
-                    onFocus={(e: any) => {
-                      unitInput.onFocus();
-                      handleFocus(e);
-                    }}
-                    placeholder={t("protocol.customUnitPlaceholder")}
-                    autoCorrect={false}
-                    spellCheck={false}
-                    autoComplete="off"
-                    importantForAutofill="no"
-                    style={styles.dialogInput}
-                  />
-                )}
-              </>
-            )}
-
-            <Text
-              variant="labelLarge"
-              style={{ marginTop: 8, marginBottom: 8 }}
-            >
-              {t("protocol.requiredField")}
-            </Text>
-            <SegmentedButtons
-              theme={SEGMENTED_BUTTONS_SHAPE_THEME}
-              value={fieldData.required ? "yes" : "no"}
-              onValueChange={(value) =>
-                onFieldDataChange({ ...fieldData, required: value === "yes" })
-              }
-              buttons={[
-                { value: "no", label: t("common.no") },
-                { value: "yes", label: t("common.yes") },
-              ]}
-              style={styles.dialogInput}
-            />
-          </ScrollView>
-        </Dialog.ScrollArea>
-        <ModalActions
-          cancelLabel={t("common.cancel")}
-          onCancel={onDismiss}
-          confirmLabel={t("common.save")}
-          onConfirm={validateAndSave}
+      {typeDialogVisible && (
+        <TypeSelectionDialog
+          visible={typeDialogVisible}
+          onDismiss={() => setTypeDialogVisible(false)}
+          fieldTypes={fieldTypes}
+          selectedType={fieldData.type}
+          onSelect={handleTypeSelect}
+          t={t}
         />
-      </Dialog>
+      )}
+      {needsOptions && optionsDialogVisible && (
+        <OptionsManagerDialog
+          visible={optionsDialogVisible}
+          onDismiss={() => setOptionsDialogVisible(false)}
+          options={fieldData.options || EMPTY_OPTIONS}
+          onChange={handleOptionsChange}
+          placeholder={t("protocol.optionsPlaceholder")}
+          t={t}
+        />
+      )}
+      {needsItemFields && itemFieldsDialogVisible && (
+        <ItemFieldsManagerDialog
+          visible={itemFieldsDialogVisible}
+          onDismiss={() => setItemFieldsDialogVisible(false)}
+          itemFields={fieldData.itemFields || EMPTY_ITEM_FIELDS}
+          onChange={handleItemFieldsChange}
+          t={t}
+        />
+      )}
+      {needsUnit && unitDialogVisible && (
+        <UnitSelectionDialog
+          visible={unitDialogVisible}
+          onDismiss={() => setUnitDialogVisible(false)}
+          onSelectUnit={handleUnitSelect}
+          onSelectCustom={handleCustomUnitSelect}
+          selectedUnit={fieldData.unit}
+          isCustom={unitIsCustom}
+          t={t}
+        />
+      )}
       {!!validationMessage && (
         <FieldValidationAlert
           message={validationMessage}
           onDismiss={() => setValidationMessage("")}
-          theme={theme}
           t={t}
         />
       )}
-    </Portal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  flex: {
     flex: 1,
   },
-  content: {
-    padding: 16,
-  },
-  card: {
-    marginBottom: 16,
-  },
-  input: {
-    marginBottom: 12,
-  },
-  sectionCard: {
-    marginBottom: 16,
+  guidanceTitle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.two,
   },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingLeft: 16,
-    minHeight: 72,
+    gap: spacing.two,
   },
-  sectionHeaderTitle: {
-    flex: 1,
-    paddingRight: 16,
-  },
-  fieldCard: {
-    marginBottom: 8,
-  },
-  fieldRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  badge: {
+    alignItems: "flex-start",
   },
   fieldActions: {
     flexDirection: "row",
   },
-  addSectionButton: {
-    marginBottom: 16,
+  group: {
+    gap: spacing.two,
   },
-  dialogInput: {
-    marginBottom: 12,
-  },
-  row: {
+  limits: {
     flexDirection: "row",
-  },
-  checkRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginVertical: 12,
+    gap: spacing.two,
   },
 });
