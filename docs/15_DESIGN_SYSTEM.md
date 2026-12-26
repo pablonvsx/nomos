@@ -114,7 +114,7 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | Component | Specification | Replaces or affects |
 |---|---|---|
 | `Button` | Height 48, radius 14, `smallBold`. `primary` (fill), `secondary` (`surfaceRaised` + border), `link` (transparent, `primarySoft`), `destructive` (`danger` fill, `onStatus` text). Pressed opacity 0.8, disabled 0.4, busy label while saving | Paper `Button` |
-| `Card` | `surface`, hairline `border`, radius 20, padding 16, gap 8, optional `subtitle` title with an optional information button at its end. With a press action, pressed opacity 0.8; as a selectable option, 2 px `primary` border when chosen | Paper `Card` |
+| `Card` | `surface`, hairline `border`, radius 20, padding 16, gap 8, optional `subtitle` title with an optional button at its end: information, or an action such as edit or add, which may be disabled. With a press action, pressed opacity 0.8; as a selectable option, 2 px `primary` border when chosen | Paper `Card` |
 | `Chip`, `ChipGroup`, `MultiChipGroup`, `RemovableChip` | Height 40, round. Off: `surfaceRaised` + border. On: `primary` + `onPrimary`. Tap again clears a single choice where the field is optional. A removable chip holds a typed item and a close button. A chip without a press only shows its label. A choice that is not possible right now is disabled at 0.4. Options without a description are chips; options with one are selectable `ListRow`s | `SurveySelect`, `SurfaceCoverInput`, option chips |
 | `TextField` | `small` label above, optional hint and unit, box 48, radius 12, `surfaceRaised`, `borderStrong`; `danger` border and message on error (the border alone when one message covers several fields); optional 48 icon action at the end of the box. The label may be left out where the screen already shows it | Paper `TextInput` |
 | `SelectField` | Looks like `TextField`, opens a modal | Pickers |
@@ -126,7 +126,7 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `ProgressBar` | Height 8, round, `surfaceRaised` track, `primary` fill, `warning` or `danger` as a limit gets close | Paper `ProgressBar` |
 | `EmptyState` | Optional `subtitle` title and one sentence in `textSecondary` saying what to do | Empty lists |
 | `MapButton` | Round, 48, `surface`, `primary` icon, with a shadow (section 3); the two jump buttons of long forms use it too | Floating `IconButton` over the maps and `ScrollJumpButtons` |
-| `IconAction` | Bare 20 icon in a 48 touch area, `primarySoft` by default, `danger` to delete; always with an accessibility label | Paper `IconButton` for info, edit and delete |
+| `IconAction` | Bare 20 icon in a 48 touch area, `primarySoft` by default, `danger` to delete; always with an accessibility label; disabled at 0.4 | Paper `IconButton` for info, edit and delete |
 | `CollapsibleSection` | Top `border`, 48 header with chevron, `smallBold` title, badge while closed and optional information button | Collapsible parts of the survey cards |
 | Navigation frame | Header on `background` with no shadow line; tab bar on `surface` with a top `border`; active tab `primarySoft` | `app/_layout.tsx`, `app/(tabs)/_layout.tsx` |
 

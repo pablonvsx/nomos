@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, View, type ViewProps } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
+import type { IconName } from "@/components/ui/Button";
 import { IconAction } from "@/components/ui/IconAction";
 import { borderWidth, opacity, radius, size, spacing, typography } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
@@ -10,15 +11,18 @@ export type CardProps = ViewProps & {
   title?: string;
   /** An information button at the end of the title. */
   info?: { onPress: () => void; accessibilityLabel: string };
+  /** An icon button at the end of the title, such as edit or add. */
+  action?: { icon: IconName; onPress: () => void; accessibilityLabel: string; disabled?: boolean };
   /** Makes the whole card a button. */
   onPress?: () => void;
   /** Makes a pressable card one option of a single choice, outlined when chosen. */
   selected?: boolean;
 };
 
-export function Card({ title, info, onPress, selected, style, children, ...rest }: CardProps) {
+export function Card({ title, info, action, onPress, selected, style, children, ...rest }: CardProps) {
   const tokens = useTokens();
   const option = selected !== undefined;
+  const titleButton = info ? { icon: "information-outline" as const, ...info } : action;
 
   const look = [
     styles.card,
@@ -28,17 +32,12 @@ export function Card({ title, info, onPress, selected, style, children, ...rest 
   ];
   const content = (
     <>
-      {title && info ? (
+      {title && titleButton ? (
         <View style={styles.titleRow}>
           <AppText variant="subtitle" style={styles.title}>
             {title}
           </AppText>
-          <IconAction
-            icon="information-outline"
-            onPress={info.onPress}
-            accessibilityLabel={info.accessibilityLabel}
-            style={styles.info}
-          />
+          <IconAction {...titleButton} style={styles.titleButton} />
         </View>
       ) : title ? (
         <AppText variant="subtitle">{title}</AppText>
@@ -83,7 +82,7 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
   },
-  info: {
+  titleButton: {
     // The touch area is taller than the title and must not stretch its row.
     marginVertical: -(size.control - typography.subtitle.lineHeight) / 2,
     marginRight: -spacing.two,

@@ -1,13 +1,18 @@
 import React, { useCallback, useState } from "react";
 import { View, FlatList, StyleSheet } from "react-native";
-import { Text, Card, Button, ActivityIndicator, useTheme as usePaperTheme } from "react-native-paper";
+import { ActivityIndicator } from "react-native-paper";
+import { AppText } from "@/components/ui/AppText";
 import { useLocalSearchParams, useFocusEffect, useRouter, Stack } from "expo-router";
 import { useAlertDialog } from "@/hooks/use-dialog";
 import { useI18n } from "@/contexts/i18n-context";
 import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
 import { getRejectedPointsByProject, returnPointToPending } from "@/db/queries/points";
 import { deletePointPermanently } from "@/core/points/delete-point-media";
-import { BUTTON_RADIUS } from "@/constants/shape";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { maxWidth, spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 import { useMapData } from "@/contexts/map-data-context";
 import { getProjectById } from "@/db/queries/projects";
 import { getProjectActionVisibility } from "@/core/project-sharing/action-visibility";
@@ -18,7 +23,7 @@ export default function ProjectRejectedScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { clearMapData } = useMapData();
-  const paperTheme = usePaperTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const { alert, confirm } = useAlertDialog();
   const bottomPadding = useBottomContentPadding();
@@ -95,71 +100,50 @@ export default function ProjectRejectedScreen() {
   };
 
   const renderItem = ({ item }: { item: Point }) => (
-    <Card
-      style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}
-      mode="elevated"
-      onPress={() => openPointDetails(item)}
-    >
-      <Card.Content>
-        <Text variant="titleMedium" style={{ fontWeight: "bold" }}>
-          {getPointDisplayLabel(item)}
-        </Text>
-        <Text variant="bodySmall" style={{ color: paperTheme.colors.onSurfaceVariant, marginTop: 4 }}>
+    <Card title={getPointDisplayLabel(item)} onPress={() => openPointDetails(item)}>
+      {item.rejection_reason ? (
+        <AppText variant="small" color="textSecondary">
           {item.rejection_reason}
-        </Text>
-        <Button
-          mode="outlined"
-          icon="eye-outline"
-          onPress={() => openPointDetails(item)}
-          disabled={busyId !== null}
-          style={[styles.viewButton, { borderRadius: BUTTON_RADIUS }]}
-        >
-          {t("pointApproval.viewPointData")}
-        </Button>
-        <Button
-          mode="outlined"
-          icon="undo"
-          onPress={() => handleReturnToQueue(item)}
-          loading={busyId === item.id}
-          disabled={busyId !== null}
-          style={[styles.returnButton, { borderRadius: BUTTON_RADIUS }]}
-        >
-          {t("pointApproval.returnToQueue")}
-        </Button>
-        <Button
-          mode="outlined"
-          textColor={paperTheme.colors.error}
-          onPress={() => handleDelete(item)}
-          loading={busyId === item.id}
-          disabled={busyId !== null}
-          style={[styles.deleteButton, { borderRadius: BUTTON_RADIUS }]}
-        >
-          {t("pointApproval.deletePermanently")}
-        </Button>
-      </Card.Content>
+        </AppText>
+      ) : null}
+      <Button
+        variant="secondary"
+        icon="eye-outline"
+        label={t("pointApproval.viewPointData")}
+        onPress={() => openPointDetails(item)}
+        disabled={busyId !== null}
+      />
+      <Button
+        variant="secondary"
+        icon="undo"
+        label={t("pointApproval.returnToQueue")}
+        onPress={() => handleReturnToQueue(item)}
+        busy={busyId === item.id}
+        disabled={busyId !== null}
+      />
+      <Button
+        variant="destructive"
+        label={t("pointApproval.deletePermanently")}
+        onPress={() => handleDelete(item)}
+        busy={busyId === item.id}
+        disabled={busyId !== null}
+      />
     </Card>
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: paperTheme.colors.background, paddingBottom: bottomPadding }]}>
+    <View style={[styles.container, { backgroundColor: tokens.background }]}>
       <Stack.Screen options={{ title: t("pointApproval.rejectedPointsTitle"), headerBackTitle: "" }} />
 
       {isLoading ? (
-        <ActivityIndicator animating size="large" style={{ marginTop: 50 }} />
+        <ActivityIndicator animating size="large" color={tokens.primary} style={styles.loading} />
       ) : (
         <FlatList
           data={points}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={
-            <Text
-              variant="bodyMedium"
-              style={{ color: paperTheme.colors.onSurfaceVariant, textAlign: "center", marginTop: 40 }}
-            >
-              {t("pointApproval.noRejected")}
-            </Text>
-          }
+          contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+          ListEmptyComponent={<EmptyState message={t("pointApproval.noRejected")} />}
         />
       )}
     </View>
@@ -168,9 +152,13 @@ export default function ProjectRejectedScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  listContent: { padding: 16 },
-  card: { marginBottom: 8 },
-  viewButton: { marginTop: 12 },
-  returnButton: { marginTop: 8 },
-  deleteButton: { marginTop: 8 },
+  loading: { marginTop: spacing.six },
+  // The same column as ui/Screen, around a virtualized list.
+  content: {
+    width: "100%",
+    maxWidth: maxWidth.screen,
+    alignSelf: "center",
+    padding: spacing.three,
+    gap: spacing.three,
+  },
 });

@@ -3,6 +3,8 @@
 export interface ChoiceOption<T extends string> {
   value: T;
   label: string;
+  /** A choice that is not possible right now. Honored by the chip groups. */
+  disabled?: boolean;
 }
 
 /**

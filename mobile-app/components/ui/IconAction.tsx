@@ -13,6 +13,7 @@ export interface IconActionProps {
   /** Name of a color token. */
   color?: keyof ThemeTokens;
   iconSize?: number;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -23,6 +24,7 @@ export function IconAction({
   accessibilityLabel,
   color = "primarySoft",
   iconSize = 20,
+  disabled = false,
   style,
 }: IconActionProps) {
   const tokens = useTokens();
@@ -31,8 +33,15 @@ export function IconAction({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && { opacity: opacity.pressed }, style]}
+      style={({ pressed }) => [
+        styles.button,
+        pressed && { opacity: opacity.pressed },
+        disabled && { opacity: opacity.disabled },
+        style,
+      ]}
     >
       <MaterialCommunityIcons name={icon} size={iconSize} color={tokens[color]} />
     </Pressable>

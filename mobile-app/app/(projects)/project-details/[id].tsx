@@ -1,27 +1,10 @@
 // src/app/project-details/[id].tsx
 // Paisageo / official protocol project details screen
 import { loadMediaLabelIndex } from "@/core/project-sharing/module-media";
-import { ModalBody, ModalTitle } from "@/components/ui/ModalBody";
-import { MODAL_SHAPE_STYLE } from "@/constants/shape";
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { ModalActions } from "@/components/ui/ModalActions";
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import { View, ScrollView, StyleSheet, FlatList } from "react-native";
-import {
-  Text,
-  Card,
-  ActivityIndicator,
-  Divider,
-  useTheme as usePaperTheme,
-  IconButton,
-  FAB,
-  Dialog,
-  Portal,
-  TextInput,
-  List,
-  Chip,
-  Icon,
-} from "react-native-paper";
+import { View, StyleSheet, FlatList } from "react-native";
+import { ActivityIndicator, FAB } from "react-native-paper";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   useRouter,
   useLocalSearchParams,
@@ -33,11 +16,24 @@ import { File, Paths } from "expo-file-system";
 import { useAlertDialog, useDialog, withDialogScope } from "@/hooks/use-dialog";
 import { useExclusiveOperation } from "@/hooks/use-exclusive-operation";
 import { OperationProgressBanner } from "@/components/ui/OperationProgressBanner";
+import { AppText } from "@/components/ui/AppText";
+import { Card } from "@/components/ui/Card";
+import { ChipGroup } from "@/components/ui/Chip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconAction } from "@/components/ui/IconAction";
+import { ListRow, type ListRowProps } from "@/components/ui/ListRow";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { Screen } from "@/components/ui/Screen";
+import { StatRow } from "@/components/ui/StatRow";
+import { TextField } from "@/components/ui/TextField";
+import { radius, spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
+import { useTheme } from "@/contexts/theme-context";
 import { closeModalThenShow } from "@/core/ui/close-then-show";
 import { makeEmailBreakable } from "@/core/ui/dialog-layout";
 import { isBackupEligibleStatus } from "@/core/drive-sync/backup-eligibility";
 import { waitForModalClose } from "@/core/ui/wait-for-modal-close";
-import { CardHeaderIconButton } from "@/components/ui/CardHeaderIconButton";
 import { useStableTextInput } from "@/hooks/use-stable-text-input";
 import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
 
@@ -142,7 +138,8 @@ function buildProjectRef(project: Project): ProjectRef {
 
 function UnifiedProjectDetailsScreen() {
   const router = useRouter();
-  const paperTheme = usePaperTheme();
+  const tokens = useTokens();
+  const { isDarkMode } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { confirm, alert } = useAlertDialog();
   const { showDialog } = useDialog();
@@ -152,8 +149,8 @@ function UnifiedProjectDetailsScreen() {
   // How an action that needs a missing native module is drawn (Expo Go).
   const unavailable = {
     note: t("common.unavailableInExpoGo"),
-    iconColor: paperTheme.colors.onSurfaceDisabled,
-    labelColor: paperTheme.colors.outline,
+    iconColor: tokens.textSecondary,
+    labelColor: tokens.textSecondary,
   };
 
   // Drive calls can time out on a slow connection: show the friendly localized
@@ -1062,67 +1059,109 @@ function UnifiedProjectDetailsScreen() {
     };
 
     return (
-      <Card
-        style={[styles.pointCard, { backgroundColor: paperTheme.colors.surface }]}
-        onPress={handleNavigateToPoint}
-        mode="elevated"
-      >
-        <Card.Content>
-          <View style={styles.pointHeader}>
-            <View style={{ flex: 1, paddingLeft: 40 }}>
-              <Text variant="titleMedium" style={{ fontWeight: "bold" }}>
-                {formatPointName(pointLabel, item)}
-              </Text>
-              
-              {item.landscape_class_id && (
-                <Text variant="labelSmall" style={{ color: paperTheme.colors.primary, fontWeight: 'bold' }}>
-                  {t("survey.class") || "Class"}: {item.landscape_class_id}
-                </Text>
-              )}
-
-              <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>
-                {item.lat.toFixed(6)}, {item.lon.toFixed(6)}
-              </Text>
-            </View>
+      <ListRow
+        title={formatPointName(pointLabel, item)}
+        description={
+          <>
+            {item.landscape_class_id ? (
+              <AppText variant="smallBold" color="primarySoft">
+                {t("survey.class") || "Class"}: {item.landscape_class_id}
+                {"\n"}
+              </AppText>
+            ) : null}
+            {item.lat.toFixed(6)}, {item.lon.toFixed(6)}
+          </>
+        }
+        right={
+          <View style={styles.rowEnd}>
             {visibility.backup && isBackupEligibleStatus(item.approval_status) && (
-              <IconButton
-                accessibilityLabel={t("driveBackup.exportWarning.backup")}
+              <IconAction
                 icon={item.drive_synced_at ? "cloud-check" : "cloud-outline"}
-                size={22}
+                iconSize={22}
+                accessibilityLabel={t("driveBackup.exportWarning.backup")}
                 disabled={!driveAvailable || busy || (Boolean(item.drive_synced_at) && !pointsBackup.status?.pendingKeys.has(pointItemKey(item.id)))}
                 onPress={() => handleBackupSinglePoint(item.id)}
               />
             )}
-            <IconButton icon="chevron-right" size={24} style={{ marginRight: -8 }} />
+            <MaterialCommunityIcons name="chevron-right" size={24} color={tokens.textSecondary} />
           </View>
-        </Card.Content>
-      </Card>
+        }
+        onPress={handleNavigateToPoint}
+      />
     );
   };
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { backgroundColor: paperTheme.colors.background }]}>
+      <View style={[styles.container, { backgroundColor: tokens.background }]}>
         <Stack.Screen options={{ title: t("projectView.title"), headerBackTitle: "" }} />
-        <ActivityIndicator animating={true} size="large" style={{ marginTop: 50 }} />
+        <ActivityIndicator animating={true} size="large" color={tokens.primary} style={styles.loading} />
       </View>
     );
   }
 
   if (!project) {
     return (
-      <View style={[styles.container, { backgroundColor: paperTheme.colors.background }]}>
+      <View style={[styles.container, { backgroundColor: tokens.background }]}>
         <Stack.Screen options={{ title: t("projectView.title"), headerBackTitle: "" }} />
-        <Text>{t("projectView.projectNotFound")}</Text>
+        <EmptyState message={t("projectView.projectNotFound")} />
       </View>
     );
   }
 
   const manifestId = resolveManifestId(project);
   const manifest = registry.getProtocol(manifestId);
+  const actionColor = isDarkMode ? tokens.text : tokens.primary;
+
+  // A map layer of the project: whether it is there, with the button to add or remove it.
+  const renderLayerRow = (
+    icon: ListRowProps["icon"],
+    title: string,
+    added: boolean,
+    onAdd: () => void,
+    onRemove: () => void,
+  ) => (
+    <ListRow
+      icon={icon}
+      title={title}
+      description={
+        <AppText variant="small" color={added ? "primarySoft" : "textSecondary"}>
+          {added ? t("projectView.added") : t("projectView.notAdded")}
+        </AppText>
+      }
+      right={
+        <IconAction
+          icon={added ? "delete" : "plus"}
+          color={added ? "danger" : "primarySoft"}
+          accessibilityLabel={t(added ? "common.remove" : "common.add")}
+          onPress={added ? onRemove : onAdd}
+        />
+      }
+    />
+  );
+
+  const handleClassificationTypeChange = (type: "standard" | "custom") => {
+    if (type === "standard") {
+      setVegClassificationType("standard");
+      // Save the selection
+      if (project) {
+        const projectId = project.id;
+        setActiveVegetationClassification(projectId, null, "standard")
+          .then(() => refreshBackupStatusRef.current())
+          .catch(err => {
+            console.error("Error saving vegetation classification type:", err);
+          });
+      }
+      return;
+    }
+    if (customVegClassifications.length > 0) {
+      setVegClassificationType("custom");
+      setVegClassificationSelectorVisible(true);
+    }
+  };
 
   return (
-    <View style={[styles.container, { backgroundColor: paperTheme.colors.background }]}>
+    <View style={[styles.container, { backgroundColor: tokens.background }]}>
       <Stack.Screen
         options={{
           title: project.name,
@@ -1132,28 +1171,13 @@ function UnifiedProjectDetailsScreen() {
 
       <OperationProgressBanner operation={operation} />
 
-      <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: bottomPadding }}>
+      {/* The bottom padding clears the floating FAB.Group. */}
+      <Screen contentStyle={{ paddingBottom: bottomPadding }}>
         {/* Info Card */}
-        <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-          <Card.Content>
-            <View style={styles.cardHeader}>
-              <Text variant="titleMedium" style={styles.cardTitle}>{t("projectView.projectInfo")}</Text>
-            </View>
-            <Divider style={{ marginVertical: 12 }} />
-            <View style={styles.infoGrid}>
-              <View style={styles.infoGridItem}>
-                <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>{t("projectView.name")}</Text>
-                <Text variant="bodyMedium" style={{ fontWeight: "bold" }}>{project.name}</Text>
-              </View>
-            </View>
-            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8, gap: 6 }}>
-              <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>{t("projectView.protocol")}:</Text>
-              <Text variant="bodyMedium" style={{ flex: 1 }}>
-                {protocolLabel}
-              </Text>
-            </View>
-            {project.description && <Text variant="bodyMedium" style={{ marginTop: 8, textAlign: "justify" }}>{project.description}</Text>}
-          </Card.Content>
+        <Card title={t("projectView.projectInfo")}>
+          <StatRow label={t("projectView.name")} value={project.name} />
+          <StatRow label={t("projectView.protocol")} value={protocolLabel} />
+          {project.description ? <AppText>{project.description}</AppText> : null}
         </Card>
 
         {/* Backup and collaboration (owner only, section 10.0): Drive backup block + point queue, collapsed by default */}
@@ -1174,203 +1198,143 @@ function UnifiedProjectDetailsScreen() {
         )}
 
         {/* Map Visualization */}
-        <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-          <Card.Content>
-            <View style={styles.cardHeader}>
-              <Text variant="titleMedium" style={styles.cardTitle}>{t("projectView.visualization")}</Text>
-              <CardHeaderIconButton
-                accessibilityLabel={t("common.map")}
-                icon="map"
-                onPress={handleViewMap}
-                disabled={!project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0}
-              />
-            </View>
-            <Divider style={{ marginVertical: 12 }} />
-            <View style={styles.vizRow}>
-              <View style={[styles.vizItem, { backgroundColor: paperTheme.colors.surfaceVariant }]}>
-                <View style={styles.vizItemHeader}>
-                  <Icon source="map-outline" size={16} color={paperTheme.colors.onSurfaceVariant} />
-                  <Text variant="labelMedium" style={styles.vizItemTitle}>{t("projectView.previousMapping")}</Text>
-                  <IconButton
-                    accessibilityLabel={t(project.geojson_layer ? "common.remove" : "common.add")}
-                    icon={project.geojson_layer ? "delete" : "plus"}
-                    size={16}
-                    iconColor={project.geojson_layer ? paperTheme.colors.error : paperTheme.colors.primary}
-                    onPress={project.geojson_layer ? handleRemoveLayer : handleAddLayer}
-                    style={styles.vizItemButton}
-                  />
-                </View>
-                <Text variant="labelSmall" style={{ color: project.geojson_layer ? paperTheme.colors.primary : paperTheme.colors.outline, marginTop: 2 }}>
-                  {project.geojson_layer ? t("projectView.added") : t("projectView.notAdded")}
-                </Text>
-              </View>
-              <View style={[styles.vizItem, { backgroundColor: paperTheme.colors.surfaceVariant }]}>
-                <View style={styles.vizItemHeader}>
-                  <Icon source="routes" size={16} color={paperTheme.colors.onSurfaceVariant} />
-                  <Text variant="labelMedium" style={styles.vizItemTitle}>{t("projectView.fieldRoute")}</Text>
-                  <IconButton
-                    accessibilityLabel={t(project.geojson_field_route ? "common.remove" : "common.add")}
-                    icon={project.geojson_field_route ? "delete" : "plus"}
-                    size={16}
-                    iconColor={project.geojson_field_route ? paperTheme.colors.error : paperTheme.colors.primary}
-                    onPress={project.geojson_field_route ? handleRemoveFieldRoute : handleAddFieldRoute}
-                    style={styles.vizItemButton}
-                  />
-                </View>
-                <Text variant="labelSmall" style={{ color: project.geojson_field_route ? paperTheme.colors.primary : paperTheme.colors.outline, marginTop: 2 }}>
-                  {project.geojson_field_route ? t("projectView.added") : t("projectView.notAdded")}
-                </Text>
-              </View>
-            </View>
-          </Card.Content>
+        <Card
+          title={t("projectView.visualization")}
+          action={{
+            icon: "map",
+            accessibilityLabel: t("common.map"),
+            onPress: handleViewMap,
+            disabled: !project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0,
+          }}
+        >
+          {renderLayerRow(
+            "map-outline",
+            t("projectView.previousMapping"),
+            Boolean(project.geojson_layer),
+            handleAddLayer,
+            handleRemoveLayer,
+          )}
+          {renderLayerRow(
+            "routes",
+            t("projectView.fieldRoute"),
+            Boolean(project.geojson_field_route),
+            handleAddFieldRoute,
+            handleRemoveFieldRoute,
+          )}
         </Card>
 
         {/* Vegetation Classification — shown whenever the project's active modules include "vegetation" */}
-        {hasVegetationModule && <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-          <Card.Content>
-            <View style={styles.cardHeader}>
-              <Text variant="titleMedium" style={styles.cardTitle}>{t("vegetationClassification.vegetationData")}</Text>
-              <CardHeaderIconButton
-                accessibilityLabel={t("common.edit")}
-                icon="pencil"
-                onPress={() => setVegClassesModalVisible(true)}
-              />
-            </View>
-            <Divider style={{ marginVertical: 12 }} />
+        {hasVegetationModule && (
+          <Card
+            title={t("vegetationClassification.vegetationData")}
+            action={{
+              icon: "pencil",
+              accessibilityLabel: t("common.edit"),
+              onPress: () => setVegClassesModalVisible(true),
+            }}
+          >
+            <AppText variant="small" color="textSecondary">
+              {t("vegetationClassification.classificationTypes")}
+            </AppText>
+            <ChipGroup<"standard" | "custom">
+              options={[
+                { value: "standard", label: t("vegetationClassification.standardClassification") },
+                {
+                  value: "custom",
+                  label: t("vegetationClassification.customClassification"),
+                  disabled: customVegClassifications.length === 0,
+                },
+              ]}
+              value={vegClassificationType}
+              onChange={handleClassificationTypeChange}
+            />
 
-            {/* Vegetation Classification Section */}
-            <View>
-              <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary, marginBottom: 12, fontWeight: "bold" }}>{t("vegetationClassification.classificationTypes")}</Text>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
-                <Chip
-                  selected={vegClassificationType === "standard"}
-                  onPress={() => {
-                    setVegClassificationType("standard");
-                    // Save the selection
-                    if (project) {
-                      const projectId = project.id;
-                      setActiveVegetationClassification(projectId, null, "standard")
-                        .then(() => refreshBackupStatusRef.current())
-                        .catch(err => {
-                          console.error("Error saving vegetation classification type:", err);
-                        });
-                    }
-                  }}
-                  icon={vegClassificationType === "standard" ? "check" : undefined}
-                  style={{ backgroundColor: vegClassificationType === "standard" ? paperTheme.colors.primaryContainer : paperTheme.colors.surfaceVariant }}
-                >
-                  {t("vegetationClassification.standardClassification")}
-                </Chip>
-                <Chip
-                  selected={vegClassificationType === "custom"}
-                  disabled={customVegClassifications.length === 0}
-                  onPress={() => {
-                    if (customVegClassifications.length > 0) {
-                      setVegClassificationType("custom");
-                      setVegClassificationSelectorVisible(true);
-                    }
-                  }}
-                  icon={vegClassificationType === "custom" ? "check" : undefined}
-                  style={{ backgroundColor: vegClassificationType === "custom" ? paperTheme.colors.primaryContainer : paperTheme.colors.surfaceVariant, opacity: customVegClassifications.length === 0 ? 0.5 : 1 }}
-                >
-                  {t("vegetationClassification.customClassification")}
-                </Chip>
+            {/* Show active custom classification if applied */}
+            {vegClassificationType === "custom" && activeVegClassification && (
+              <View style={[styles.box, { backgroundColor: tokens.surfaceRaised }]}>
+                <StatRow
+                  label={t("vegetationClassification.activeClassification")}
+                  value={activeVegClassification.name}
+                  detail={`${activeVegClassification.classes.length} ${t("vegetationClassification.classes")}`}
+                />
               </View>
-
-              {/* Show active custom classification if applied */}
-              {vegClassificationType === "custom" && activeVegClassification && (
-                <View style={{ marginBottom: 16, padding: 12, backgroundColor: paperTheme.colors.surfaceVariant, borderRadius: 8 }}>
-                  <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>{t("vegetationClassification.activeClassification")}</Text>
-                  <Text variant="bodyMedium" style={{ fontWeight: "bold", marginTop: 4 }}>{activeVegClassification.name}</Text>
-                  <Text variant="labelSmall" style={{ color: paperTheme.colors.onSurfaceVariant, marginTop: 4 }}>
-                    {activeVegClassification.classes.length} {t("vegetationClassification.classes")}
-                  </Text>
-                </View>
-              )}
-            </View>
-          </Card.Content>
-        </Card>}
+            )}
+          </Card>
+        )}
 
         {/* Species Catalog — Paisageo, or any custom protocol with a "Floristic Record" field */}
-        {hasSpeciesField && <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-          <Card.Content>
-            <View style={styles.cardHeader}>
-              <Text variant="titleMedium" style={styles.cardTitle}>{t("species.speciesCatalog")}</Text>
-              <CardHeaderIconButton
-                accessibilityLabel={t("common.edit")}
-                icon="pencil"
-                onPress={() => {
-                  const lat = surveyPoints.length > 0 ? surveyPoints[0].lat || 0 : 0;
-                  const lng = surveyPoints.length > 0 ? surveyPoints[0].lon || 0 : 0;
-                  router.push(`/species-catalog/${id}?lat=${lat}&lng=${lng}` as any);
-                }}
-              />
-            </View>
-            <Divider style={{ marginVertical: 12 }} />
-
+        {hasSpeciesField && (
+          <Card
+            title={t("species.speciesCatalog")}
+            action={{
+              icon: "pencil",
+              accessibilityLabel: t("common.edit"),
+              onPress: () => {
+                const lat = surveyPoints.length > 0 ? surveyPoints[0].lat || 0 : 0;
+                const lng = surveyPoints.length > 0 ? surveyPoints[0].lon || 0 : 0;
+                router.push(`/species-catalog/${id}?lat=${lat}&lng=${lng}` as any);
+              },
+            }}
+          >
             {projectSpeciesCount > 0 ? (
-              <View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <Icon source="leaf" size={18} color={paperTheme.colors.primary} />
-                  <Text variant="bodyMedium">
+              <>
+                <View style={styles.countRow}>
+                  <MaterialCommunityIcons name="leaf" size={20} color={tokens.primarySoft} />
+                  <AppText style={styles.flex}>
                     {projectSpeciesCount}{" "}
                     {t(projectSpeciesCount === 1 ? "species.speciesCountSingular" : "species.speciesCountPlural")}
-                  </Text>
+                  </AppText>
                 </View>
 
                 {topFamilies.length > 0 && (
-                  <View style={{ marginTop: 8 }}>
-                    <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary, fontWeight: "bold" }}>
+                  <>
+                    <AppText variant="small" color="textSecondary">
                       {t("species.topFamilies")}
-                    </Text>
-                    <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary, marginTop: 2 }}>
-                      {topFamilies.map(({ family, count }) => `${family}: ${count}`).join("; ")}
-                    </Text>
-                  </View>
+                    </AppText>
+                    {topFamilies.map(({ family, count }) => (
+                      <StatRow key={family} label={family} value={String(count)} />
+                    ))}
+                  </>
                 )}
-              </View>
+              </>
             ) : (
-              <View>
-                <Text variant="bodyMedium" style={{ color: paperTheme.colors.secondary }}>
-                  {t("species.noCatalog")}
-                </Text>
-                <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary, marginTop: 4, textAlign: "justify" }}>
-                  {t("species.addSpeciesSuggestion")}
-                </Text>
-              </View>
+              <EmptyState title={t("species.noCatalog")} message={t("species.addSpeciesSuggestion")} />
             )}
-          </Card.Content>
-        </Card>}
+          </Card>
+        )}
 
         {/* Survey Points */}
-        <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-          <Card.Content>
-            <View style={styles.cardHeader}>
-              <Text variant="titleMedium" style={styles.cardTitle}>{t("projectView.surveyPoints")} ({surveyPoints.length})</Text>
-              <CardHeaderIconButton
-                accessibilityLabel={t("common.add")}
-                icon="plus"
-                onPress={() => {
-                  if (isNavigating) return;
-                  setIsNavigating(true);
-                  router.push(`/insert-location?projectId=${id}` as any);
-                  setTimeout(() => setIsNavigating(false), 1000);
-                }}
-              />
-            </View>
-            <Divider style={{ marginVertical: 12 }} />
-
-            <FlatList data={surveyPoints} keyExtractor={item => item.id.toString()} renderItem={renderSurveyPoint} scrollEnabled={false} />
-          </Card.Content>
+        <Card
+          title={`${t("projectView.surveyPoints")} (${surveyPoints.length})`}
+          action={{
+            icon: "plus",
+            accessibilityLabel: t("common.add"),
+            onPress: () => {
+              if (isNavigating) return;
+              setIsNavigating(true);
+              router.push(`/insert-location?projectId=${id}` as any);
+              setTimeout(() => setIsNavigating(false), 1000);
+            },
+          }}
+        >
+          <FlatList
+            data={surveyPoints}
+            keyExtractor={item => item.id.toString()}
+            renderItem={renderSurveyPoint}
+            ItemSeparatorComponent={() => (
+              <View style={[styles.separator, { backgroundColor: tokens.border }]} />
+            )}
+            scrollEnabled={false}
+          />
         </Card>
-      </ScrollView>
+      </Screen>
 
       <FAB.Group
         open={fabOpen}
         visible
         icon={fabOpen ? "close" : "dots-vertical"}
-        color={paperTheme.colors.onPrimary}
-        fabStyle={{ backgroundColor: paperTheme.colors.primary }}
+        color={tokens.onPrimary}
+        fabStyle={{ backgroundColor: tokens.primary }}
         // While an operation runs the FAB offers nothing (it is the only trigger for
         // most of them), which is what disables re-taps; the banner shows progress.
         actions={busy ? [] : [
@@ -1378,17 +1342,13 @@ function UnifiedProjectDetailsScreen() {
             icon: "pencil",
             label: t("common.edit"),
             onPress: () => setEditDialogVisible(true),
-            color: paperTheme.dark
-              ? paperTheme.colors.onSurface
-              : paperTheme.colors.primary,
+            color: actionColor,
           },
           {
             icon: "delete",
             label: t("common.delete"),
             onPress: handleDeleteProject,
-            color: paperTheme.dark
-              ? paperTheme.colors.onSurface
-              : paperTheme.colors.primary,
+            color: actionColor,
           },
           ...(surveyPoints.length > 0 && manifest?.provides?.some(c => c.id === "kuchler.classifyVegetation")
             ? [
@@ -1396,9 +1356,7 @@ function UnifiedProjectDetailsScreen() {
                   icon: "format-list-numbered",
                   label: t("projectView.classifyProject") || "Classify Collection Points",
                   onPress: handleClassifyProject,
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
+                  color: actionColor,
                 },
               ]
             : []),
@@ -1406,26 +1364,20 @@ function UnifiedProjectDetailsScreen() {
             icon: "file-delimited",
             label: t("projectView.exportCSV"),
             onPress: surveyPoints.length === 0 ? () => {} : handleExportCSV,
-            color: paperTheme.dark
-              ? paperTheme.colors.onSurface
-              : paperTheme.colors.primary,
+            color: actionColor,
           },
           {
             icon: "map",
             label: t("projectView.exportGeoJSON"),
             onPress: surveyPoints.length === 0 ? () => {} : handleExportGeoJSON,
-            color: paperTheme.dark
-              ? paperTheme.colors.onSurface
-              : paperTheme.colors.primary,
+            color: actionColor,
           },
           gateAction(
             {
               icon: "folder-image",
               label: t("projectView.exportMedia"),
               onPress: surveyPoints.length === 0 ? () => {} : handleExportMedia,
-              color: paperTheme.dark
-                ? paperTheme.colors.onSurface
-                : paperTheme.colors.primary,
+              color: actionColor,
             },
             zipAvailable,
             unavailable,
@@ -1436,9 +1388,7 @@ function UnifiedProjectDetailsScreen() {
                   icon: "package-variant",
                   label: t("projectView.exportConfigPackage"),
                   onPress: handleExportConfigPackage,
-                  color: paperTheme.dark
-                    ? paperTheme.colors.onSurface
-                    : paperTheme.colors.primary,
+                  color: actionColor,
                 },
               ]
             : []),
@@ -1449,9 +1399,7 @@ function UnifiedProjectDetailsScreen() {
                     icon: "database-export",
                     label: t("projectView.exportAllPoints"),
                     onPress: surveyPoints.length === 0 ? () => {} : handleExportAllPoints,
-                    color: paperTheme.dark
-                      ? paperTheme.colors.onSurface
-                      : paperTheme.colors.primary,
+                    color: actionColor,
                   },
                   zipAvailable,
                   unavailable,
@@ -1465,9 +1413,7 @@ function UnifiedProjectDetailsScreen() {
                     icon: "database-import",
                     label: t("projectView.importPoints"),
                     onPress: handleImportPoints,
-                    color: paperTheme.dark
-                      ? paperTheme.colors.onSurface
-                      : paperTheme.colors.primary,
+                    color: actionColor,
                   },
                   zipAvailable,
                   unavailable,
@@ -1481,9 +1427,7 @@ function UnifiedProjectDetailsScreen() {
                     icon: "backup-restore",
                     label: t("driveBackup.activateAction"),
                     onPress: handleActivateDriveBackup,
-                    color: paperTheme.dark
-                      ? paperTheme.colors.onSurface
-                      : paperTheme.colors.primary,
+                    color: actionColor,
                   },
                   driveAvailable,
                   unavailable,
@@ -1497,9 +1441,7 @@ function UnifiedProjectDetailsScreen() {
                     icon: "cloud-upload",
                     label: t("driveBackup.backupAction"),
                     onPress: handleBackupAllPoints,
-                    color: paperTheme.dark
-                      ? paperTheme.colors.onSurface
-                      : paperTheme.colors.primary,
+                    color: actionColor,
                   },
                   driveAvailable,
                   unavailable,
@@ -1510,27 +1452,41 @@ function UnifiedProjectDetailsScreen() {
         onStateChange={({ open }) => setFabOpen(open && !busy)}
         theme={{
           colors: {
-            primary: paperTheme.colors.primary,
-            onPrimary: paperTheme.colors.onPrimary,
+            primary: tokens.primary,
+            onPrimary: tokens.onPrimary,
           },
         }}
       />
 
-      <Portal>
-        <Dialog style={MODAL_SHAPE_STYLE} visible={editDialogVisible} onDismiss={() => setEditDialogVisible(false)}>
-          <ModalTitle style={MODAL_TITLE_STYLE}>{t("projectView.editProject")}</ModalTitle>
-          <ModalBody>
-            <TextInput key={nameInput.resetKey} label={t("projectView.name")} mode="outlined" {...nameInput.inputProps} />
-            <TextInput key={descriptionInput.resetKey} label={t("projectView.description")} mode="outlined" multiline numberOfLines={3} style={{ marginTop: 12 }} {...descriptionInput.inputProps} />
-          </ModalBody>
-          <ModalActions
-            cancelLabel={t("common.cancel")}
-            onCancel={() => setEditDialogVisible(false)}
-            confirmLabel={t("common.save")}
-            onConfirm={() => handleSaveEdit(nameInput.value, descriptionInput.value)}
+      <ModalSheet
+        visible={editDialogVisible}
+        title={t("projectView.editProject")}
+        onDismiss={() => setEditDialogVisible(false)}
+        footer={
+          <ModalFooter
+            variant="form"
+            confirm={{
+              label: t("common.save"),
+              onPress: () => handleSaveEdit(nameInput.value, descriptionInput.value),
+            }}
+            cancel={{ label: t("common.cancel"), onPress: () => setEditDialogVisible(false) }}
           />
-        </Dialog>
-      </Portal>
+        }
+      >
+        <TextField
+          key={nameInput.resetKey}
+          label={t("projectView.name")}
+          value={nameInput.value}
+          onChangeText={nameInput.inputProps.onChangeText}
+        />
+        <TextField
+          key={descriptionInput.resetKey}
+          label={t("projectView.description")}
+          value={descriptionInput.value}
+          onChangeText={descriptionInput.inputProps.onChangeText}
+          multiline
+        />
+      </ModalSheet>
 
       {/* Collector Code Modal (Fase 2) - triggered when exporting points without a code set yet */}
       <CollectorCodeModal
@@ -1673,20 +1629,12 @@ function UnifiedProjectDetailsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { flex: 1, padding: 16 },
-  card: { marginBottom: 16 },
-  cardTitle: { fontWeight: "bold" },
-  cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  infoGrid: { flexDirection: "row", justifyContent: "space-between", marginBottom: 12, gap: 12 },
-  infoGridItem: { flex: 1 },
-  pointCard: { marginBottom: 8 },
-  pointHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  emptyState: { padding: 20, alignItems: "center" },
-  vizRow: { flexDirection: "row", gap: 8 },
-  vizItem: { flex: 1, borderRadius: 8, padding: 10 },
-  vizItemHeader: { flexDirection: "row", alignItems: "center", gap: 4 },
-  vizItemTitle: { flex: 1, fontWeight: "600" },
-  vizItemButton: { margin: -6 },
+  loading: { marginTop: spacing.six },
+  flex: { flex: 1 },
+  rowEnd: { flexDirection: "row", alignItems: "center" },
+  countRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
+  box: { borderRadius: radius.small, padding: spacing.three },
+  separator: { height: StyleSheet.hairlineWidth },
 });
 
 // Scoped provider: alerts triggered while this screen's Portal dialogs/modals are open (edit project, etc.) must render above them.
