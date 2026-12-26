@@ -17,6 +17,21 @@ export function orderStackedButtons<B extends { role?: DialogButtonRole }>(butto
   return [...primary, ...middle, ...cancel];
 }
 
+/**
+ * Look of a button in a stacked dialog, one per row: the destructive look wins,
+ * then the primary action; cancel is a link and the rest are secondary.
+ */
+export function stackedButtonVariant(button: {
+  primary?: boolean;
+  role?: DialogButtonRole;
+  style?: "default" | "destructive";
+}): "destructive" | "primary" | "link" | "secondary" {
+  if (button.style === "destructive") return "destructive";
+  if (button.primary) return "primary";
+  if (button.role === "cancel") return "link";
+  return "secondary";
+}
+
 const ZERO_WIDTH_SPACE = "​";
 
 /**

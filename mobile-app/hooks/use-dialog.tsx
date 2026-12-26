@@ -1,5 +1,3 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { ModalBody, ModalTitle } from "@/components/ui/ModalBody";
 import React, {
   createContext,
   useContext,
@@ -9,12 +7,15 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import { Portal, Dialog, Text, useTheme } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { dialogReducer, initialDialogState, pressDialogButton } from "@/core/ui/dialog-state";
-import { orderStackedButtons, type DialogButtonRole } from "@/core/ui/dialog-layout";
-import { MODAL_SHAPE_STYLE } from "@/constants/shape";
-import { ModalActions, ModalActionsStacked } from "@/components/ui/ModalActions";
+import { orderStackedButtons, stackedButtonVariant, type DialogButtonRole } from "@/core/ui/dialog-layout";
 
 interface DialogButton {
   label: string;
@@ -44,53 +45,54 @@ interface DialogContextType {
 }
 
 /**
- * Footer for the non-stacked layout: two actions go in the split ModalActions
- * footer (first = cancel, last = confirm), one action (or none, an "OK") is
- * centered. Three or more fall back to the Paper actions row.
+ * One or two actions sit side by side (the first cancels, the last confirms);
+ * none means an "OK". Three or more, or the "stacked" layout, take one row each.
  */
 function DialogFooter({
   buttons,
+  stacked,
   onPress,
   onDismiss,
 }: {
   buttons?: DialogButton[];
+  stacked: boolean;
   onPress: (onPress: () => void) => void;
   onDismiss: () => void;
 }) {
   if (!buttons || buttons.length === 0) {
-    return <ModalActions confirmLabel="OK" onConfirm={onDismiss} />;
+    return <ModalFooter variant="confirm" confirm={{ label: "OK", onPress: onDismiss }} />;
   }
-  if (buttons.length === 1) {
-    const [only] = buttons;
+
+  if (stacked || buttons.length > 2) {
+    // By role when stacked; otherwise in the order given, the confirming one last.
+    const actions = stacked
+      ? orderStackedButtons(buttons).map((button) => ({ button, primary: button.role === "primary" }))
+      : buttons.map((button, index) => ({ button, primary: index === buttons.length - 1 }));
     return (
-      <ModalActions
-        confirmLabel={only.label}
-        onConfirm={() => onPress(only.onPress)}
-        destructive={only.style === "destructive"}
-      />
+      <View style={styles.stack}>
+        {actions.map(({ button, primary }, index) => (
+          <Button
+            key={`${button.label}-${index}`}
+            variant={stackedButtonVariant({ primary, role: button.role, style: button.style })}
+            label={button.label}
+            onPress={() => onPress(button.onPress)}
+          />
+        ))}
+      </View>
     );
   }
-  if (buttons.length === 2) {
-    const [cancel, confirm] = buttons;
-    return (
-      <ModalActions
-        cancelLabel={cancel.label}
-        onCancel={() => onPress(cancel.onPress)}
-        confirmLabel={confirm.label}
-        onConfirm={() => onPress(confirm.onPress)}
-        destructive={confirm.style === "destructive"}
-      />
-    );
-  }
-  // Three or more actions do not fit two columns: one per row, in the order given (the confirming one, last, is the solid one).
+
+  const confirm = buttons[buttons.length - 1];
+  const cancel = buttons.length === 2 ? buttons[0] : undefined;
   return (
-    <ModalActionsStacked
-      actions={buttons.map((button, index) => ({
-        label: button.label,
-        onPress: () => onPress(button.onPress),
-        primary: index === buttons.length - 1,
-        destructive: button.style === "destructive",
-      }))}
+    <ModalFooter
+      variant="confirm"
+      confirm={{
+        label: confirm.label,
+        onPress: () => onPress(confirm.onPress),
+        destructive: confirm.style === "destructive",
+      }}
+      cancel={cancel ? { label: cancel.label, onPress: () => onPress(cancel.onPress) } : undefined}
     />
   );
 }
@@ -98,7 +100,6 @@ function DialogFooter({
 const DialogContext = createContext<DialogContextType | undefined>(undefined);
 
 export function DialogProvider({ children }: { children: ReactNode }) {
-  const theme = useTheme();
   const [{ visible, options }, dispatch] = useReducer(
     dialogReducer<DialogOptions>,
     initialDialogState<DialogOptions>(),
@@ -147,53 +148,22 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   return (
     <DialogContext.Provider value={contextValue}>
       {children}
-      <Portal>
-        <Dialog
-          visible={visible}
-          onDismiss={options?.dismissable !== false ? hideDialog : undefined}
-          style={[MODAL_SHAPE_STYLE, { backgroundColor: theme.colors.surface }]}
-        >
-          {options?.title && (
-            <ModalTitle
-              style={[
-                MODAL_TITLE_STYLE,
-                { color: theme.colors.onSurface, textAlign: "justify" },
-              ]}
-            >
-              {options.title}
-            </ModalTitle>
-          )}
-          {options?.message && (
-            <ModalBody>
-              <Text
-                variant="bodyMedium"
-                style={{
-                  color: theme.colors.onSurfaceVariant,
-                  textAlign: "justify",
-                }}
-              >
-                {options.message}
-              </Text>
-            </ModalBody>
-          )}
-          {options?.actionsLayout === "stacked" && options.buttons && options.buttons.length > 0 ? (
-            <ModalActionsStacked
-              actions={orderStackedButtons(options.buttons).map((button) => ({
-                label: button.label,
-                onPress: () => handleButtonPress(button.onPress),
-                primary: button.role === "primary",
-                destructive: button.style === "destructive",
-              }))}
-            />
-          ) : (
-            <DialogFooter
-              buttons={options?.buttons}
-              onPress={handleButtonPress}
-              onDismiss={hideDialog}
-            />
-          )}
-        </Dialog>
-      </Portal>
+      <ModalSheet
+        visible={visible}
+        title={options?.title ?? ""}
+        onDismiss={hideDialog}
+        dismissable={options?.dismissable !== false}
+        footer={
+          <DialogFooter
+            buttons={options?.buttons}
+            stacked={options?.actionsLayout === "stacked"}
+            onPress={handleButtonPress}
+            onDismiss={hideDialog}
+          />
+        }
+      >
+        {options?.message ? <AppText color="textSecondary">{options.message}</AppText> : null}
+      </ModalSheet>
     </DialogContext.Provider>
   );
 }
@@ -304,3 +274,9 @@ export function useAlertDialog() {
 
   return useMemo(() => ({ alert, confirm }), [alert, confirm]);
 }
+
+const styles = StyleSheet.create({
+  stack: {
+    gap: spacing.two,
+  },
+});

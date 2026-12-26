@@ -999,6 +999,9 @@
     "erosionDetails": "Sulcos de erosão junto à drenagem."
   },
   "gallery": {
+    "dialogs": "Diálogos do app",
+    "openDuplicates": "Pontos duplicados",
+    "openReject": "Recusar ponto",
     "title": "Galeria de componentes",
     "open": "Galeria de componentes",
     "openDesc": "Os componentes base em todos os estados",

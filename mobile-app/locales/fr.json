@@ -999,6 +999,9 @@
     "erosionDetails": "Rigoles d’érosion près du drainage."
   },
   "gallery": {
+    "dialogs": "Dialogues de l'application",
+    "openDuplicates": "Points en double",
+    "openReject": "Refuser le point",
     "title": "Galerie de composants",
     "open": "Galerie de composants",
     "openDesc": "Les composants de base dans tous les états",

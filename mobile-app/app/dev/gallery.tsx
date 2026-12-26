@@ -5,6 +5,8 @@ import { Redirect, Stack } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { PointDuplicatesModal } from "@/components/project-sharing/PointDuplicatesModal";
+import { RejectPointDialog } from "@/components/project-sharing/RejectPointDialog";
 import { AppText } from "@/components/ui/AppText";
 import { Button, type ButtonVariant } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -22,6 +24,7 @@ import { TextField } from "@/components/ui/TextField";
 import { spacing, typography } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useTheme } from "@/contexts/theme-context";
+import type { PendingDuplicate } from "@/core/project-sharing/import-points";
 import { toggleValue } from "@/core/ui/selection";
 import { getTranslations } from "@/utils/i18n";
 
@@ -31,6 +34,17 @@ const TEXT_VARIANTS = Object.keys(typography) as (keyof typeof typography)[];
 const LONG_LANGUAGES = ["pt", "fr"];
 
 type Sheet = "form" | "confirm" | "destructive";
+
+/** Made-up points: only the number and the identifier are shown. */
+const FAKE_DUPLICATES = [1, 2].map(
+  (number) =>
+    ({
+      incoming: { point_uuid: `gallery-${number}`, point_number: number },
+    }) as PendingDuplicate,
+);
+
+/** Stands in for the write to the database. */
+const resolveNothing = () => new Promise<void>((resolve) => setTimeout(resolve, 1500));
 
 export default function GalleryRoute() {
   if (!__DEV__) return <Redirect href="/" />;
@@ -51,6 +65,8 @@ function Gallery() {
   const [optionalSelected, setOptionalSelected] = useState<string | null>("b");
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [busy, setBusy] = useState(false);
+  const [duplicates, setDuplicates] = useState<PendingDuplicate[]>([]);
+  const [rejectOpen, setRejectOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -317,6 +333,15 @@ function Gallery() {
         <EmptyState title={t("gallery.cardTitle")} message={t("gallery.emptyMessage")} />
       </Card>
 
+      <Card title={t("gallery.dialogs")}>
+        <Button
+          variant="secondary"
+          label={t("gallery.openDuplicates")}
+          onPress={() => setDuplicates(FAKE_DUPLICATES)}
+        />
+        <Button variant="secondary" label={t("gallery.openReject")} onPress={() => setRejectOpen(true)} />
+      </Card>
+
       {LONG_LANGUAGES.map((language) => {
         const text = getTranslations(language).gallery;
         return (
@@ -420,6 +445,28 @@ function Gallery() {
       >
         <AppText color="textSecondary">{t("gallery.deleteMessage")}</AppText>
       </ModalSheet>
+
+      <PointDuplicatesModal
+        visible={duplicates.length > 0}
+        duplicates={duplicates}
+        onDismiss={() => setDuplicates([])}
+        onResolved={(pointId) =>
+          setDuplicates((current) => current.filter((item) => item.incoming.point_uuid !== pointId))
+        }
+        resolveDuplicate={resolveNothing}
+      />
+      <RejectPointDialog
+        visible={rejectOpen}
+        busy={busy}
+        onCancel={() => setRejectOpen(false)}
+        onConfirm={() => {
+          setBusy(true);
+          timer.current = setTimeout(() => {
+            setBusy(false);
+            setRejectOpen(false);
+          }, 2000);
+        }}
+      />
     </Screen>
   );
 }

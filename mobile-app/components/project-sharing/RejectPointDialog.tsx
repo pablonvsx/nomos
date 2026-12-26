@@ -1,10 +1,8 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { ModalBody, ModalTitle } from "@/components/ui/ModalBody";
-import { MODAL_SHAPE_STYLE } from "@/constants/shape";
 import React, { useEffect, useState } from "react";
-import { Dialog, Portal, TextInput } from "react-native-paper";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { TextField } from "@/components/ui/TextField";
 import { useI18n } from "@/contexts/i18n-context";
-import { ModalActions } from "@/components/ui/ModalActions";
 
 interface RejectPointDialogProps {
   visible: boolean;
@@ -33,32 +31,33 @@ export function RejectPointDialog({ visible, busy = false, onCancel, onConfirm }
   const trimmed = reason.trim();
 
   return (
-    <Portal>
-      <Dialog style={MODAL_SHAPE_STYLE} visible={visible} onDismiss={busy ? undefined : onCancel}>
-        <ModalTitle style={MODAL_TITLE_STYLE}>{t("pointApproval.reject")}</ModalTitle>
-        <ModalBody>
-          <TextInput
-            mode="outlined"
-            label={t("pointApproval.rejectionReasonLabel")}
-            placeholder={t("pointApproval.rejectionReasonPlaceholder")}
-            value={reason}
-            onChangeText={setReason}
-            multiline
-            numberOfLines={3}
-            disabled={busy}
-          />
-        </ModalBody>
-        <ModalActions
-          cancelLabel={t("common.cancel")}
-          onCancel={onCancel}
-          cancelDisabled={busy}
-          confirmLabel={t("pointApproval.reject")}
-          onConfirm={() => onConfirm(trimmed)}
-          confirmDisabled={!trimmed}
-          loading={busy}
-          destructive
+    <ModalSheet
+      visible={visible}
+      title={t("pointApproval.reject")}
+      onDismiss={onCancel}
+      dismissable={!busy}
+      footer={
+        <ModalFooter
+          variant="confirm"
+          confirm={{
+            label: t("pointApproval.reject"),
+            onPress: () => onConfirm(trimmed),
+            disabled: !trimmed,
+            busy,
+            destructive: true,
+          }}
+          cancel={{ label: t("common.cancel"), onPress: onCancel, disabled: busy }}
         />
-      </Dialog>
-    </Portal>
+      }
+    >
+      <TextField
+        label={t("pointApproval.rejectionReasonLabel")}
+        placeholder={t("pointApproval.rejectionReasonPlaceholder")}
+        value={reason}
+        onChangeText={setReason}
+        multiline
+        editable={!busy}
+      />
+    </ModalSheet>
   );
 }

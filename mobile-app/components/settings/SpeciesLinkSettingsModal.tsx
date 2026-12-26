@@ -1,35 +1,21 @@
-import { MODAL_FOOTER_GAP_BELOW, MODAL_PADDING_H, MODAL_PADDING_TOP, MODAL_TITLE_GAP } from '@/constants/modal-layout';
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { ModalBody, ModalTitle } from "@/components/ui/ModalBody";
-import { MODAL_SHAPE_STYLE, MODAL_RADIUS } from "@/constants/shape";
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  ScrollView,
-  StyleSheet,
-  Linking,
-} from 'react-native';
-import {
-  Button,
-  TextInput,
-  Text,
-  Divider,
-  useTheme,
-  IconButton,
-  Chip,
-  Portal,
-  Modal,
-  Surface,
-  Dialog,
-} from 'react-native-paper';
+import { View, StyleSheet, Linking } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { AppText } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { IconAction } from '@/components/ui/IconAction';
+import { ModalFooter } from '@/components/ui/ModalFooter';
+import { ModalSheet } from '@/components/ui/ModalSheet';
+import { TextField } from '@/components/ui/TextField';
+import { spacing } from '@/constants/tokens';
 import { APIKeyManager } from '@/core/species-catalog/api-key-manager';
 import {
   checkSpeciesLinkApiKeyValidity,
   SpeciesLinkApiKeyValidation,
 } from '@/core/species-catalog/specieslink';
 import { useI18n } from '@/contexts/i18n-context';
-import { BUTTON_RADIUS } from '@/constants/shape';
-import { ModalActions } from '@/components/ui/ModalActions';
+import { useTokens } from '@/hooks/use-tokens';
 
 interface SpeciesLinkSettingsModalProps {
   visible: boolean;
@@ -40,7 +26,7 @@ export const SpeciesLinkSettingsModal: React.FC<SpeciesLinkSettingsModalProps> =
   visible,
   onDismiss,
 }) => {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
 
   const [apiKey, setApiKey] = useState('');
@@ -145,289 +131,175 @@ export const SpeciesLinkSettingsModal: React.FC<SpeciesLinkSettingsModalProps> =
     }
   };
 
+  const statusColor = isConfigured ? 'success' : 'danger';
+
+  // The confirmation and the notice come after the form, so they open on top of it.
   return (
-    <Portal>
-      <Modal
+    <>
+      <ModalSheet
         visible={visible}
+        title={t('species.speciesLinkIntegration')}
         onDismiss={onDismiss}
-        contentContainerStyle={[
-          styles.modal,
-          { backgroundColor: theme.colors.background },
-        ]}
+        footer={<ModalFooter variant="confirm" cancel={{ label: t('common.close'), onPress: onDismiss }} />}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <Text variant="titleLarge" style={[styles.headerTitle, { color: theme.colors.onSurface }]}>
-            {t('species.speciesLinkIntegration')}
-          </Text>
-          <IconButton accessibilityLabel={t("common.close")} icon="close" onPress={onDismiss} />
+        <AppText color="textSecondary">{t('species.speciesLinkDescription')}</AppText>
+
+        {/* Status */}
+        <View style={styles.group}>
+          <AppText variant="smallBold" color="primarySoft">
+            {t('species.configStatus').toUpperCase()}
+          </AppText>
+          <View style={styles.status}>
+            <MaterialCommunityIcons
+              name={isConfigured ? 'check-circle' : 'alert-circle'}
+              size={20}
+              color={tokens[statusColor]}
+            />
+            <AppText variant="smallBold" color={statusColor}>
+              {isConfigured ? t('species.configured') : t('species.notConfigured')}
+            </AppText>
+          </View>
         </View>
 
-        <ScrollView
-          style={styles.content}
-          contentContainerStyle={styles.contentContainer}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Description */}
-          <Text
-            variant="bodyMedium"
-            style={[styles.description, { color: theme.colors.onSurfaceVariant }]}
-          >
-            {t('species.speciesLinkDescription')}
-          </Text>
-
-          {/* Status */}
-          <Text
-            variant="labelSmall"
-            style={[styles.sectionLabel, { color: theme.colors.primary }]}
-          >
-            {t('species.configStatus').toUpperCase()}
-          </Text>
-
-          <Chip
-            style={[
-              styles.statusChip,
-              {
-                backgroundColor: isConfigured
-                  ? (theme.dark ? 'rgba(76, 175, 80, 0.30)' : 'rgba(76, 175, 80, 0.15)')
-                  : theme.colors.errorContainer,
-              },
-            ]}
-            textStyle={{
-              color: isConfigured
-                ? (theme.dark ? '#a5d6a7' : '#2e7d32')
-                : theme.colors.onErrorContainer,
-            }}
-          >
-            {isConfigured ? t('species.configured') : t('species.notConfigured')}
-          </Chip>
-
-          <Divider style={styles.divider} />
-
-          {/* API Key Input */}
-          <Text
-            variant="labelSmall"
-            style={[styles.sectionLabel, { color: theme.colors.primary }]}
-          >
+        {/* API Key Input */}
+        <View style={styles.group}>
+          <AppText variant="smallBold" color="primarySoft">
             {t('species.apiKeyTitle').toUpperCase()}
-          </Text>
-
+          </AppText>
           <View style={styles.inputRow}>
-            <TextInput
-              mode="outlined"
-              label={t('species.pasteApiKey')}
-              value={apiKey}
-              onChangeText={setApiKey}
-              secureTextEntry={!apiKey || apiKey.length === 0}
-              editable={!loading && !validating}
-              placeholder={t('species.apiKeyExample')}
-              style={styles.inputFlex}
-              right={
-                apiKey ? (
-                  <TextInput.Icon
-                    icon="close-circle-outline"
-                    onPress={() => setApiKey('')}
-                  />
-                ) : undefined
-              }
-            />
-
+            <View style={styles.flex}>
+              <TextField
+                label={t('species.pasteApiKey')}
+                value={apiKey}
+                onChangeText={setApiKey}
+                secureTextEntry={!apiKey || apiKey.length === 0}
+                editable={!loading && !validating}
+                placeholder={t('species.apiKeyExample')}
+                action={
+                  apiKey
+                    ? {
+                        icon: 'close-circle-outline',
+                        accessibilityLabel: t('common.clear'),
+                        onPress: () => setApiKey(''),
+                      }
+                    : undefined
+                }
+              />
+            </View>
             {isConfigured && (
-              <IconButton
-                accessibilityLabel={t("common.delete")}
+              <IconAction
                 icon="delete-outline"
-                iconColor={theme.colors.error}
-                mode="outlined"
+                iconSize={24}
+                color="danger"
+                accessibilityLabel={t('common.delete')}
                 onPress={handleRemoveApiKey}
                 disabled={loading}
               />
             )}
           </View>
-
-          <Text
-            variant="bodySmall"
-            style={[styles.securityNote, { color: theme.colors.onSurfaceVariant }]}
-          >
+          <AppText variant="small" color="textSecondary">
             {t('species.securityNote')}
-          </Text>
+          </AppText>
+        </View>
 
-          <Divider style={styles.divider} />
-
-          {/* How to get key */}
-          <Text
-            variant="labelSmall"
-            style={[styles.sectionLabel, { color: theme.colors.primary }]}
-          >
+        {/* How to get key */}
+        <View style={styles.group}>
+          <AppText variant="smallBold" color="primarySoft">
             {t('species.howToGetApiKey').toUpperCase()}
-          </Text>
-
-          <Surface style={[styles.helpCard, { backgroundColor: theme.colors.surfaceVariant }]} elevation={0}>
-            <Text
-              variant="bodySmall"
-              style={[styles.helpText, { color: theme.colors.onSurfaceVariant }]}
-            >
+          </AppText>
+          <Card>
+            <AppText variant="small" color="textSecondary">
               {'1. '}{t('species.apiKeyStep1')}{': '}
-              <Text
-                style={{ color: theme.colors.primary, textDecorationLine: 'underline' }}
+              <AppText
+                variant="small"
+                color="primarySoft"
+                style={styles.link}
                 onPress={() => Linking.openURL('https://specieslink.net/aut/profile/apikeys')}
               >
                 specieslink.net/aut/profile/apikeys
-              </Text>
+              </AppText>
               {'\n2. '}{t('species.apiKeyStep2')}
               {'\n3. '}{t('species.apiKeyStep3')}
               {'\n4. '}{t('species.apiKeyStep4')}
               {'\n5. '}{t('species.apiKeyStep5')}
               {'\n6. '}{t('species.apiKeyStep6')}
               {'\n7. '}{t('species.apiKeyStep7')}
-            </Text>
-          </Surface>
+            </AppText>
+          </Card>
+        </View>
 
-          <Divider style={styles.divider} />
+        {/* Actions */}
+        <View style={styles.buttonRow}>
+          <Button
+            variant="secondary"
+            icon="check-circle-outline"
+            label={t('species.validateKey')}
+            onPress={handleValidateApiKey}
+            busy={validating}
+            disabled={!apiKey.trim() || loading}
+            style={styles.flex}
+          />
+          <Button
+            icon="content-save-outline"
+            label={t('species.saveKey')}
+            onPress={handleSaveApiKey}
+            busy={loading}
+            disabled={!apiKey.trim() || validating}
+            style={styles.flex}
+          />
+        </View>
+      </ModalSheet>
 
-          {/* Actions */}
-          <View style={styles.buttonRow}>
-            <Button
-              mode="outlined"
-              onPress={handleValidateApiKey}
-              loading={validating}
-              disabled={!apiKey.trim() || loading}
-              style={[styles.buttonHalf, { borderRadius: BUTTON_RADIUS }]}
-              icon="check-circle-outline"
-            >
-              {t('species.validateKey')}
-            </Button>
-
-            <Button
-              mode="contained"
-              onPress={handleSaveApiKey}
-              loading={loading}
-              disabled={!apiKey.trim() || validating}
-              style={[styles.buttonHalf, { borderRadius: BUTTON_RADIUS }]}
-              icon="content-save-outline"
-            >
-              {t('species.saveKey')}
-            </Button>
-          </View>
-        </ScrollView>
-      </Modal>
-
-      <Dialog
+      <ModalSheet
         visible={removeConfirmVisible}
+        title={t('species.confirmRemoval')}
         onDismiss={() => setRemoveConfirmVisible(false)}
-        style={[MODAL_SHAPE_STYLE, { backgroundColor: theme.colors.surface }]}
+        footer={
+          <ModalFooter
+            variant="confirm"
+            confirm={{ label: t('common.remove'), onPress: confirmRemoveApiKey, destructive: true }}
+            cancel={{ label: t('common.cancel'), onPress: () => setRemoveConfirmVisible(false) }}
+          />
+        }
       >
-        <ModalTitle style={[MODAL_TITLE_STYLE, { color: theme.colors.onSurface }]}>
-          {t('species.confirmRemoval')}
-        </ModalTitle>
-        <ModalBody>
-          <Text
-            variant="bodyMedium"
-            style={{ color: theme.colors.onSurfaceVariant }}
-          >
-            {t('species.confirmRemovalMessage')}
-          </Text>
-        </ModalBody>
-        <ModalActions
-          cancelLabel={t('common.cancel')}
-          onCancel={() => setRemoveConfirmVisible(false)}
-          confirmLabel={t('common.remove')}
-          onConfirm={confirmRemoveApiKey}
-          destructive
-        />
-      </Dialog>
+        <AppText color="textSecondary">{t('species.confirmRemovalMessage')}</AppText>
+      </ModalSheet>
 
-      <Dialog
+      <ModalSheet
         visible={infoDialog !== null}
+        title={infoDialog?.title ?? ''}
         onDismiss={() => setInfoDialog(null)}
-        style={[MODAL_SHAPE_STYLE, { backgroundColor: theme.colors.surface }]}
+        footer={<ModalFooter variant="confirm" confirm={{ label: 'OK', onPress: () => setInfoDialog(null) }} />}
       >
-        <ModalTitle style={[MODAL_TITLE_STYLE, { color: theme.colors.onSurface }]}>
-          {infoDialog?.title}
-        </ModalTitle>
-        <ModalBody>
-          <Text
-            variant="bodyMedium"
-            style={{ color: theme.colors.onSurfaceVariant }}
-          >
-            {infoDialog?.message}
-          </Text>
-        </ModalBody>
-        <ModalActions confirmLabel="OK" onConfirm={() => setInfoDialog(null)} />
-      </Dialog>
-    </Portal>
+        <AppText color="textSecondary">{infoDialog?.message}</AppText>
+      </ModalSheet>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  modal: {
-    marginHorizontal: 16,
-    marginVertical: 32,
-    borderRadius: MODAL_RADIUS,
-    maxHeight: '88%',
+  group: {
+    gap: spacing.two,
   },
-  header: {
+  status: {
     flexDirection: 'row',
     alignItems: 'center',
-    // The close button is 52dp tall, so 12 above puts the title 24 from the top, as in the dialogs.
-    paddingTop: MODAL_PADDING_TOP - 12,
-    paddingLeft: MODAL_PADDING_H,
-    paddingRight: MODAL_PADDING_H - 12,
-  },
-  headerTitle: {
-    flex: 1,
-    ...MODAL_TITLE_STYLE,
-  },
-  content: {
-    maxHeight: '80%',
-  },
-  contentContainer: {
-    paddingHorizontal: MODAL_PADDING_H,
-    paddingTop: MODAL_TITLE_GAP,
-    // No footer here: the form closes the modal with the footer's own bottom gap.
-    paddingBottom: MODAL_FOOTER_GAP_BELOW,
-  },
-  description: {
-    marginBottom: 20,
-    lineHeight: 22,
-  },
-  sectionLabel: {
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginBottom: 10,
-  },
-  statusChip: {
-    alignSelf: 'flex-start',
-    marginBottom: 4,
-  },
-  divider: {
-    marginVertical: 20,
+    gap: spacing.two,
   },
   inputRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginBottom: 8,
+    // The button lines up with the box, below the label.
+    alignItems: 'flex-end',
+    gap: spacing.one,
   },
-  inputFlex: {
-    flex: 1,
-  },
-  securityNote: {
-    lineHeight: 18,
-    marginTop: 4,
-    textAlign: 'justify',
-  },
-  helpCard: {
-    borderRadius: 8,
-    padding: 12,
-  },
-  helpText: {
-    lineHeight: 20,
+  link: {
+    textDecorationLine: 'underline',
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.two,
   },
-  buttonHalf: {
+  flex: {
     flex: 1,
   },
 });

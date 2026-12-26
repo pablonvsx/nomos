@@ -999,6 +999,9 @@
     "erosionDetails": "Erosion rills near the drainage line."
   },
   "gallery": {
+    "dialogs": "App dialogs",
+    "openDuplicates": "Duplicate points",
+    "openReject": "Reject point",
     "title": "Component gallery",
     "open": "Component gallery",
     "openDesc": "The base components in every state",

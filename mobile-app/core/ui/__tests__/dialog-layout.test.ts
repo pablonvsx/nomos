@@ -1,4 +1,10 @@
-import { dialogMaxHeight, isScrollable, makeEmailBreakable, orderStackedButtons } from "../dialog-layout";
+import {
+  dialogMaxHeight,
+  isScrollable,
+  makeEmailBreakable,
+  orderStackedButtons,
+  stackedButtonVariant,
+} from "../dialog-layout";
 
 const btn = (label: string, role?: "primary" | "cancel") => ({ label, role });
 
@@ -85,5 +91,14 @@ describe("isScrollable", () => {
 
   it("is false before the viewport has been measured", () => {
     expect(isScrollable(500, 0)).toBe(false);
+  });
+});
+
+describe("stackedButtonVariant", () => {
+  it("follows the role, with destructive above it", () => {
+    expect(stackedButtonVariant({ primary: true, role: "primary" })).toBe("primary");
+    expect(stackedButtonVariant({ role: "cancel" })).toBe("link");
+    expect(stackedButtonVariant({})).toBe("secondary");
+    expect(stackedButtonVariant({ primary: true, style: "destructive" })).toBe("destructive");
   });
 });

@@ -999,6 +999,9 @@
     "erosionDetails": "Surcos de erosión junto al drenaje."
   },
   "gallery": {
+    "dialogs": "Diálogos de la aplicación",
+    "openDuplicates": "Puntos duplicados",
+    "openReject": "Rechazar punto",
     "title": "Galería de componentes",
     "open": "Galería de componentes",
     "openDesc": "Los componentes base en todos los estados",
