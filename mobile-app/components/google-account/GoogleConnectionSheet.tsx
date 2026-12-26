@@ -45,10 +45,10 @@ export function GoogleConnectionSheet({
       onDismiss={onDismiss}
       // Not closed mid sign-in: the result would arrive with nobody listening for it.
       dismissable={!connecting}
+      close={{ onPress: onDismiss, disabled: connecting }}
       footer={
         <ModalFooter
           variant="confirm"
-          cancel={{ label: t("common.close"), onPress: onDismiss }}
           confirm={
             email !== null
               ? { label: t("googleAccount.disconnect"), onPress: onDisconnect, busy: connecting, destructive: true }

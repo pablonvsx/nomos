@@ -1109,11 +1109,11 @@ function SpeciesManagementModal({
         visible={editModalVisible}
         title={t("species.editSpecies")}
         onDismiss={handleCloseEditModal}
+        close={{ onPress: handleCloseEditModal }}
         footer={
           <ModalFooter
             variant="form"
             confirm={{ label: t("common.save"), onPress: handleSaveEdit }}
-            cancel={{ label: t("species.cancel"), onPress: handleCloseEditModal }}
           />
         }
       >

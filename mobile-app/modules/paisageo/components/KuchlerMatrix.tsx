@@ -6,7 +6,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppText, type AppTextProps } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
-import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { borderWidth, fixedColors, spacing } from "@/constants/tokens";
@@ -648,7 +647,7 @@ function KuchlerMatrix({
         visible={modalVisible}
         title={t("survey.selectCoverClass")}
         onDismiss={closeCoverModal}
-        footer={<ModalFooter variant="form" cancel={{ label: t("common.cancel"), onPress: closeCoverModal }} />}
+        close={{ onPress: closeCoverModal }}
       >
         {/* Validation Feedback */}
         <View style={styles.usage}>
@@ -700,7 +699,7 @@ function KuchlerMatrix({
         visible={leafModalVisible}
         title={t("survey.leafAdaptationTitle")}
         onDismiss={closeLeafModal}
-        footer={<ModalFooter variant="form" cancel={{ label: t("common.cancel"), onPress: closeLeafModal }} />}
+        close={{ onPress: closeLeafModal }}
       >
         <AppText variant="small" color="textSecondary">
           {t("survey.leafAdaptationSubtitle")}

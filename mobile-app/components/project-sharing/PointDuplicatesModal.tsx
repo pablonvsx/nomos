@@ -64,7 +64,7 @@ export const PointDuplicatesModal: React.FC<PointDuplicatesModalProps> = ({
       visible={visible}
       title={t("pointDuplicates.title")}
       onDismiss={onDismiss}
-      footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+      close={{ onPress: onDismiss, disabled: busyUuid !== null }}
     >
       {duplicates.map((duplicate) => (
         <Card key={duplicate.incoming.point_uuid}>

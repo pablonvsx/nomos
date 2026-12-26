@@ -658,16 +658,13 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
         visible={isModalVisible}
         title={modalMode === "simple" ? t("survey.generalSoilDescription") : t("survey.editLayer")}
         onDismiss={() => setModalVisible(false)}
+        close={{ onPress: () => { setDepthError(null); setModalVisible(false); } }}
         footer={
           <ModalFooter
             variant="form"
             confirm={{
               label: modalMode === "simple" ? t("common.save") : t("survey.saveLayer"),
               onPress: saveLayer,
-            }}
-            cancel={{
-              label: t("common.cancel"),
-              onPress: () => { setDepthError(null); setModalVisible(false); },
             }}
           />
         }

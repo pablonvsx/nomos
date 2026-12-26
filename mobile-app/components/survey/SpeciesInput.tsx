@@ -451,10 +451,6 @@ function SpeciesInput({
     setCatalogMessage(null);
   };
 
-  const renderCloseFooter = (onClose: () => void) => (
-    <ModalFooter variant="form" cancel={{ label: t("common.close"), onPress: onClose }} />
-  );
-
   // The list floating right below the name field being typed in.
   const renderSuggestions = (field: "scientific" | "common", fieldHeight: number) => {
     if (activeSuggestionField !== field) return null;
@@ -689,7 +685,7 @@ function SpeciesInput({
           title={`${t("species.registeredSpecies")} (${speciesList.length})`}
           onDismiss={() => setShowAllSpeciesModal(false)}
           scrollable={false}
-          footer={renderCloseFooter(() => setShowAllSpeciesModal(false))}
+          close={{ onPress: () => setShowAllSpeciesModal(false) }}
         >
           <FlatList
             data={sortedSpecies}
@@ -796,7 +792,7 @@ function SpeciesInput({
         title={`${t("species.registeredSpecies")} (${speciesList.length})`}
         onDismiss={() => setShowRegisteredModal(false)}
         scrollable={false}
-        footer={renderCloseFooter(() => setShowRegisteredModal(false))}
+        close={{ onPress: () => setShowRegisteredModal(false) }}
       >
         <FlatList
           data={speciesList}
@@ -818,44 +814,45 @@ function SpeciesInput({
         title={t("species.speciesCatalog")}
         onDismiss={closeCatalog}
         scrollable={false}
+        close={{ onPress: closeCatalog }}
         footer={
-          <View style={styles.list}>
-            {catalogMessage ? (
-              <AppText variant="small" color="success" accessibilityLiveRegion="polite">
-                {catalogMessage}
-              </AppText>
-            ) : null}
-            {selectedCatalogSpecies ? (
-              <>
-                <TextField
-                  label={t("species.abundance")}
-                  value={catalogAbundanceInput}
-                  onChangeText={setCatalogAbundanceInput}
-                  placeholder={t("common.optional")}
-                  unit={t("surveyView.individuals")}
-                  keyboardType="number-pad"
-                  controlled
-                />
-                <ModalFooter
-                  variant="confirm"
-                  cancel={{
-                    label: t("common.cancel"),
-                    onPress: () => {
-                      setSelectedCatalogSpecies(null);
-                      setCatalogAbundanceInput("");
-                      setIsUpdatingSpecies(false);
-                    },
-                  }}
-                  confirm={{
-                    label: isUpdatingSpecies ? t("species.modifyRecord") : t("species.addToCollection"),
-                    onPress: handleAddFromCatalog,
-                  }}
-                />
-              </>
-            ) : (
-              renderCloseFooter(closeCatalog)
-            )}
-          </View>
+          catalogMessage || selectedCatalogSpecies ? (
+            <View style={styles.list}>
+              {catalogMessage ? (
+                <AppText variant="small" color="success" accessibilityLiveRegion="polite">
+                  {catalogMessage}
+                </AppText>
+              ) : null}
+              {selectedCatalogSpecies ? (
+                <>
+                  <TextField
+                    label={t("species.abundance")}
+                    value={catalogAbundanceInput}
+                    onChangeText={setCatalogAbundanceInput}
+                    placeholder={t("common.optional")}
+                    unit={t("surveyView.individuals")}
+                    keyboardType="number-pad"
+                    controlled
+                  />
+                  <ModalFooter
+                    variant="confirm"
+                    cancel={{
+                      label: t("common.cancel"),
+                      onPress: () => {
+                        setSelectedCatalogSpecies(null);
+                        setCatalogAbundanceInput("");
+                        setIsUpdatingSpecies(false);
+                      },
+                    }}
+                    confirm={{
+                      label: isUpdatingSpecies ? t("species.modifyRecord") : t("species.addToCollection"),
+                      onPress: handleAddFromCatalog,
+                    }}
+                  />
+                </>
+              ) : null}
+            </View>
+          ) : undefined
         }
       >
         {catalogLoading ? (

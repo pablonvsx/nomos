@@ -7,7 +7,6 @@ import { ChipGroup, RemovableChip } from "@/components/ui/Chip";
 import { FieldFrame } from "@/components/ui/FieldFrame";
 import { IconAction } from "@/components/ui/IconAction";
 import { ListRow } from "@/components/ui/ListRow";
-import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { TextField } from "@/components/ui/TextField";
 import { radius, spacing } from "@/constants/tokens";
@@ -119,7 +118,7 @@ function CardinalPointSheet({
       visible
       title={t("survey.selectCardinalPoint")}
       onDismiss={onDismiss}
-      footer={<ModalFooter variant="form" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+      close={{ onPress: onDismiss }}
     >
       <View>
         {CARDINAL_POINTS.map((cardinal) => (

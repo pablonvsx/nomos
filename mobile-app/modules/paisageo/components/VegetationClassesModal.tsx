@@ -195,11 +195,11 @@ function VegetationClassesModal({
       visible={visible}
       title={t("vegetationClassification.manageClasses")}
       onDismiss={onClose}
+      close={{ onPress: onClose, disabled: saving }}
       footer={
         <ModalFooter
           variant="form"
           confirm={{ label: t("common.save"), onPress: handleSaveClassification, busy: saving }}
-          cancel={{ label: t("common.cancel"), onPress: onClose }}
         />
       }
     >

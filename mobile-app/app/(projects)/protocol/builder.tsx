@@ -676,7 +676,7 @@ const TypeSelectionDialog = memo(function TypeSelectionDialog({
       visible={visible}
       title={t("protocol.selectFieldType")}
       onDismiss={onDismiss}
-      footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+      close={{ onPress: onDismiss }}
     >
       <View>
         {fieldTypes.map((type: FieldTypeOption) => (
@@ -713,7 +713,7 @@ const UnitSelectionDialog = memo(function UnitSelectionDialog({
       visible={visible}
       title={t("protocol.selectUnit")}
       onDismiss={onDismiss}
-      footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+      close={{ onPress: onDismiss }}
     >
       <View>
         {renderItem(t("protocol.noUnit"), !isCustom && !selectedUnit, () => onSelectUnit(undefined), "none")}
@@ -741,7 +741,7 @@ const OptionsManagerDialog = memo(function OptionsManagerDialog({
       visible={visible}
       title={t("protocol.manageOptions")}
       onDismiss={onDismiss}
-      footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+      close={{ onPress: onDismiss }}
     >
       <OptionsListInput value={options} onChange={onChange} placeholder={placeholder} />
     </ModalSheet>
@@ -823,7 +823,7 @@ const ItemFieldsManagerDialog = memo(function ItemFieldsManagerDialog({
         visible={visible}
         title={t("protocol.manageItemFields")}
         onDismiss={onDismiss}
-        footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+        close={{ onPress: onDismiss }}
       >
         {itemFields.length === 0 ? (
           <EmptyState message={t("protocol.noItemFieldsAdded")} />
@@ -1040,11 +1040,11 @@ function FieldFormDialog({
         visible={visible}
         title={isEdit ? t("protocol.editField") : t("protocol.newField")}
         onDismiss={onDismiss}
+        close={{ onPress: onDismiss }}
         footer={
           <ModalFooter
             variant="form"
             confirm={{ label: t("common.save"), onPress: validateAndSave }}
-            cancel={{ label: t("common.cancel"), onPress: onDismiss }}
           />
         }
       >

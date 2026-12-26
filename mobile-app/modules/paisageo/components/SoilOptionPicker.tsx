@@ -83,6 +83,7 @@ export default function SoilOptionPicker({ label, options, value, onSelect, onIn
         visible={isListModalVisible}
         title={label}
         onDismiss={() => setListModalVisible(false)}
+        close={{ onPress: () => setListModalVisible(false) }}
       >
         <View>
           <ListRow title={t("survey.selectOption")} onPress={() => choose(null)} />

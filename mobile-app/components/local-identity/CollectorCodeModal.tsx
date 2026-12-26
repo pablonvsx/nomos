@@ -50,6 +50,7 @@ export const CollectorCodeModal: React.FC<CollectorCodeModalProps> = ({
       visible={visible}
       title={t("collectorCode.modalTitle")}
       onDismiss={onDismiss}
+      close={{ onPress: onDismiss, disabled: saving }}
       footer={
         <ModalFooter
           variant="form"
@@ -60,7 +61,6 @@ export const CollectorCodeModal: React.FC<CollectorCodeModalProps> = ({
             busy: saving,
             disabled: !code.trim(),
           }}
-          cancel={{ label: t("common.close"), onPress: onDismiss }}
         />
       }
     >

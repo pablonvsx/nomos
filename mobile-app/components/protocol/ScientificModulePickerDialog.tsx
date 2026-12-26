@@ -5,7 +5,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppText } from "@/components/ui/AppText";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListRow } from "@/components/ui/ListRow";
-import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { NATIVE_PROTOCOLS_CATALOG } from "@/constants/native-protocols-catalog";
 import { useTokens } from "@/hooks/use-tokens";
@@ -59,7 +58,7 @@ export function ScientificModulePickerDialog({
       visible={visible}
       title={t("protocol.selectScientificModule")}
       onDismiss={onDismiss}
-      footer={<ModalFooter variant="confirm" cancel={{ label: t("common.close"), onPress: onDismiss }} />}
+      close={{ onPress: onDismiss }}
     >
       {modules.length === 0 ? (
         <EmptyState message={t("protocol.noScientificModulesAvailable")} />

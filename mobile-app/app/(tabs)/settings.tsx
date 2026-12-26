@@ -211,10 +211,10 @@ export default function SettingsScreen() {
         visible={languageDialogVisible}
         title={t("settings.language")}
         onDismiss={() => setLanguageDialogVisible(false)}
+        close={{ onPress: () => setLanguageDialogVisible(false) }}
         footer={
           <ModalFooter
             variant="confirm"
-            cancel={{ label: t("common.cancel"), onPress: () => setLanguageDialogVisible(false) }}
             confirm={{ label: t("common.confirm"), onPress: handleLanguageChange }}
           />
         }

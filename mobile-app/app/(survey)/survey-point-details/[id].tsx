@@ -18,7 +18,6 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconAction } from "@/components/ui/IconAction";
-import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Screen } from "@/components/ui/Screen";
@@ -1010,12 +1009,7 @@ export default function UnifiedSurveyPointViewScreen() {
         visible={!!galleryPhotos}
         title={`${t("surveyView.photos")} (${galleryPhotos?.length ?? 0})`}
         onDismiss={() => setGalleryPhotos(null)}
-        footer={
-          <ModalFooter
-            variant="form"
-            cancel={{ label: t("common.close"), onPress: () => setGalleryPhotos(null) }}
-          />
-        }
+        close={{ onPress: () => setGalleryPhotos(null) }}
       >
         <View style={styles.photoGrid}>
           {(galleryPhotos ?? []).map((uri, index) =>

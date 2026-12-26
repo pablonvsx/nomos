@@ -87,6 +87,7 @@ export default function VegetationClassificationPicker({
       visible={visible}
       title={t("vegetationClassification.selectClassification")}
       onDismiss={onClose}
+      close={{ onPress: onClose, disabled: saving }}
       footer={
         <ModalFooter
           variant="form"
@@ -96,7 +97,6 @@ export default function VegetationClassificationPicker({
             busy: saving,
             disabled: loading || !selectedClassificationId,
           }}
-          cancel={{ label: t("common.cancel"), onPress: onClose }}
         />
       }
     >

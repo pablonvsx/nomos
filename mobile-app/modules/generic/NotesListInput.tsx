@@ -101,6 +101,7 @@ export default function NotesListInput({ value, onChange }: NotesListInputProps)
           onDismiss={handleCancelAdd}
           // A tap outside must not throw away what was typed.
           dismissable={!draftText.trim()}
+          close={{ onPress: handleCancelAdd }}
           footer={
             <ModalFooter
               variant="form"
@@ -110,7 +111,6 @@ export default function NotesListInput({ value, onChange }: NotesListInputProps)
                 onPress: handleAddNote,
                 disabled: !draftText.trim(),
               }}
-              cancel={{ label: t("common.cancel"), onPress: handleCancelAdd }}
             />
           }
         >
