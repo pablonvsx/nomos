@@ -1,6 +1,10 @@
 import React, { useState } from "react";
 import { View, StyleSheet, Pressable } from "react-native";
-import { Card, Text, Divider, IconButton, useTheme as usePaperTheme } from "react-native-paper";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { AppText } from "@/components/ui/AppText";
+import { Card } from "@/components/ui/Card";
+import { opacity, radius, size, spacing } from "@/constants/tokens";
+import { useTokens } from "@/hooks/use-tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useProtocolTranslations } from "@/hooks/use-protocol-translations";
 import { displayValue } from "@/modules/generic/read-only-display";
@@ -8,18 +12,21 @@ import type { ModuleReadOnlyRendererProps } from "@/modules/generic/module-read-
 import type { ImpactsModuleData } from "./serde";
 import { IMPACTS_FIELD_CONFIG } from "./impact-types-config";
 
-// Thin 3-segment fill bar: filled segments use the theme's primary color at
-// full opacity, empty segments the same color at low opacity (matches the
-// "subtle/empty" opacity convention already used elsewhere in the app, e.g.
-// SpeciesLinkSettingsModal), so the level reads visually without introducing
+// Thin 3-segment fill bar: filled segments use the primary color and empty
+// ones the border color, so the level reads visually without introducing
 // semantic red/yellow/green colors.
-function ImpactLevelBar({ level, color }: { level: number; color: string }) {
+function ImpactLevelBar({ level }: { level: number }) {
+  const tokens = useTokens();
+
   return (
     <View style={styles.levelBar}>
       {[1, 2, 3].map((segment) => (
         <View
           key={segment}
-          style={[styles.levelSegment, { backgroundColor: color, opacity: segment <= level ? 1 : 0.15 }]}
+          style={[
+            styles.levelSegment,
+            { backgroundColor: segment <= level ? tokens.primary : tokens.border },
+          ]}
         />
       ))}
     </View>
@@ -31,7 +38,7 @@ function ImpactLevelBar({ level, color }: { level: number; color: string }) {
 // tapping an impact reveals its magnitude description, and a thin 3-level
 // bar shows the magnitude at a glance next to the kept text label.
 export function ImpactsModuleReadOnlyRenderer({ value }: ModuleReadOnlyRendererProps) {
-  const paperTheme = usePaperTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const { translateField } = useProtocolTranslations();
   const impactsData = (value ?? { impacts: [] }) as ImpactsModuleData;
@@ -65,75 +72,71 @@ export function ImpactsModuleReadOnlyRenderer({ value }: ModuleReadOnlyRendererP
   };
 
   return (
-    <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-      <Card.Content>
-        <Text variant="titleMedium" style={{ color: paperTheme.colors.primary, marginBottom: 12 }}>{t("surveyView.impacts")}</Text>
-        {impactsData.impacts.length === 0 ? (
-          <Text variant="bodyMedium">-</Text>
-        ) : (
-          <View>
-            {impactsData.impacts.map((impact, index) => {
-              const { typeLabel, magnitudeLabel, magnitudeDesc, level } = resolveImpact(impact.type, impact.magnitude);
-              const expanded = expandedIndices.has(index);
-              const hasDescription = Boolean(magnitudeDesc);
+    <Card title={t("surveyView.impacts")}>
+      {impactsData.impacts.length === 0 ? (
+        <AppText>-</AppText>
+      ) : (
+        <View style={styles.list}>
+          {impactsData.impacts.map((impact, index) => {
+            const { typeLabel, magnitudeLabel, magnitudeDesc, level } = resolveImpact(impact.type, impact.magnitude);
+            const expanded = expandedIndices.has(index);
+            const hasDescription = Boolean(magnitudeDesc);
 
-              return (
-                <View key={`impact-${index}`} style={{ marginBottom: 8 }}>
-                  <Pressable onPress={() => toggleExpanded(index)} style={styles.header}>
-                    <IconButton
-                      icon={expanded ? "chevron-down" : "chevron-right"}
-                      size={20}
-                      style={styles.chevron}
-                      iconColor={paperTheme.colors.primary}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text variant="bodyMedium" style={{ fontWeight: "bold", color: paperTheme.colors.onSurface }}>
-                        {typeLabel}
-                      </Text>
-                      <View style={styles.magnitudeRow}>
-                        <Text variant="bodySmall" style={{ color: paperTheme.colors.onSurfaceVariant }}>
-                          {t("surveyView.magnitude")}: {magnitudeLabel}
-                        </Text>
-                        <ImpactLevelBar level={level} color={paperTheme.colors.primary} />
-                      </View>
+            return (
+              <View
+                key={`impact-${index}`}
+                style={index > 0 ? [styles.separated, { borderTopColor: tokens.border }] : undefined}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  onPress={() => toggleExpanded(index)}
+                  style={({ pressed }) => [styles.header, pressed && { opacity: opacity.pressed }]}
+                >
+                  <MaterialCommunityIcons
+                    name={expanded ? "chevron-down" : "chevron-right"}
+                    size={20}
+                    color={tokens.primarySoft}
+                  />
+                  <View style={styles.flex}>
+                    <AppText variant="smallBold">{typeLabel}</AppText>
+                    <View style={styles.magnitudeRow}>
+                      <AppText variant="small" color="textSecondary">
+                        {t("surveyView.magnitude")}: {magnitudeLabel}
+                      </AppText>
+                      <ImpactLevelBar level={level} />
                     </View>
-                  </Pressable>
+                  </View>
+                </Pressable>
 
-                  {expanded && hasDescription && (
-                    <View style={styles.descriptionBlock}>
-                      <Text
-                        variant="bodySmall"
-                        style={[styles.descriptionText, { color: paperTheme.colors.onSurfaceVariant }]}
-                      >
-                        {magnitudeDesc}
-                      </Text>
-                    </View>
-                  )}
+                {expanded && hasDescription && (
+                  <AppText variant="small" color="textSecondary" style={styles.indented}>
+                    {magnitudeDesc}
+                  </AppText>
+                )}
 
-                  {impact.details ? (
-                    <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary, marginTop: 2, marginLeft: 40 }}>
-                      {impact.details}
-                    </Text>
-                  ) : null}
-
-                  {index < impactsData.impacts.length - 1 && <Divider style={{ marginTop: 8 }} />}
-                </View>
-              );
-            })}
-          </View>
-        )}
-      </Card.Content>
+                {impact.details ? (
+                  <AppText variant="small" style={styles.indented}>
+                    {impact.details}
+                  </AppText>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      )}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { marginBottom: 16, elevation: 2 },
-  header: { flexDirection: "row", alignItems: "center" },
-  chevron: { margin: 0 },
-  magnitudeRow: { flexDirection: "row", alignItems: "center", marginTop: 2, gap: 8 },
-  levelBar: { flexDirection: "row", gap: 3 },
-  levelSegment: { width: 16, height: 5, borderRadius: 2 },
-  descriptionBlock: { marginLeft: 40, marginTop: 2 },
-  descriptionText: { fontStyle: "italic", lineHeight: 18, textAlign: "justify" },
+  list: { gap: spacing.two },
+  flex: { flex: 1 },
+  separated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.two },
+  header: { minHeight: size.control, flexDirection: "row", alignItems: "center", gap: spacing.two },
+  magnitudeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.two },
+  levelBar: { flexDirection: "row", gap: spacing.half },
+  levelSegment: { width: spacing.three, height: spacing.one, borderRadius: radius.full },
+  // Aligned with the text of the header, past the chevron.
+  indented: { marginLeft: 20 + spacing.two },
 });

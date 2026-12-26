@@ -1,31 +1,8 @@
 // src/app/survey-point-details/[id].tsx
 // Tela unificada de detalhes de ponto (oficial e personalizado)
-import { ModalBody } from "@/components/ui/ModalBody";
-import { MODAL_SHAPE_STYLE } from "@/constants/shape";
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { ModalActions } from "@/components/ui/ModalActions";
 import React, { useState, useCallback, useMemo, useRef, useEffect } from "react";
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  Image,
-  TouchableOpacity,
-  Dimensions,
-} from "react-native";
-import {
-  Text,
-  Card,
-  Button,
-  useTheme as usePaperTheme,
-  ActivityIndicator,
-  IconButton,
-  FAB,
-  Portal,
-  Dialog,
-  Divider,
-  Modal,
-} from "react-native-paper";
+import { View, StyleSheet, Image, Pressable, useWindowDimensions } from "react-native";
+import { ActivityIndicator, FAB, Portal, Modal } from "react-native-paper";
 import {
   useRouter,
   Stack,
@@ -37,6 +14,19 @@ import type { AudioPlayer } from "expo-audio";
 import { useAlertDialog } from "@/hooks/use-dialog";
 import { useExclusiveOperation } from "@/hooks/use-exclusive-operation";
 import { OperationProgressBanner } from "@/components/ui/OperationProgressBanner";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { IconAction } from "@/components/ui/IconAction";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Screen } from "@/components/ui/Screen";
+import { StatRow } from "@/components/ui/StatRow";
+import { maxWidth, radius, spacing } from "@/constants/tokens";
+import { thumbnailSize } from "@/core/ui/thumbnail-size";
+import { useTokens } from "@/hooks/use-tokens";
+import { useTheme } from "@/contexts/theme-context";
 import { RejectPointDialog } from "@/components/project-sharing/RejectPointDialog";
 import { closeModalThenShow } from "@/core/ui/close-then-show";
 import { waitForModalClose } from "@/core/ui/wait-for-modal-close";
@@ -72,9 +62,11 @@ import { getProjectActionVisibility } from "@/core/project-sharing/action-visibi
 import { getPointDetailsMode } from "@/core/project-sharing/point-details-mode";
 import { CollectorCodeModal } from "@/components/local-identity/CollectorCodeModal";
 
-const screenWidth = Dimensions.get("window").width;
 // Photo cards show at most 2 rows of 3 thumbnails; the rest sit behind a "view all" gallery.
 const PHOTO_GRID_LIMIT = 6;
+const THUMBNAIL_GRID = { columns: 3, gap: spacing.two, max: 160 };
+// Custom-protocol values short enough to sit beside their label.
+const SHORT_VALUE_TYPES = ["number", "percentage", "azimuth", "rating", "yes_no", "date", "time"];
 
 // --- Helper Functions ---
 
@@ -119,7 +111,7 @@ type AudioNote = { uri: string; duration: number; timestamp: number };
 // (e.g. several audio_notes_input fields from a custom protocol) without
 // one "stealing" the play icon from another.
 function AudioNoteList({ audioNotes }: { audioNotes: AudioNote[] }) {
-  const paperTheme = usePaperTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const [playingIndex, setPlayingIndex] = useState<number | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
@@ -177,68 +169,53 @@ function AudioNoteList({ audioNotes }: { audioNotes: AudioNote[] }) {
   };
 
   return (
-    <>
+    <View style={styles.stack}>
       {audioNotes.map((note, index) => (
         <View
           key={`audio-${note.timestamp ?? index}`}
-          style={[
-            styles.noteViewCard,
-            { borderColor: paperTheme.colors.outlineVariant, backgroundColor: paperTheme.colors.surfaceVariant },
-            index < audioNotes.length - 1 && { marginBottom: 8 },
-          ]}
+          style={[styles.noteBox, { borderColor: tokens.border, backgroundColor: tokens.surfaceRaised }]}
         >
-          <View style={styles.noteViewRow}>
-            <IconButton
-              accessibilityLabel={t(playingIndex === index ? "common.pause" : "common.play")}
+          <View style={styles.audioRow}>
+            <IconAction
               icon={playingIndex === index ? "pause" : "play"}
-              size={22}
-              iconColor={paperTheme.colors.primary}
-              style={{ margin: 0, marginRight: 4 }}
+              iconSize={24}
+              accessibilityLabel={t(playingIndex === index ? "common.pause" : "common.play")}
               onPress={() => handlePlayPause(index, note.uri)}
             />
-            <View style={{ flex: 1, justifyContent: "center" }}>
-              <Text variant="bodyMedium" style={{ color: paperTheme.colors.onSurface, fontWeight: "600" }}>
-                {`audio_note_${index + 1}`}
-              </Text>
-              <Text variant="bodySmall" style={{ color: paperTheme.colors.onSurfaceVariant, fontVariant: ["tabular-nums"] }}>
+            <View style={styles.flex}>
+              <AppText variant="smallBold">{`audio_note_${index + 1}`}</AppText>
+              <AppText variant="caption" color="textSecondary" style={styles.digits}>
                 {note.duration > 0 ? `${formatDuration(note.duration)} · ` : ""}
                 {note.timestamp > 0
                   ? `${new Date(note.timestamp).toLocaleDateString([], { day: "2-digit", month: "2-digit", year: "2-digit" })} ${new Date(note.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
                   : ""}
-              </Text>
+              </AppText>
             </View>
           </View>
           {playingIndex === index && (
-            <View style={{ paddingHorizontal: 12, paddingBottom: 10 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Text variant="labelSmall" style={{ color: paperTheme.colors.primary, fontVariant: ["tabular-nums"], minWidth: 32 }}>
-                  {formatDuration(currentTime)}
-                </Text>
-                <View style={{ flex: 1, height: 3, backgroundColor: paperTheme.colors.outlineVariant, borderRadius: 2, overflow: "hidden" }}>
-                  <View
-                    style={{
-                      height: 3,
-                      backgroundColor: paperTheme.colors.primary,
-                      borderRadius: 2,
-                      width: `${duration > 0 ? Math.min((currentTime / duration) * 100, 100) : 0}%`,
-                    }}
-                  />
-                </View>
-                <Text variant="labelSmall" style={{ color: paperTheme.colors.onSurfaceVariant, fontVariant: ["tabular-nums"], minWidth: 32, textAlign: "right" }}>
-                  {formatDuration(note.duration > 0 ? note.duration : duration)}
-                </Text>
+            <View style={styles.playback}>
+              <AppText variant="caption" color="primarySoft" style={styles.digits}>
+                {formatDuration(currentTime)}
+              </AppText>
+              <View style={styles.flex}>
+                <ProgressBar fraction={duration > 0 ? currentTime / duration : 0} />
               </View>
+              <AppText variant="caption" color="textSecondary" style={styles.digits}>
+                {formatDuration(note.duration > 0 ? note.duration : duration)}
+              </AppText>
             </View>
           )}
         </View>
       ))}
-    </>
+    </View>
   );
 }
 
 export default function UnifiedSurveyPointViewScreen() {
   const router = useRouter();
-  const paperTheme = usePaperTheme();
+  const tokens = useTokens();
+  const { isDarkMode } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
   const { id, projectId } = useLocalSearchParams<{ id: string; projectId?: string }>();
   const { confirm, alert } = useAlertDialog();
   const { t, currentLanguage } = useI18n();
@@ -593,21 +570,16 @@ export default function UnifiedSurveyPointViewScreen() {
   // ALREADY-NORMALIZED value (normalizeCustomFieldValue is not idempotent for
   // some types - e.g. re-parsing an already-parsed array with parseJsonText
   // would wipe it to the fallback - so callers normalize exactly once).
-  const renderCustomFieldDisplay = (field: FieldSchema, value: any) => {
+  const renderCustomFieldDisplay = (field: FieldSchema, value: any, photoInset = 0) => {
+    const empty = <AppText>-</AppText>;
     if (field.renderAs === "photo_input") {
-      return value.length > 0 ? renderPhotoGrid(value) : (
-        <Text variant="bodyMedium" style={{ color: paperTheme.colors.onSurface }}>-</Text>
-      );
+      return value.length > 0 ? renderPhotoGrid(value, photoInset) : empty;
     }
     if (field.renderAs === "notes_list") {
-      return value.length > 0 ? renderNoteRows(value) : (
-        <Text variant="bodyMedium" style={{ color: paperTheme.colors.onSurface }}>-</Text>
-      );
+      return value.length > 0 ? renderNoteRows(value) : empty;
     }
     if (field.renderAs === "audio_notes_input") {
-      return value.length > 0 ? <AudioNoteList audioNotes={value} /> : (
-        <Text variant="bodyMedium" style={{ color: paperTheme.colors.onSurface }}>-</Text>
-      );
+      return value.length > 0 ? <AudioNoteList audioNotes={value} /> : empty;
     }
     if (field.renderAs === "species_list") {
       return (
@@ -620,62 +592,86 @@ export default function UnifiedSurveyPointViewScreen() {
         />
       );
     }
+    return <AppText>{renderFieldValue(field, value)}</AppText>;
+  };
+
+  // A field of a custom protocol: a short value sits beside its label, the rest below it.
+  const renderCustomField = (field: FieldSchema, value: any, photoInset?: number) => {
+    const label = field.label[currentLanguage] ?? field.label.pt;
+    if (SHORT_VALUE_TYPES.includes(field.renderAs ?? "")) {
+      return <StatRow label={label} value={renderFieldValue(field, value)} />;
+    }
     return (
-      <Text variant="bodyMedium" style={{ color: paperTheme.colors.onSurface }}>
-        {renderFieldValue(field, value)}
-      </Text>
+      <View style={styles.field}>
+        <AppText variant="small" color="textSecondary">
+          {label}
+        </AppText>
+        {renderCustomFieldDisplay(field, value, photoInset)}
+      </View>
     );
   };
 
   const renderNoteRows = (notes: string[]) => (
-    <>
+    <View style={styles.stack}>
       {notes.map((note, index) => (
         <View
           key={`note-${index}`}
           style={[
-            styles.noteViewCard,
-            { borderColor: paperTheme.colors.outlineVariant, backgroundColor: paperTheme.colors.surfaceVariant },
-            index < notes.length - 1 && { marginBottom: 8 },
+            styles.noteBox,
+            styles.noteRow,
+            { borderColor: tokens.border, backgroundColor: tokens.surfaceRaised },
           ]}
         >
-          <View style={styles.noteViewRow}>
-            <View style={[styles.noteViewBadge, { backgroundColor: paperTheme.colors.primary }]}>
-              <Text variant="labelSmall" style={{ color: paperTheme.colors.onPrimary }}>{index + 1}</Text>
-            </View>
-            <Text variant="bodyMedium" style={{ flex: 1, color: paperTheme.colors.onSurface, lineHeight: 22 }}>
-              {note}
-            </Text>
+          <View style={[styles.noteBadge, { backgroundColor: tokens.primaryContainer }]}>
+            <AppText variant="caption" color="onPrimaryContainer">
+              {index + 1}
+            </AppText>
           </View>
+          <AppText style={styles.flex}>{note}</AppText>
         </View>
       ))}
-    </>
+    </View>
+  );
+
+  // Width of the row inside a card: the centered column minus the screen and card paddings.
+  const cardRowWidth =
+    Math.min(windowWidth, maxWidth.screen) - 4 * spacing.three - 2 * StyleSheet.hairlineWidth;
+  // Width of the row inside the gallery sheet.
+  const galleryRowWidth =
+    Math.min(windowWidth - 2 * spacing.three, maxWidth.sheet) -
+    2 * spacing.three -
+    2 * StyleSheet.hairlineWidth;
+
+  const renderThumbnail = (uri: string, index: number, side: number) => (
+    <Pressable
+      key={`photo-${index}`}
+      accessibilityRole="imagebutton"
+      accessibilityLabel={`${t("surveyView.photos")} ${index + 1}`}
+      onPress={() => setSelectedPhoto(uri)}
+    >
+      <Image source={{ uri }} style={[styles.thumbnail, { width: side, height: side }]} resizeMode="cover" />
+    </Pressable>
   );
 
   // Photo thumbnail grid, shared between PAISAGEO (point.photos,
   // already normalized in parsedPhotos) and Custom (photo_input field,
   // already normalized by normalizeCustomFieldValue) - both go through
   // parsePhotoUris before reaching here, so they always receive a plain string[].
-  const renderPhotoGrid = (uris: string[]) => {
+  // `inset` is the padding of a box around the grid, inside its card.
+  const renderPhotoGrid = (uris: string[], inset = 0) => {
     if (uris.length === 0) return null;
-    const visibleUris = uris.slice(0, PHOTO_GRID_LIMIT);
-    const hasMorePhotos = uris.length > PHOTO_GRID_LIMIT;
+    const side = thumbnailSize(cardRowWidth - 2 * inset, THUMBNAIL_GRID);
     return (
-      <View>
-        <View style={styles.photoContainer}>
-          {visibleUris.map((uri, index) => (
-            <TouchableOpacity
-              key={`photo-preview-${index}`}
-              onPress={() => setSelectedPhoto(uri)}
-              style={styles.photoWrapper}
-            >
-              <Image source={{ uri }} style={styles.thumbnail} resizeMode="cover" />
-            </TouchableOpacity>
-          ))}
+      <View style={styles.stack}>
+        <View style={styles.photoGrid}>
+          {uris.slice(0, PHOTO_GRID_LIMIT).map((uri, index) => renderThumbnail(uri, index, side))}
         </View>
-        {hasMorePhotos && (
-          <Button mode="text" compact onPress={() => setGalleryPhotos(uris)} style={{ alignSelf: "flex-start" }}>
-            {t("surveyView.viewAllPhotos", { count: uris.length })}
-          </Button>
+        {uris.length > PHOTO_GRID_LIMIT && (
+          <Button
+            variant="link"
+            label={t("surveyView.viewAllPhotos", { count: uris.length })}
+            onPress={() => setGalleryPhotos(uris)}
+          />
         )}
       </View>
     );
@@ -683,19 +679,19 @@ export default function UnifiedSurveyPointViewScreen() {
 
   if (isLoading) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: paperTheme.colors.background }]}>
+      <View style={[styles.centered, { backgroundColor: tokens.background }]}>
         <Stack.Screen options={{ title: t("common.loading"), headerBackTitle: "" }} />
-        <ActivityIndicator size="large" color={paperTheme.colors.primary} />
-        <Text style={{ marginTop: 16 }}>{t("common.loading")}</Text>
+        <ActivityIndicator size="large" color={tokens.primary} />
+        <AppText>{t("common.loading")}</AppText>
       </View>
     );
   }
 
   if (!point || !project) {
     return (
-      <View style={[styles.container, styles.centerContent, { backgroundColor: paperTheme.colors.background }]}>
+      <View style={[styles.centered, { backgroundColor: tokens.background }]}>
         <Stack.Screen options={{ title: t("common.error"), headerBackTitle: "" }} />
-        <Text>{t("surveyView.pointNotFound")}</Text>
+        <AppText>{t("surveyView.pointNotFound")}</AppText>
       </View>
     );
   }
@@ -706,6 +702,7 @@ export default function UnifiedSurveyPointViewScreen() {
   const conservationStatus = (officialModuleData["vegetation"] as any)?.conservation_status as string | undefined;
   const isSubstituted = conservationStatus === "substituida";
   const parsedPhotos: string[] = parsePhotoUris(point.photos);
+  const actionColor = isDarkMode ? tokens.text : tokens.primary;
 
   // Review mode: the point is shown read-only and the owner can only decide.
   // (Edit, edit location, delete and send-to-owner are not offered.)
@@ -714,13 +711,13 @@ export default function UnifiedSurveyPointViewScreen() {
       icon: "check-circle-outline",
       label: t("pointApproval.approve"),
       onPress: handleApprove,
-      color: paperTheme.dark ? paperTheme.colors.onSurface : paperTheme.colors.primary,
+      color: actionColor,
     },
     {
       icon: "close-circle-outline",
       label: t("pointApproval.reject"),
       onPress: () => setRejectDialogVisible(true),
-      color: paperTheme.dark ? paperTheme.colors.onSurface : paperTheme.colors.primary,
+      color: actionColor,
     },
   ];
 
@@ -733,318 +730,205 @@ export default function UnifiedSurveyPointViewScreen() {
         }}
       />
       <OperationProgressBanner operation={operation} />
-      <ScrollView
-        style={[styles.container, { backgroundColor: paperTheme.colors.background }]}
-        contentContainerStyle={{ paddingBottom: bottomPadding }}
-      >
-        <View style={styles.content}>
+      {/* The bottom padding clears the floating FAB.Group. */}
+      <Screen contentStyle={{ paddingBottom: bottomPadding }}>
 
-          {/* REVIEW / READ-ONLY HINT */}
-          {mode !== "normal" && (
-            <Card style={[styles.card, { backgroundColor: paperTheme.colors.secondaryContainer }]}>
-              <Card.Content>
-                <Text
-                  variant="bodyMedium"
-                  style={{ color: paperTheme.colors.onSecondaryContainer, textAlign: "justify" }}
-                >
-                  {isReviewMode ? t("pointApproval.reviewHint") : t("pointApproval.readOnlyHint")}
-                </Text>
-                {mode === "readonly" && !!point.rejection_reason && (
-                  <Text
-                    variant="bodyMedium"
-                    style={{ color: paperTheme.colors.onSecondaryContainer, textAlign: "justify", marginTop: 8 }}
-                  >
-                    {t("pointApproval.rejectionReasonShown", { reason: point.rejection_reason })}
-                  </Text>
-                )}
-              </Card.Content>
-            </Card>
-          )}
-
-          {/* 1. PROJECT INFO CARD */}
-          <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-            <Card.Content>
-              <Text variant="titleMedium" style={{ color: paperTheme.colors.primary }}>
-                {project.name}
-              </Text>
-              <Divider style={{ marginVertical: 12 }} />
-              <View style={styles.twoColumnRow}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>
-                    {t("surveyView.createdAt")}
-                  </Text>
-                  <Text variant="bodySmall">
-                    {new Date(point.created_at).toLocaleString()}
-                  </Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>
-                    {t("surveyView.lastUpdated")}
-                  </Text>
-                  <Text variant="bodySmall">
-                    {new Date(point.updated_at).toLocaleString()}
-                  </Text>
-                </View>
-              </View>
-            </Card.Content>
+        {/* REVIEW / READ-ONLY HINT */}
+        {mode !== "normal" && (
+          <Card style={{ backgroundColor: tokens.surfaceRaised }}>
+            <AppText>
+              {isReviewMode ? t("pointApproval.reviewHint") : t("pointApproval.readOnlyHint")}
+            </AppText>
+            {mode === "readonly" && !!point.rejection_reason && (
+              <AppText>
+                {t("pointApproval.rejectionReasonShown", { reason: point.rejection_reason })}
+              </AppText>
+            )}
           </Card>
+        )}
 
-          {/* LANDSCAPE NAME CARD */}
-          {isOfficial && point.generated_name ? (
-            <Card style={[styles.card, { backgroundColor: paperTheme.colors.primaryContainer }]}>
-              <Card.Content>
-                <Text
-                  variant="labelSmall"
-                  style={{ color: paperTheme.colors.onPrimaryContainer, opacity: 0.8, marginBottom: 6 }}
-                >
-                  {t("surveyView.landscapeName")}
-                </Text>
-                <Text
-                  variant="titleMedium"
-                  style={{
-                    color: paperTheme.colors.onPrimaryContainer,
-                    fontWeight: "bold",
-                    textAlign: "justify",
-                    lineHeight: 24,
-                  }}
-                >
-                  {point.generated_name}
-                </Text>
-              </Card.Content>
-            </Card>
-          ) : null}
+        {/* 1. PROJECT INFO CARD */}
+        <Card title={project.name}>
+          <StatRow label={t("surveyView.createdAt")} value={new Date(point.created_at).toLocaleString()} />
+          <StatRow label={t("surveyView.lastUpdated")} value={new Date(point.updated_at).toLocaleString()} />
+        </Card>
 
-          {/* 2. LOCATION CARD */}
-          <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-            <Card.Content>
-              <View style={styles.titleRow}>
-                <Text variant="titleMedium" style={{ color: paperTheme.colors.primary, flex: 1 }}>
-                  {t("location.title")}
-                </Text>
-                {/* The map only lists approved/own points, so it can't show a pending or rejected one. */}
-                {mode === "normal" && (
-                  <IconButton accessibilityLabel={t("common.map")} icon="map" size={20} onPress={handleViewMap} style={{ margin: 0 }} />
-                )}
-              </View>
-              <View style={styles.coordRow}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>
-                    {t("location.latitude")}
-                  </Text>
-                  <Text variant="bodyMedium">{point.lat.toFixed(6)}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>
-                    {t("location.longitude")}
-                  </Text>
-                  <Text variant="bodyMedium">{point.lon.toFixed(6)}</Text>
-                </View>
-              </View>
-              <View style={[styles.coordRow, { marginTop: 8 }]}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>
-                    {t("location.altitude")}
-                  </Text>
-                  <Text variant="bodyMedium">
-                    {point.altitude ? `${point.altitude.toFixed(1)} m` : "-"}
-                  </Text>
-                </View>
-                {isOfficial && (
-                  <View style={{ flex: 1 }}>
-                    <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>
-                      {t("surveyView.pointSize")}
-                    </Text>
-                    <Text variant="bodyMedium">
-                      {point.point_size ? `${point.point_size} m²` : "-"}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </Card.Content>
+        {/* LANDSCAPE NAME CARD */}
+        {isOfficial && point.generated_name ? (
+          <Card style={{ backgroundColor: tokens.primaryContainer }}>
+            <AppText variant="caption" color="onPrimaryContainer">
+              {t("surveyView.landscapeName")}
+            </AppText>
+            <AppText variant="subtitle" color="onPrimaryContainer">
+              {point.generated_name}
+            </AppText>
           </Card>
+        ) : null}
 
-          {/* ======================================================= */}
-          {/* OFFICIAL PROTOCOL CONTENT SECTION                       */}
-          {/* ======================================================= */}
+        {/* 2. LOCATION CARD */}
+        <Card>
+          <View style={styles.titleRow}>
+            <AppText variant="subtitle" style={styles.flex}>
+              {t("location.title")}
+            </AppText>
+            {/* The map only lists approved/own points, so it can't show a pending or rejected one. */}
+            {mode === "normal" && (
+              <IconAction
+                icon="map"
+                accessibilityLabel={t("common.map")}
+                onPress={handleViewMap}
+                style={styles.titleAction}
+              />
+            )}
+          </View>
+          <StatRow label={t("location.latitude")} value={point.lat.toFixed(6)} />
+          <StatRow label={t("location.longitude")} value={point.lon.toFixed(6)} />
+          <StatRow
+            label={t("location.altitude")}
+            value={point.altitude ? `${point.altitude.toFixed(1)} m` : "-"}
+          />
           {isOfficial && (
-            <>
-              {/* 3. VEGETATION CARD */}
-              {renderOfficialModuleCard("vegetation")}
-
-              {/* FLORISTIC RECORD CARD */}
-              {!isSubstituted && (
-                <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-                  <Card.Content>
-                    <Text variant="titleMedium" style={{ color: paperTheme.colors.primary, marginBottom: 12 }}>
-                      {t("surveyView.vegSpecies")}
-                    </Text>
-                    <SpeciesInput
-                      projectId={project.id}
-                      surveyPointId={point.id}
-                      value={speciesList}
-                      onChange={() => {}}
-                      editable={false}
-                    />
-                  </Card.Content>
-                </Card>
-              )}
-
-              {/* 4. GEOECOLOGICAL CONSTRAINTS (Geomorphology + Surface Cover +
-                  Soil Profile merged into one registry-dispatched card - see
-                  GeoecologicalConstraintsModuleReadOnlyRenderer). */}
-              {renderOfficialModuleCard("geoecological_constraints")}
-
-              {/* 5. IMPACTS */}
-              {renderOfficialModuleCard("impacts")}
-
-              {/* 6. PHOTOS */}
-              {parsedPhotos.length > 0 && (
-                <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-                  <Card.Content>
-                    <Text variant="titleMedium" style={{ color: paperTheme.colors.primary, marginBottom: 12 }}>{t("surveyView.photos")}</Text>
-                    {renderPhotoGrid(parsedPhotos)}
-                  </Card.Content>
-                </Card>
-              )}
-
-              {/* 7. NOTES */}
-              {(() => {
-                const notesList = parseNoteList(point.additional_notes);
-                if (notesList.length === 0) return null;
-                return (
-                  <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-                    <Card.Content>
-                      <Text variant="titleMedium" style={{ color: paperTheme.colors.primary, marginBottom: 12 }}>
-                        {t("survey.noteCardTitle")}
-                      </Text>
-                      {renderNoteRows(notesList)}
-                    </Card.Content>
-                  </Card>
-                );
-              })()}
-
-              {/* 8. AUDIO NOTES */}
-              {(() => {
-                const audioNotes = parseAudioNoteList(point.audio_notes);
-                if (audioNotes.length === 0) return null;
-                return (
-                  <Card style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-                    <Card.Content>
-                      <Text variant="titleMedium" style={{ color: paperTheme.colors.primary, marginBottom: 12 }}>
-                        {t("audio.sectionTitle")}
-                      </Text>
-                      <AudioNoteList audioNotes={audioNotes} />
-                    </Card.Content>
-                  </Card>
-                );
-              })()}
-            </>
+            <StatRow
+              label={t("surveyView.pointSize")}
+              value={point.point_size ? `${point.point_size} m²` : "-"}
+            />
           )}
+        </Card>
 
-          {/* ======================================================= */}
-          {/* CUSTOM PROTOCOL CONTENT SECTION                         */}
-          {/* ======================================================= */}
-          {isCustom && customModules.map((module, sectionIndex) => {
-            const data = customModuleData[module.id] ?? {};
+        {/* ======================================================= */}
+        {/* OFFICIAL PROTOCOL CONTENT SECTION                       */}
+        {/* ======================================================= */}
+        {isOfficial && (
+          <>
+            {/* 3. VEGETATION CARD */}
+            {renderOfficialModuleCard("vegetation")}
 
-            // Prefab scientific modules attached via moduleRef (e.g.
-            // "vegetation") have their own specialized read-only renderer,
-            // registered the same way PAISAGEO's is - reuse it instead of
-            // the generic per-field display below (which has nothing to
-            // iterate anyway, since moduleRef sections have empty `fields`).
-            const SharedReadOnlyRenderer = readOnlyRendererRegistry.get(module.id);
-            if (SharedReadOnlyRenderer) {
-              return (
-                <SharedReadOnlyRenderer
-                  key={module.id}
-                  value={data}
-                  language={(currentLanguage as LanguageCode) ?? "pt"}
+            {/* FLORISTIC RECORD CARD */}
+            {!isSubstituted && (
+              <Card title={t("surveyView.vegSpecies")}>
+                <SpeciesInput
+                  projectId={project.id}
+                  surveyPointId={point.id}
+                  value={speciesList}
+                  onChange={() => {}}
+                  editable={false}
                 />
-              );
-            }
-
-            const section = customProtocol!.schema.sections[sectionIndex];
-            const dynamicGroups = module.schema.dynamic ?? [];
-            const totalEntries = module.schema.fields.length + dynamicGroups.length;
-            let entryIndex = 0;
-            return (
-              <Card key={module.id} style={[styles.card, { backgroundColor: paperTheme.colors.surface }]}>
-                <Card.Content>
-                  <Text variant="titleMedium" style={[styles.sectionTitle, { color: paperTheme.colors.primary }]}>
-                    {section.title}
-                  </Text>
-                  {section.description && (
-                    <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary, marginBottom: 12 }}>
-                      {section.description}
-                    </Text>
-                  )}
-                  {module.schema.fields.map((field) => {
-                    const value = normalizeCustomFieldValue(field, data[field.id]) as any;
-                    entryIndex += 1;
-                    const isLast = entryIndex >= totalEntries;
-                    return (
-                      <View key={field.id} style={styles.fieldContainer}>
-                        <Text variant="labelLarge" style={{ marginBottom: 4 }}>
-                          {field.label[currentLanguage] ?? field.label.pt}
-                        </Text>
-                        {renderCustomFieldDisplay(field, value)}
-                        {!isLast && <Divider style={{ marginTop: 12 }} />}
-                      </View>
-                    );
-                  })}
-                  {dynamicGroups.map((group) => {
-                    const items = (data[group.groupId] as Record<string, unknown>[] | undefined) ?? [];
-                    const groupLabel = group.label?.[currentLanguage] ?? group.label?.pt ?? group.groupId;
-                    entryIndex += 1;
-                    const isLast = entryIndex >= totalEntries;
-                    return (
-                      <View key={group.groupId} style={styles.fieldContainer}>
-                        <Text variant="labelLarge" style={{ marginBottom: 4 }}>{groupLabel}</Text>
-                        {items.length === 0 ? (
-                          <Text variant="bodyMedium" style={{ color: paperTheme.colors.onSurface }}>-</Text>
-                        ) : (
-                          <View>
-                            {items.map((item, itemIndex) => (
-                              <View
-                                key={itemIndex}
-                                style={{
-                                  marginBottom: itemIndex < items.length - 1 ? 12 : 0,
-                                  backgroundColor: paperTheme.colors.elevation.level2,
-                                  padding: 12,
-                                  borderRadius: 8,
-                                }}
-                              >
-                                <Text variant="titleSmall" style={{ color: paperTheme.colors.primary, marginBottom: 8 }}>
-                                  {groupLabel} {itemIndex + 1}
-                                </Text>
-                                {group.itemFields.map((subField, subIndex) => (
-                                  <View
-                                    key={subField.id}
-                                    style={{ marginBottom: subIndex < group.itemFields.length - 1 ? 8 : 0 }}
-                                  >
-                                    <Text variant="bodySmall" style={{ color: paperTheme.colors.secondary }}>
-                                      {subField.label[currentLanguage] ?? subField.label.pt}
-                                    </Text>
-                                    {renderCustomFieldDisplay(
-                                      subField,
-                                      normalizeCustomFieldValue(subField, item[subField.id]),
-                                    )}
-                                  </View>
-                                ))}
-                              </View>
-                            ))}
-                          </View>
-                        )}
-                        {!isLast && <Divider style={{ marginTop: 12 }} />}
-                      </View>
-                    );
-                  })}
-                </Card.Content>
               </Card>
+            )}
+
+            {/* 4. GEOECOLOGICAL CONSTRAINTS (Geomorphology + Surface Cover +
+                Soil Profile merged into one registry-dispatched card - see
+                GeoecologicalConstraintsModuleReadOnlyRenderer). */}
+            {renderOfficialModuleCard("geoecological_constraints")}
+
+            {/* 5. IMPACTS */}
+            {renderOfficialModuleCard("impacts")}
+
+            {/* 6. PHOTOS */}
+            {parsedPhotos.length > 0 && (
+              <Card title={t("surveyView.photos")}>{renderPhotoGrid(parsedPhotos)}</Card>
+            )}
+
+            {/* 7. NOTES */}
+            {(() => {
+              const notesList = parseNoteList(point.additional_notes);
+              if (notesList.length === 0) return null;
+              return <Card title={t("survey.noteCardTitle")}>{renderNoteRows(notesList)}</Card>;
+            })()}
+
+            {/* 8. AUDIO NOTES */}
+            {(() => {
+              const audioNotes = parseAudioNoteList(point.audio_notes);
+              if (audioNotes.length === 0) return null;
+              return (
+                <Card title={t("audio.sectionTitle")}>
+                  <AudioNoteList audioNotes={audioNotes} />
+                </Card>
+              );
+            })()}
+          </>
+        )}
+
+        {/* ======================================================= */}
+        {/* CUSTOM PROTOCOL CONTENT SECTION                         */}
+        {/* ======================================================= */}
+        {isCustom && customModules.map((module, sectionIndex) => {
+          const data = customModuleData[module.id] ?? {};
+
+          // Prefab scientific modules attached via moduleRef (e.g.
+          // "vegetation") have their own specialized read-only renderer,
+          // registered the same way PAISAGEO's is - reuse it instead of
+          // the generic per-field display below (which has nothing to
+          // iterate anyway, since moduleRef sections have empty `fields`).
+          const SharedReadOnlyRenderer = readOnlyRendererRegistry.get(module.id);
+          if (SharedReadOnlyRenderer) {
+            return (
+              <SharedReadOnlyRenderer
+                key={module.id}
+                value={data}
+                language={(currentLanguage as LanguageCode) ?? "pt"}
+              />
             );
-          })}
-        </View>
-      </ScrollView>
+          }
+
+          const section = customProtocol!.schema.sections[sectionIndex];
+          const dynamicGroups = module.schema.dynamic ?? [];
+          // A line between the entries of the section.
+          const separated = (index: number) =>
+            index > 0 ? [styles.separated, { borderTopColor: tokens.border }] : undefined;
+          return (
+            <Card key={module.id} title={section.title}>
+              {section.description && (
+                <AppText variant="small" color="textSecondary">
+                  {section.description}
+                </AppText>
+              )}
+              {module.schema.fields.map((field, fieldIndex) => (
+                <View key={field.id} style={separated(fieldIndex)}>
+                  {renderCustomField(field, normalizeCustomFieldValue(field, data[field.id]) as any)}
+                </View>
+              ))}
+              {dynamicGroups.map((group, groupIndex) => {
+                const items = (data[group.groupId] as Record<string, unknown>[] | undefined) ?? [];
+                const groupLabel = group.label?.[currentLanguage] ?? group.label?.pt ?? group.groupId;
+                return (
+                  <View
+                    key={group.groupId}
+                    style={[styles.stack, separated(module.schema.fields.length + groupIndex)]}
+                  >
+                    <AppText variant="small" color="textSecondary">
+                      {groupLabel}
+                    </AppText>
+                    {items.length === 0 ? (
+                      <AppText>-</AppText>
+                    ) : (
+                      items.map((item, itemIndex) => (
+                        <View
+                          key={itemIndex}
+                          style={[styles.groupItem, { backgroundColor: tokens.surfaceRaised }]}
+                        >
+                          <AppText variant="smallBold" color="primarySoft">
+                            {groupLabel} {itemIndex + 1}
+                          </AppText>
+                          {group.itemFields.map((subField) => (
+                            <View key={subField.id}>
+                              {renderCustomField(
+                                subField,
+                                normalizeCustomFieldValue(subField, item[subField.id]),
+                                spacing.three,
+                              )}
+                            </View>
+                          ))}
+                        </View>
+                      ))
+                    )}
+                  </View>
+                );
+              })}
+            </Card>
+          );
+        })}
+      </Screen>
 
       {/* Rejected points are read-only: no actions at all. */}
       {mode !== "readonly" && (
@@ -1052,26 +936,26 @@ export default function UnifiedSurveyPointViewScreen() {
           open={fabOpen}
           visible
           icon={fabOpen ? "close" : "dots-vertical"}
-          color={paperTheme.colors.onPrimary}
-          fabStyle={{ backgroundColor: paperTheme.colors.primary }}
+          color={tokens.onPrimary}
+          fabStyle={{ backgroundColor: tokens.primary }}
           actions={busy ? [] : isReviewMode ? reviewActions : [
             {
               icon: "pencil",
               label: t("common.edit"),
               onPress: () => { if (!isNavigating) handleEdit(); },
-              color: paperTheme.dark ? paperTheme.colors.onSurface : paperTheme.colors.primary,
+              color: actionColor,
             },
             {
               icon: "map-marker-radius",
               label: t("surveyView.editLocation"),
               onPress: () => { if (!isNavigating) handleEditLocation(); },
-              color: paperTheme.dark ? paperTheme.colors.onSurface : paperTheme.colors.primary,
+              color: actionColor,
             },
             {
               icon: "delete",
               label: t("common.delete"),
               onPress: handleDelete,
-              color: paperTheme.dark ? paperTheme.colors.onSurface : paperTheme.colors.primary,
+              color: actionColor,
             },
             ...(visibility.exportPointsToOwner
               ? [
@@ -1080,13 +964,13 @@ export default function UnifiedSurveyPointViewScreen() {
                       icon: "send",
                       label: t("surveyView.sendToOwner"),
                       onPress: handleExportSinglePoint,
-                      color: paperTheme.dark ? paperTheme.colors.onSurface : paperTheme.colors.primary,
+                      color: actionColor,
                     },
                     zipAvailable,
                     {
                       note: t("common.unavailableInExpoGo"),
-                      iconColor: paperTheme.colors.onSurfaceDisabled,
-                      labelColor: paperTheme.colors.outline,
+                      iconColor: tokens.textSecondary,
+                      labelColor: tokens.textSecondary,
                     },
                   ),
                 ]
@@ -1095,8 +979,8 @@ export default function UnifiedSurveyPointViewScreen() {
           onStateChange={({ open }) => setFabOpen(open)}
           theme={{
             colors: {
-              primary: paperTheme.colors.primary,
-              onPrimary: paperTheme.colors.onPrimary,
+              primary: tokens.primary,
+              onPrimary: tokens.onPrimary,
             },
           }}
         />
@@ -1122,65 +1006,82 @@ export default function UnifiedSurveyPointViewScreen() {
         }}
       />
 
+      <ModalSheet
+        visible={!!galleryPhotos}
+        title={`${t("surveyView.photos")} (${galleryPhotos?.length ?? 0})`}
+        onDismiss={() => setGalleryPhotos(null)}
+        footer={
+          <ModalFooter
+            variant="form"
+            cancel={{ label: t("common.close"), onPress: () => setGalleryPhotos(null) }}
+          />
+        }
+      >
+        <View style={styles.photoGrid}>
+          {(galleryPhotos ?? []).map((uri, index) =>
+            renderThumbnail(uri, index, thumbnailSize(galleryRowWidth, THUMBNAIL_GRID)),
+          )}
+        </View>
+      </ModalSheet>
+
+      {/* The enlarged photo uses the whole screen. Mounted after the gallery, to open over it. */}
       <Portal>
         <Modal
-          visible={!!galleryPhotos}
-          onDismiss={() => setGalleryPhotos(null)}
-          contentContainerStyle={[styles.galleryModalContainer, { backgroundColor: paperTheme.colors.background }]}
-        >
-          <View style={styles.galleryHeader}>
-            <Text variant="titleMedium" style={{ ...MODAL_TITLE_STYLE, flex: 1 }}>
-              {t("surveyView.photos")} ({galleryPhotos?.length ?? 0})
-            </Text>
-            <IconButton accessibilityLabel={t("common.close")} icon="close" onPress={() => setGalleryPhotos(null)} />
-          </View>
-          <ScrollView contentContainerStyle={[styles.photoContainer, { padding: 16 }]}>
-            {(galleryPhotos ?? []).map((uri, index) => (
-              <TouchableOpacity
-                key={`gallery-photo-${index}`}
-                onPress={() => setSelectedPhoto(uri)}
-                style={styles.photoWrapper}
-              >
-                <Image source={{ uri }} style={styles.thumbnail} resizeMode="cover" />
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </Modal>
-
-        <Dialog
           visible={!!selectedPhoto}
           onDismiss={() => setSelectedPhoto(null)}
-          style={[MODAL_SHAPE_STYLE, isCustom ? undefined : { backgroundColor: "black" }]}
+          contentContainerStyle={[styles.viewer, { backgroundColor: tokens.background }]}
         >
-          <ModalBody>
-            {selectedPhoto && <Image source={{ uri: selectedPhoto }} style={styles.fullPhoto} resizeMode="contain" />}
-          </ModalBody>
-          {isCustom && <ModalActions confirmLabel={t("common.close")} onConfirm={() => setSelectedPhoto(null)} />}
-        </Dialog>
+          {/* The image covers the backdrop, so the tap that closes is handled here. */}
+          <Pressable accessible={false} onPress={() => setSelectedPhoto(null)} style={styles.flex}>
+            {selectedPhoto && (
+              <Image source={{ uri: selectedPhoto }} style={styles.fullPhoto} resizeMode="contain" />
+            )}
+          </Pressable>
+          <IconAction
+            icon="close"
+            color="text"
+            iconSize={24}
+            accessibilityLabel={t("common.close")}
+            onPress={() => setSelectedPhoto(null)}
+            style={[styles.viewerClose, { backgroundColor: tokens.surface }]}
+          />
+        </Modal>
       </Portal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centerContent: { justifyContent: "center", alignItems: "center" },
-  content: { padding: 16 },
-  card: { marginBottom: 16, elevation: 2 },
-  sectionTitle: { marginBottom: 12, fontWeight: "600" },
-  titleRow: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
-  coordRow: { flexDirection: "row", gap: 16 },
-  twoColumnRow: { flexDirection: "row", gap: 16, marginBottom: 8 },
-  fieldContainer: { marginBottom: 12 },
-  photoContainer: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  // -16 subtracts the two 8px gaps of photoContainer between the 3 columns; without this the
-  // third photo in the row wouldn't fit and would wrap to the next row (2 columns x 3 rows).
-  photoWrapper: { width: (screenWidth - 64 - 16) / 3, height: (screenWidth - 64 - 16) / 3, borderRadius: 8, overflow: "hidden" },
-  thumbnail: { width: "100%", height: "100%" },
-  fullPhoto: { width: "100%", height: 400 },
-  galleryModalContainer: { flex: 1, margin: 0 },
-  galleryHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 },
-  noteViewCard: { borderWidth: 1, borderRadius: 8, overflow: "hidden" },
-  noteViewRow: { flexDirection: "row", alignItems: "flex-start", padding: 12 },
-  noteViewBadge: { borderRadius: 10, width: 20, height: 20, alignItems: "center", justifyContent: "center", marginRight: 10, marginTop: 2, flexShrink: 0 },
+  centered: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.three },
+  flex: { flex: 1 },
+  stack: { gap: spacing.two },
+  field: { gap: spacing.one },
+  titleRow: { flexDirection: "row", alignItems: "center" },
+  // The touch area is taller than the title and must not stretch its row.
+  titleAction: { marginVertical: -spacing.two, marginRight: -spacing.two },
+  separated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.two },
+  groupItem: { borderRadius: radius.small, padding: spacing.three, gap: spacing.two },
+  photoGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.two },
+  thumbnail: { borderRadius: radius.small },
+  viewer: { flex: 1, margin: 0 },
+  fullPhoto: { width: "100%", height: "100%" },
+  viewerClose: { position: "absolute", top: spacing.two, right: spacing.two, borderRadius: radius.full },
+  noteBox: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.small, overflow: "hidden" },
+  noteRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.two, padding: spacing.three },
+  noteBadge: {
+    minWidth: spacing.four,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.one,
+    paddingVertical: spacing.half,
+    alignItems: "center",
+  },
+  audioRow: { flexDirection: "row", alignItems: "center", paddingRight: spacing.three },
+  playback: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.two,
+    paddingHorizontal: spacing.three,
+    paddingBottom: spacing.two,
+  },
+  digits: { fontVariant: ["tabular-nums"] },
 });
