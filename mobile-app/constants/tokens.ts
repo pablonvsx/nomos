@@ -130,6 +130,8 @@ export const breakpoint = {
 export const maxWidth = {
   screen: 640,
   sheet: 560,
+  // Lists and cards in two columns.
+  grid: 1040,
 } as const;
 
 export const opacity = {

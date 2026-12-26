@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { View, FlatList, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { ActivityIndicator } from "react-native-paper";
 import { useLocalSearchParams, useFocusEffect, useRouter, Stack } from "expo-router";
 import { useAlertDialog } from "@/hooks/use-dialog";
@@ -9,6 +9,7 @@ import { getPendingPointsByProject, updatePointApprovalStatus } from "@/db/queri
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ResponsiveList } from "@/components/ui/ResponsiveList";
 import { maxWidth, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 import { useMapData } from "@/contexts/map-data-context";
@@ -141,7 +142,7 @@ export default function ProjectPendingApprovalsScreen() {
       {isLoading ? (
         <ActivityIndicator animating size="large" color={tokens.primary} style={styles.loading} />
       ) : (
-        <FlatList
+        <ResponsiveList
           data={points}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}

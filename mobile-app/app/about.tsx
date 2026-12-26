@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { ListRow } from "@/components/ui/ListRow";
 import { Screen } from "@/components/ui/Screen";
 import { fixedColors, radius, spacing } from "@/constants/tokens";
+import { gridRowStyle } from "@/core/ui/grid";
 import { useI18n } from "../contexts/i18n-context";
 import { useTokens } from "@/hooks/use-tokens";
 
@@ -67,12 +68,12 @@ export default function AboutScreen() {
   ];
 
   return (
-    <Screen>
+    <Screen grid>
       {/* Configures the Stack Header for this screen */}
       <Stack.Screen options={{ title: t("about.title"), headerBackTitle: "" }} />
 
       {/* 1. HEADER SECTION */}
-      <View style={styles.headerContainer}>
+      <View style={[styles.headerContainer, gridRowStyle]}>
         <View
           style={[styles.logoBadge, { backgroundColor: tokens.surface, borderColor: tokens.border }]}
         >

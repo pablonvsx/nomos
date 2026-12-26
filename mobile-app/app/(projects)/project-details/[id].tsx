@@ -2,7 +2,7 @@
 // Paisageo / official protocol project details screen
 import { loadMediaLabelIndex } from "@/core/project-sharing/module-media";
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import { View, StyleSheet, FlatList } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { ActivityIndicator, FAB } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
@@ -18,6 +18,8 @@ import { useExclusiveOperation } from "@/hooks/use-exclusive-operation";
 import { OperationProgressBanner } from "@/components/ui/OperationProgressBanner";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
+import { ResponsiveList } from "@/components/ui/ResponsiveList";
+import { gridRowStyle } from "@/core/ui/grid";
 import { ChipGroup } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconAction } from "@/components/ui/IconAction";
@@ -1172,7 +1174,7 @@ function UnifiedProjectDetailsScreen() {
       <OperationProgressBanner operation={operation} />
 
       {/* The bottom padding clears the floating FAB.Group. */}
-      <Screen contentStyle={{ paddingBottom: bottomPadding }}>
+      <Screen grid contentStyle={{ paddingBottom: bottomPadding }}>
         {/* Info Card */}
         <Card title={t("projectView.projectInfo")}>
           <StatRow label={t("projectView.name")} value={project.name} />
@@ -1305,6 +1307,7 @@ function UnifiedProjectDetailsScreen() {
 
         {/* Survey Points */}
         <Card
+          style={gridRowStyle}
           title={`${t("projectView.surveyPoints")} (${surveyPoints.length})`}
           action={{
             icon: "plus",
@@ -1317,7 +1320,7 @@ function UnifiedProjectDetailsScreen() {
             },
           }}
         >
-          <FlatList
+          <ResponsiveList
             data={surveyPoints}
             keyExtractor={item => item.id.toString()}
             renderItem={renderSurveyPoint}

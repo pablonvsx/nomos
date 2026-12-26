@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { View, FlatList, StyleSheet, ActivityIndicator } from "react-native";
+import { View, StyleSheet, ActivityIndicator } from "react-native";
 import { FAB, IconButton, useTheme as usePaperTheme } from "react-native-paper";
 import { useRouter, useFocusEffect, Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +10,9 @@ import { useAlertDialog } from "@/hooks/use-dialog";
 import { useExclusiveOperation } from "@/hooks/use-exclusive-operation";
 import { OperationProgressBanner } from "@/components/ui/OperationProgressBanner";
 import { columnStyle } from "@/components/ui/Column";
+import { ResponsiveList } from "@/components/ui/ResponsiveList";
+import { gridWidthStyle } from "@/core/ui/grid";
+import { useColumns } from "@/hooks/use-window-class";
 import { closeModalThenShow } from "@/core/ui/close-then-show";
 import { waitForModalClose } from "@/core/ui/wait-for-modal-close";
 import { useI18n } from "@/contexts/i18n-context";
@@ -49,6 +52,7 @@ import { validateImportedProtocol } from "@/modules/custom/protocol-validation";
 export default function ProjectsScreen() {
   const router = useRouter();
   const tokens = useTokens();
+  const columns = useColumns();
   const { isDarkMode } = useTheme();
   // Only for the disabled color, which the Paper theme derives from the tokens.
   const paperTheme = usePaperTheme();
@@ -442,7 +446,7 @@ export default function ProjectsScreen() {
         options={{ title: t("projectsList.title"), headerBackTitle: "" }}
       />
 
-      <View style={styles.tabsContainer}>
+      <View style={[styles.tabsContainer, columns === 2 && gridWidthStyle]}>
         <ChipGroup
           options={[
             { value: "projects", label: t("projectsList.tabProjects") },
@@ -460,7 +464,7 @@ export default function ProjectsScreen() {
         {isLoading ? (
           <ActivityIndicator size="large" style={styles.loader} color={tokens.primary} />
         ) : isProjectsTab ? (
-          <FlatList
+          <ResponsiveList
             data={projects}
             keyExtractor={(item) => item.id.toString()}
             renderItem={renderProjectCard}
@@ -470,7 +474,7 @@ export default function ProjectsScreen() {
             }
           />
         ) : (
-          <FlatList
+          <ResponsiveList
             data={customProtocols}
             keyExtractor={(item) => item.id.toString()}
             renderItem={renderProtocolCard}
