@@ -77,6 +77,10 @@
     "fieldRoute": "Itinéraire"
   },
   "survey": {
+    "deleteLayer": "Supprimer la Couche",
+    "deleteLayerConfirm": "Voulez-vous supprimer cette couche ?",
+    "deleteDescription": "Supprimer la Description",
+    "deleteDescriptionConfirm": "Voulez-vous supprimer la description du sol ?",
     "savingPlot": "Enregistrement...",
     "landUseRequired": "Sélectionnez l’utilisation du sol avant d’enregistrer.",
     "fillForm": "Remplir le Formulaire",

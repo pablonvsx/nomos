@@ -1,5 +1,7 @@
 import React, { useCallback } from "react";
-import { Card, useTheme } from "react-native-paper";
+import { StyleSheet } from "react-native";
+import { Card } from "@/components/ui/Card";
+import { spacing } from "@/constants/tokens";
 import ImpactList from "@/modules/paisageo/components/ImpactList";
 import type { ModuleRendererProps, LocalizedString } from "@/protocol-kernel/types";
 import type { ImpactsModuleData } from "./serde";
@@ -20,7 +22,6 @@ const SECTION_TITLE: LocalizedString = {
 // onInfoPress isn't threaded here, unlike the other PAISAGEO renderers.
 // Memoized: see the same note in GeoecologicalConstraintsModuleRenderer.tsx.
 export const ImpactsModuleRenderer = React.memo(function ImpactsModuleRenderer({ value, onChange, language }: ModuleRendererProps) {
-  const theme = useTheme();
   // Guard on `impacts` actually being an array, not just "value is some
   // object" - a brand new point starts with value === {} (no `impacts` key
   // at all yet), which would otherwise slip through as ImpactsModuleData and
@@ -42,19 +43,16 @@ export const ImpactsModuleRenderer = React.memo(function ImpactsModuleRenderer({
   );
 
   return (
-    <Card mode="elevated" style={{ marginBottom: 24, borderRadius: 12 }}>
-      <Card.Title
-        title={SECTION_TITLE[language] ?? SECTION_TITLE["pt"]}
-        titleVariant="titleMedium"
-        style={{ backgroundColor: theme.colors.surfaceVariant, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}
+    <Card title={SECTION_TITLE[language] ?? SECTION_TITLE["pt"]} style={styles.card}>
+      <ImpactList
+        field={IMPACTS_FIELD_CONFIG}
+        value={recordStr}
+        onChange={handleChange}
       />
-      <Card.Content style={{ paddingTop: 16 }}>
-        <ImpactList
-          field={IMPACTS_FIELD_CONFIG}
-          value={recordStr}
-          onChange={handleChange}
-        />
-      </Card.Content>
     </Card>
   );
+});
+
+const styles = StyleSheet.create({
+  card: { marginBottom: spacing.four, gap: spacing.three },
 });

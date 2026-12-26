@@ -77,6 +77,10 @@
     "fieldRoute": "Route"
   },
   "survey": {
+    "deleteLayer": "Delete Layer",
+    "deleteLayerConfirm": "Do you want to delete this layer?",
+    "deleteDescription": "Delete Description",
+    "deleteDescriptionConfirm": "Do you want to delete the soil description?",
     "savingPlot": "Saving...",
     "landUseRequired": "Select the land use before saving.",
     "fillForm": "Fill Form",

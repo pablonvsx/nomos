@@ -1,26 +1,20 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
 import React, { useState, useEffect } from "react";
-import { View, StyleSheet, ScrollView, Pressable } from "react-native";
-import {
-  Text,
-  Button,
-  Card,
-  IconButton,
-  useTheme,
-  Divider,
-  SegmentedButtons,
-  Modal,
-  Portal,
-  TextInput,
-  Checkbox,
-  RadioButton,
-} from "react-native-paper";
+import { View, StyleSheet } from "react-native";
 import { useI18n } from "@/contexts/i18n-context";
 import { useProtocolTranslations } from "@/hooks/use-protocol-translations";
+import { useAlertDialog } from "@/hooks/use-dialog";
+import { useTokens } from "@/hooks/use-tokens";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ChipGroup } from "@/components/ui/Chip";
+import { IconAction } from "@/components/ui/IconAction";
 import InfoBubble from "@/components/ui/InfoBubble";
-import { ModalActions } from "@/components/ui/ModalActions";
-import { MODAL_PADDING_H, MODAL_PADDING_TOP } from "@/constants/modal-layout";
-import { BUTTON_RADIUS, SEGMENTED_BUTTONS_SHAPE_THEME, MODAL_RADIUS } from "@/constants/shape";
+import { ListRow, type ListRowProps } from "@/components/ui/ListRow";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { TextField } from "@/components/ui/TextField";
+import { spacing } from "@/constants/tokens";
 import SoilOptionPicker from "./SoilOptionPicker";
 import {
   SoilLayer,
@@ -103,8 +97,9 @@ const DEFAULT_COLOR_PATTERN: SoilColorPattern = "homogeneous";
 const DEFAULT_CRACK = "absent";
 
 export default function SoilProfileInput({ field, value, onChange }: Props) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
+  const { confirm } = useAlertDialog();
   const { translateField } = useProtocolTranslations();
 
   const colorPatternOptions: any[] = field?.config?.color_pattern_options || DEFAULT_COLOR_PATTERN_OPTIONS;
@@ -146,23 +141,12 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
   // the single simple-mode description (no depth). Both share the same modal.
   const [modalMode, setModalMode] = useState<"layer" | "simple">("layer");
 
-  // Local modal state for depth (needs its own buffer since the TextInput
-  // only commits into currentLayer on blur, not on every keystroke).
+  // Depth is typed into its own buffer, filled when a layer is opened and read
+  // on save. Color, texture, structure, characteristics and cracks write
+  // directly into currentLayer on selection.
   const [localDepthStart, setLocalDepthStart] = useState("");
   const [localDepthEnd, setLocalDepthEnd] = useState("");
   const [depthError, setDepthError] = useState<string | null>(null);
-
-  // Color, texture, structure, characteristics and cracks all write directly
-  // into currentLayer on selection (no local draft state) — color used to
-  // have its own local state synced from currentLayer here, but since ANY
-  // field change re-triggers this effect, it kept clobbering the color the
-  // user had just picked whenever another field changed afterwards.
-  useEffect(() => {
-    if (currentLayer) {
-      setLocalDepthStart(currentLayer.depth_start);
-      setLocalDepthEnd(currentLayer.depth_end);
-    }
-  }, [currentLayer]);
 
   // Parse incoming value
   useEffect(() => {
@@ -182,21 +166,6 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
   };
 
   // --- HELPERS ---
-
-  const renderInfoBtn = (opt: any) => {
-    const desc = opt?.desc ? translateField(opt.desc) : null;
-    if (!desc) return null;
-    return (
-      <IconButton
-        accessibilityLabel={t("common.info")}
-        icon="information-outline"
-        size={14}
-        iconColor={theme.colors.secondary}
-        style={{ margin: 0, marginLeft: -6 }}
-        onPress={() => setInfoText(desc)}
-      />
-    );
-  };
 
   const getDisplayColor = (layer: SoilLayer) => {
     const primaryOpt = colorTermOptions.find((o: any) => getOptValue(o) === layer.color_primary);
@@ -244,9 +213,9 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
     ].filter(Boolean);
 
     return (
-      <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+      <AppText variant="small" color="textSecondary">
         {parts.join("; ")}
-      </Text>
+      </AppText>
     );
   };
 
@@ -272,6 +241,8 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
     };
     setDepthError(null);
     setModalMode("layer");
+    setLocalDepthStart(newLayer.depth_start);
+    setLocalDepthEnd(newLayer.depth_end);
     setCurrentLayer(newLayer);
     setModalVisible(true);
   };
@@ -279,6 +250,8 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
   const editLayer = (layer: SoilLayer) => {
     setDepthError(null);
     setModalMode("layer");
+    setLocalDepthStart(layer.depth_start);
+    setLocalDepthEnd(layer.depth_end);
     setCurrentLayer({ ...layer });
     setModalVisible(true);
   };
@@ -308,7 +281,15 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
   };
 
   const deleteSimpleDescription = () => {
-    updateParent({ ...data, simple_registered: false });
+    confirm(
+      t("survey.deleteDescription"),
+      t("survey.deleteDescriptionConfirm"),
+      () => updateParent({ ...data, simple_registered: false }),
+      undefined,
+      t("common.delete"),
+      undefined,
+      true,
+    );
   };
 
   const saveLayer = () => {
@@ -411,39 +392,55 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
   };
 
   const deleteLayer = (id: string) => {
-    updateParent({ ...data, layers: (data.layers || []).filter((l) => l.id !== id) });
+    confirm(
+      t("survey.deleteLayer"),
+      t("survey.deleteLayerConfirm"),
+      () => updateParent({ ...data, layers: (data.layers || []).filter((l) => l.id !== id) }),
+      undefined,
+      t("common.delete"),
+      undefined,
+      true,
+    );
   };
 
   // --- RENDER HELPERS ---
 
-  const renderColorPatternButtons = (
+  // One option of a list in the form, with its information button.
+  const renderOptionRow = (
+    key: string,
+    desc: string | null,
+    row: Pick<ListRowProps, "title" | "indicator" | "checked" | "onPress">,
+  ) => (
+    <View key={key} style={styles.optionRow}>
+      <View style={styles.flex}>
+        <ListRow {...row} />
+      </View>
+      {desc ? (
+        <IconAction
+          icon="information-outline"
+          accessibilityLabel={t("common.info")}
+          onPress={() => setInfoText(desc)}
+        />
+      ) : null}
+    </View>
+  );
+
+  const renderColorPatternOptions = (
     currentPattern: SoilColorPattern,
     onChange: (v: SoilColorPattern) => void,
   ) => (
-    <>
-      <Text style={[styles.sectionLabel, { color: theme.colors.onSurface }]}>
-        {t("survey.colorPattern")}
-      </Text>
-      <View style={styles.colorTypeContainer}>
-        {colorPatternOptions.map((opt: any) => {
-          const optValue = getOptValue(opt) as SoilColorPattern;
-          const isSelected = currentPattern === optValue;
-          return (
-            <View key={optValue} style={{ flex: 1, alignItems: "center" }}>
-              <Button
-                mode={isSelected ? "contained" : "outlined"}
-                onPress={() => onChange(optValue)}
-                style={{ width: "100%", marginHorizontal: 4, borderRadius: BUTTON_RADIUS }}
-                compact
-              >
-                {translateField(opt)}
-              </Button>
-              {renderInfoBtn(opt)}
-            </View>
-          );
-        })}
-      </View>
-    </>
+    <View>
+      <AppText variant="small">{t("survey.colorPattern")}</AppText>
+      {colorPatternOptions.map((opt: any) => {
+        const optValue = getOptValue(opt) as SoilColorPattern;
+        return renderOptionRow(optValue, opt?.desc ? translateField(opt.desc) : null, {
+          title: translateField(opt),
+          indicator: "radio",
+          checked: currentPattern === optValue,
+          onPress: () => onChange(optValue),
+        });
+      })}
+    </View>
   );
 
   const renderColorTermSelector = (
@@ -469,7 +466,7 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
     onSecondaryChange: (v: SoilColorTerm | null) => void,
   ) => (
     <>
-      {renderColorPatternButtons(colorPattern, onPatternChange)}
+      {renderColorPatternOptions(colorPattern, onPatternChange)}
       {renderColorTermSelector(t("survey.colorPrimary"), colorPrimary, onPrimaryChange)}
       {colorPattern === "variegated" &&
         renderColorTermSelector(t("survey.colorSecondary"), colorSecondary, onSecondaryChange)}
@@ -506,38 +503,18 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
     getValue: (key: string) => boolean,
     onToggle: (key: string, current: boolean) => void,
   ) => (
-    <>
-      <Divider style={{ marginVertical: 8 }} />
-      <Text style={[styles.sectionLabel, { color: theme.colors.onSurface }]}>
-        {t("survey.otherCharacteristics")}
-      </Text>
+    <View>
+      <AppText variant="small">{t("survey.otherCharacteristics")}</AppText>
       {characteristicsOptions.map((char: any) => {
         const isChecked = getValue(char.key);
-        const label = translateField(char);
-        const desc = char.desc ? translateField(char.desc) : null;
-        return (
-          <View key={char.key} style={styles.checkRow}>
-            <Checkbox
-              status={isChecked ? "checked" : "unchecked"}
-              onPress={() => onToggle(char.key, isChecked)}
-            />
-            <Text style={{ flex: 1, fontWeight: "normal", color: theme.colors.onSurface }}>
-              {label}
-            </Text>
-            {desc ? (
-              <IconButton
-                accessibilityLabel={t("common.info")}
-                icon="information-outline"
-                size={14}
-                iconColor={theme.colors.secondary}
-                style={{ margin: 0 }}
-                onPress={() => setInfoText(desc)}
-              />
-            ) : null}
-          </View>
-        );
+        return renderOptionRow(char.key, char.desc ? translateField(char.desc) : null, {
+          title: translateField(char),
+          indicator: "checkbox",
+          checked: isChecked,
+          onPress: () => onToggle(char.key, isChecked),
+        });
       })}
-    </>
+    </View>
   );
 
   // Only 3 options, so a simple single-select list (full text visible, one
@@ -547,37 +524,75 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
     currentValue: SoilCrackWidth,
     onSelect: (v: SoilCrackWidth) => void,
   ) => (
-    <>
-      <Text style={[styles.sectionLabel, { color: theme.colors.onSurface }]}>
-        {t("survey.cracks")}
-      </Text>
-      <RadioButton.Group onValueChange={(v) => onSelect(v as SoilCrackWidth)} value={currentValue}>
-        {crackOptions.map((opt: any) => {
-          const optValue = getOptValue(opt) as SoilCrackWidth;
-          const desc = opt?.desc ? translateField(opt.desc) : null;
-          return (
-            <Pressable
-              key={optValue}
-              onPress={() => onSelect(optValue)}
-              style={styles.checkRow}
-            >
-              <RadioButton value={optValue} />
-              <Text style={{ flex: 1, color: theme.colors.onSurface }}>{translateField(opt)}</Text>
-              {desc && (
-                <IconButton
-                  accessibilityLabel={t("common.info")}
-                  icon="information-outline"
-                  size={14}
-                  iconColor={theme.colors.secondary}
-                  style={{ margin: 0 }}
-                  onPress={() => setInfoText(desc)}
-                />
-              )}
-            </Pressable>
-          );
-        })}
-      </RadioButton.Group>
-    </>
+    <View>
+      <AppText variant="small">{t("survey.cracks")}</AppText>
+      {crackOptions.map((opt: any) => {
+        const optValue = getOptValue(opt) as SoilCrackWidth;
+        return renderOptionRow(optValue, opt?.desc ? translateField(opt.desc) : null, {
+          title: translateField(opt),
+          indicator: "radio",
+          checked: currentValue === optValue,
+          onPress: () => onSelect(optValue),
+        });
+      })}
+    </View>
+  );
+
+  const renderDepthFields = () => {
+    const onDepthChange = (setDepth: (text: string) => void) => (text: string) => {
+      setDepth(text);
+      if (depthError) setDepthError(null);
+    };
+    return (
+      <View style={styles.depth}>
+        <View style={styles.depthRow}>
+          <View style={styles.flex}>
+            <TextField
+              label={t("survey.depthStart")}
+              value={localDepthStart}
+              onChangeText={onDepthChange(setLocalDepthStart)}
+              keyboardType="numeric"
+              invalid={Boolean(depthError)}
+            />
+          </View>
+          <View style={styles.flex}>
+            <TextField
+              label={t("survey.depthEnd")}
+              value={localDepthEnd}
+              onChangeText={onDepthChange(setLocalDepthEnd)}
+              keyboardType="numeric"
+              invalid={Boolean(depthError)}
+            />
+          </View>
+        </View>
+        {depthError ? (
+          <AppText variant="small" color="danger" accessibilityLiveRegion="polite">
+            {depthError}
+          </AppText>
+        ) : null}
+      </View>
+    );
+  };
+
+  const renderSavedCard = (
+    title: string,
+    layer: SoilLayer,
+    onEdit: () => void,
+    onDelete: () => void,
+    key?: string,
+  ) => (
+    <Card key={key}>
+      <View style={styles.cardHeader}>
+        <AppText variant="smallBold" style={styles.flex}>
+          {title}
+        </AppText>
+        <IconAction icon="pencil" accessibilityLabel={t("common.edit")} onPress={onEdit} />
+        <IconAction icon="delete" color="danger" accessibilityLabel={t("common.delete")} onPress={onDelete} />
+      </View>
+      <View style={[styles.summary, { borderTopColor: tokens.border }]}>
+        {renderLayerSummary(layer)}
+      </View>
+    </Card>
   );
 
   // --- MAIN RENDER ---
@@ -585,84 +600,53 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
   return (
     <View style={styles.container}>
       {/* 1. Mode Selection */}
-      <SegmentedButtons
-        theme={SEGMENTED_BUTTONS_SHAPE_THEME}
-        value={data.mode}
-        onValueChange={(v) => updateParent({ ...data, mode: v as "simple" | "detailed" })}
-        buttons={[
+      <ChipGroup<"simple" | "detailed">
+        options={[
           { value: "simple", label: t("survey.simplified") },
           { value: "detailed", label: t("survey.detailed") },
         ]}
-        style={{ marginBottom: 16 }}
+        value={data.mode}
+        onChange={(mode) => updateParent({ ...data, mode })}
       />
 
       {/* 2. Simple Mode */}
-      {data.mode === "simple" && (
-        <View>
-          {!data.simple_registered ? (
-            <Button
-              mode="outlined"
-              icon="plus"
-              onPress={openSimpleDescription}
-              style={{ marginTop: 8, borderStyle: "dashed", borderRadius: BUTTON_RADIUS }}
-              textColor={theme.colors.primary}
-            >
-              {t("survey.registerDescription")}
-            </Button>
-          ) : (
-            <Card style={styles.layerCard} mode="outlined">
-              <Card.Content>
-                <View style={styles.layerHeader}>
-                  <Text variant="titleSmall" style={{ flex: 1, fontWeight: "bold", color: theme.colors.onSurface }}>
-                    {t("survey.generalSoilDescription")}
-                  </Text>
-                  <IconButton accessibilityLabel={t("common.edit")} icon="pencil" onPress={openSimpleDescription} />
-                  <IconButton accessibilityLabel={t("common.delete")} icon="delete" iconColor={theme.colors.error} onPress={deleteSimpleDescription} />
-                </View>
-                <View style={[styles.layerSummary, { borderTopColor: theme.colors.outlineVariant }]}>
-                  {renderLayerSummary({
-                    color_pattern: data.simple_color_pattern,
-                    color_primary: data.simple_color_primary,
-                    color_secondary: data.simple_color_secondary,
-                    texture: data.simple_texture,
-                    structure: data.simple_structure,
-                  } as SoilLayer)}
-                </View>
-              </Card.Content>
-            </Card>
-          )}
-        </View>
-      )}
+      {data.mode === "simple" &&
+        (!data.simple_registered ? (
+          <Button
+            variant="secondary"
+            icon="plus"
+            label={t("survey.registerDescription")}
+            onPress={openSimpleDescription}
+          />
+        ) : (
+          renderSavedCard(
+            t("survey.generalSoilDescription"),
+            {
+              color_pattern: data.simple_color_pattern,
+              color_primary: data.simple_color_primary,
+              color_secondary: data.simple_color_secondary,
+              texture: data.simple_texture,
+              structure: data.simple_structure,
+            } as SoilLayer,
+            openSimpleDescription,
+            deleteSimpleDescription,
+          )
+        ))}
 
       {/* 3. Detailed Mode */}
       {data.mode === "detailed" && (
-        <View>
-          {(data.layers || []).map((layer, index) => (
-            <Card key={layer.id} style={styles.layerCard} mode="outlined">
-              <Card.Content>
-                <View style={styles.layerHeader}>
-                  <Text variant="titleSmall" style={{ flex: 1, fontWeight: "bold", color: theme.colors.onSurface }}>
-                    {t("survey.layer")} {index + 1}: {layer.depth_start}-{layer.depth_end} cm
-                  </Text>
-                  <IconButton accessibilityLabel={t("common.edit")} icon="pencil" onPress={() => editLayer(layer)} />
-                  <IconButton accessibilityLabel={t("common.delete")} icon="delete" iconColor={theme.colors.error} onPress={() => deleteLayer(layer.id)} />
-                </View>
-                <View style={[styles.layerSummary, { borderTopColor: theme.colors.outlineVariant }]}>
-                  {renderLayerSummary(layer)}
-                </View>
-              </Card.Content>
-            </Card>
-          ))}
+        <View style={styles.list}>
+          {(data.layers || []).map((layer, index) =>
+            renderSavedCard(
+              `${t("survey.layer")} ${index + 1}: ${layer.depth_start}-${layer.depth_end} cm`,
+              layer,
+              () => editLayer(layer),
+              () => deleteLayer(layer.id),
+              layer.id,
+            ),
+          )}
 
-          <Button
-            mode="outlined"
-            icon="plus"
-            onPress={addNewLayer}
-            style={{ marginTop: 8, borderStyle: "dashed", borderRadius: BUTTON_RADIUS }}
-            textColor={theme.colors.primary}
-          >
-            {t("survey.addLayer")}
-          </Button>
+          <Button variant="secondary" icon="plus" label={t("survey.addLayer")} onPress={addNewLayer} />
         </View>
       )}
 
@@ -670,127 +654,77 @@ export default function SoilProfileInput({ field, value, onChange }: Props) {
       <InfoBubble text={infoText} onDismiss={() => setInfoText(null)} />
 
       {/* 4. Layer Modal (Detailed Mode) */}
-      <Portal>
-        <Modal
-          visible={isModalVisible}
-          onDismiss={() => setModalVisible(false)}
-          contentContainerStyle={[styles.modalContent, { backgroundColor: theme.colors.surface }]}
-        >
-          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.modalScroll}>
-            <Text variant="headlineSmall" style={{ ...MODAL_TITLE_STYLE, marginBottom: 16, color: theme.colors.primary }}>
-              {modalMode === "simple" ? t("survey.generalSoilDescription") : t("survey.editLayer")}
-            </Text>
-
-            {/* Depth (detailed mode only — the simple description has no depth range) */}
-            {modalMode === "layer" && (
-              <>
-                <View style={styles.row}>
-                  <TextInput
-                    label={t("survey.depthStart")}
-                    value={localDepthStart}
-                    onChangeText={(text) => { setLocalDepthStart(text); if (depthError) setDepthError(null); }}
-                    onBlur={() => setCurrentLayer((prev) => prev ? { ...prev, depth_start: localDepthStart } : null)}
-                    keyboardType="numeric"
-                    mode="outlined"
-                    error={Boolean(depthError)}
-                    style={[styles.inputHalf, { marginRight: 8 }]}
-                  />
-                  <TextInput
-                    label={t("survey.depthEnd")}
-                    value={localDepthEnd}
-                    onChangeText={(text) => { setLocalDepthEnd(text); if (depthError) setDepthError(null); }}
-                    onBlur={() => setCurrentLayer((prev) => prev ? { ...prev, depth_end: localDepthEnd } : null)}
-                    keyboardType="numeric"
-                    mode="outlined"
-                    error={Boolean(depthError)}
-                    style={styles.inputHalf}
-                  />
-                </View>
-                {depthError ? (
-                  <Text variant="bodySmall" style={{ color: theme.colors.error, marginTop: -4, marginBottom: 12 }}>
-                    {depthError}
-                  </Text>
-                ) : null}
-              </>
-            )}
-
-            {/* Color */}
-            {renderColorFields(
-              currentLayer?.color_pattern || DEFAULT_COLOR_PATTERN,
-              (v) => setCurrentLayer((prev) => prev
-                ? { ...prev, color_pattern: v, color_secondary: v === "homogeneous" ? null : prev.color_secondary }
-                : null),
-              currentLayer?.color_primary,
-              (v) => setCurrentLayer((prev) => prev ? { ...prev, color_primary: v ?? undefined } : null),
-              currentLayer?.color_secondary || null,
-              (v) => setCurrentLayer((prev) => prev ? { ...prev, color_secondary: v } : null),
-            )}
-
-            {/* Texture */}
-            {renderTextureSelector(
-              currentLayer?.texture,
-              (v) => setCurrentLayer((prev) => prev ? { ...prev, texture: v ?? undefined } : null),
-            )}
-
-            {/* Structure */}
-            {renderStructureSelector(
-              currentLayer?.structure,
-              (v) => setCurrentLayer((prev) => prev ? { ...prev, structure: v ?? undefined } : null),
-            )}
-
-            {/* Characteristics */}
-            {renderCharacteristics(
-              (key) => !!(currentLayer as any)?.[key],
-              (key, current) => setCurrentLayer((prev) => prev ? { ...prev, [key]: !current } : null),
-            )}
-
-            {/* Cracks */}
-            {renderCracksSelector(
-              currentLayer?.cracks || DEFAULT_CRACK,
-              (v) => setCurrentLayer((prev) => prev ? { ...prev, cracks: v } : null),
-            )}
-
-          </ScrollView>
-          <ModalActions
-            cancelLabel={t("common.cancel")}
-            onCancel={() => { setDepthError(null); setModalVisible(false); }}
-            confirmLabel={modalMode === "simple" ? t("common.save") : t("survey.saveLayer")}
-            onConfirm={saveLayer}
+      <ModalSheet
+        visible={isModalVisible}
+        title={modalMode === "simple" ? t("survey.generalSoilDescription") : t("survey.editLayer")}
+        onDismiss={() => setModalVisible(false)}
+        footer={
+          <ModalFooter
+            variant="form"
+            confirm={{
+              label: modalMode === "simple" ? t("common.save") : t("survey.saveLayer"),
+              onPress: saveLayer,
+            }}
+            cancel={{
+              label: t("common.cancel"),
+              onPress: () => { setDepthError(null); setModalVisible(false); },
+            }}
           />
-        </Modal>
-      </Portal>
+        }
+      >
+        {/* Depth (detailed mode only — the simple description has no depth range) */}
+        {modalMode === "layer" && renderDepthFields()}
+        {/* Color */}
+        {renderColorFields(
+          currentLayer?.color_pattern || DEFAULT_COLOR_PATTERN,
+          (v) => setCurrentLayer((prev) => prev
+            ? { ...prev, color_pattern: v, color_secondary: v === "homogeneous" ? null : prev.color_secondary }
+            : null),
+          currentLayer?.color_primary,
+          (v) => setCurrentLayer((prev) => prev ? { ...prev, color_primary: v ?? undefined } : null),
+          currentLayer?.color_secondary || null,
+          (v) => setCurrentLayer((prev) => prev ? { ...prev, color_secondary: v } : null),
+        )}
+
+        {/* Texture */}
+        {renderTextureSelector(
+          currentLayer?.texture,
+          (v) => setCurrentLayer((prev) => prev ? { ...prev, texture: v ?? undefined } : null),
+        )}
+
+        {/* Structure */}
+        {renderStructureSelector(
+          currentLayer?.structure,
+          (v) => setCurrentLayer((prev) => prev ? { ...prev, structure: v ?? undefined } : null),
+        )}
+
+        {/* Characteristics */}
+        {renderCharacteristics(
+          (key) => !!(currentLayer as any)?.[key],
+          (key, current) => setCurrentLayer((prev) => prev ? { ...prev, [key]: !current } : null),
+        )}
+
+        {/* Cracks */}
+        {renderCracksSelector(
+          currentLayer?.cracks || DEFAULT_CRACK,
+          (v) => setCurrentLayer((prev) => prev ? { ...prev, cracks: v } : null),
+        )}
+      </ModalSheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { marginVertical: 4 },
-  layerCard: { marginBottom: 8 },
-  layerHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  layerSummary: {
-    marginTop: 4,
-    paddingTop: 8,
+  container: { gap: spacing.three, marginVertical: spacing.one },
+  list: { gap: spacing.two },
+  flex: { flex: 1 },
+  optionRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
+  cardHeader: { flexDirection: "row", alignItems: "center" },
+  summary: {
+    paddingTop: spacing.two,
     borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 2,
   },
-  // No padding on the card: the scroll carries the sides and the top, and the ModalActions
-  // footer (full width, outside the scroll) owns the space around the buttons.
-  modalContent: { margin: 20, borderRadius: MODAL_RADIUS, maxHeight: "90%", overflow: "hidden" },
-  modalScroll: { paddingHorizontal: MODAL_PADDING_H, paddingTop: MODAL_PADDING_TOP },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  inputHalf: { flex: 1 },
-  sectionLabel: { fontWeight: "bold", marginBottom: 8, marginTop: 4 },
-  checkRow: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
-  colorTypeContainer: {
-    flexDirection: "row",
-    marginBottom: 16,
-  },
+  depth: { gap: spacing.one },
+  // Aligned by the box, in case one label takes two lines.
+  depthRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.two },
 });

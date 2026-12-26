@@ -1,17 +1,14 @@
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { MODAL_RADIUS } from "@/constants/shape";
 import React, { useState } from "react";
-import { View, StyleSheet, Pressable, FlatList } from "react-native";
-import {
-  Text,
-  IconButton,
-  Modal,
-  Portal,
-  Divider,
-  useTheme,
-} from "react-native-paper";
+import { Pressable, StyleSheet, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { AppText } from "@/components/ui/AppText";
+import { IconAction } from "@/components/ui/IconAction";
+import { ListRow } from "@/components/ui/ListRow";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { opacity, radius, size, spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useProtocolTranslations } from "@/hooks/use-protocol-translations";
+import { useTokens } from "@/hooks/use-tokens";
 
 function getOptValue(opt: any): string {
   if (typeof opt === "string") return opt;
@@ -28,15 +25,15 @@ interface Props {
 
 /**
  * Picker for soil profile select fields (color, texture, structure):
- * selection happens only through the button that opens the full option
- * list as a modal. The main row is a read-only display of the current
- * selection (not a text input — there's no typing/search anymore), with
- * an "i" icon next to it showing that selected option's description (or a
- * default prompt when nothing is selected yet — always rendered so the row
- * doesn't change width as the user selects/clears a value).
+ * selection happens only through the box that opens the full option list as a
+ * modal. The box is a read-only display of the current selection (not a text
+ * input — there's no typing/search anymore), with an "i" button next to it
+ * showing that selected option's description (or a default prompt when nothing
+ * is selected yet — always rendered so the row doesn't change width as the
+ * user selects/clears a value).
  */
 export default function SoilOptionPicker({ label, options, value, onSelect, onInfoPress }: Props) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
   const { translateField } = useProtocolTranslations();
   const [isListModalVisible, setListModalVisible] = useState(false);
@@ -46,102 +43,97 @@ export default function SoilOptionPicker({ label, options, value, onSelect, onIn
   const selectedDesc = selectedOption?.desc ? translateField(selectedOption.desc) : null;
   const infoText = selectedDesc || t("survey.noSelectionInfo");
 
+  const choose = (next: string | null) => {
+    onSelect(next);
+    setListModalVisible(false);
+  };
+
   return (
-    <>
-      <Text style={[styles.sectionLabel, { color: theme.colors.onSurface }]}>{label}</Text>
+    <View style={styles.field}>
+      <AppText variant="small">{label}</AppText>
       <View style={styles.row}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityValue={{ text: selectedLabel }}
           onPress={() => setListModalVisible(true)}
-          style={[styles.valueDisplay, { borderColor: theme.colors.outline }]}
+          style={({ pressed }) => [
+            styles.box,
+            {
+              backgroundColor: tokens.surfaceRaised,
+              borderColor: tokens.borderStrong,
+              opacity: pressed ? opacity.pressed : 1,
+            },
+          ]}
         >
-          <Text style={{ color: selectedOption ? theme.colors.onSurface : theme.colors.onSurfaceVariant }}>
+          <AppText color={selectedOption ? "text" : "textSecondary"} style={styles.flex}>
             {selectedLabel}
-          </Text>
+          </AppText>
+          <MaterialCommunityIcons name="chevron-down" size={20} color={tokens.textSecondary} />
         </Pressable>
 
-        <IconButton
-          accessibilityLabel={t("common.info")}
+        <IconAction
           icon="information-outline"
-          size={18}
-          iconColor={theme.colors.secondary}
+          accessibilityLabel={t("common.info")}
           onPress={() => onInfoPress(infoText)}
         />
       </View>
 
-      <Portal>
-        <Modal
-          visible={isListModalVisible}
-          onDismiss={() => setListModalVisible(false)}
-          contentContainerStyle={[styles.modalContent, { backgroundColor: theme.colors.surface }]}
-        >
-          <Text variant="titleMedium" style={{ ...MODAL_TITLE_STYLE, marginBottom: 12, color: theme.colors.primary }}>
-            {label}
-          </Text>
-          <Pressable
-            onPress={() => {
-              onSelect(null);
-              setListModalVisible(false);
-            }}
-            style={styles.optionRow}
-          >
-            <Text style={{ flex: 1, fontStyle: "italic", color: theme.colors.onSurfaceVariant }}>
-              {t("survey.selectOption")}
-            </Text>
-          </Pressable>
-          <Divider />
-          <FlatList
-            data={options}
-            keyExtractor={(opt) => getOptValue(opt)}
-            style={{ maxHeight: 400 }}
-            renderItem={({ item }) => {
-              const desc = item?.desc ? translateField(item.desc) : null;
-              return (
-                <View style={styles.optionRow}>
-                  <Pressable
-                    onPress={() => {
-                      onSelect(getOptValue(item));
-                      setListModalVisible(false);
-                    }}
-                    style={{ flex: 1 }}
-                  >
-                    <Text style={{ color: theme.colors.onSurface }}>{translateField(item)}</Text>
-                  </Pressable>
-                  {desc && (
-                    <IconButton
-                      accessibilityLabel={t("common.info")}
-                      icon="information-outline"
-                      size={16}
-                      iconColor={theme.colors.secondary}
-                      style={{ margin: 0 }}
-                      onPress={() => onInfoPress(desc)}
-                    />
-                  )}
+      <ModalSheet
+        visible={isListModalVisible}
+        title={label}
+        onDismiss={() => setListModalVisible(false)}
+      >
+        <View>
+          <ListRow title={t("survey.selectOption")} onPress={() => choose(null)} />
+          {options.map((option) => {
+            const optValue = getOptValue(option);
+            const desc = option?.desc ? translateField(option.desc) : null;
+            return (
+              <View key={optValue} style={[styles.row, styles.option, { borderTopColor: tokens.border }]}>
+                <View style={styles.flex}>
+                  <ListRow
+                    title={translateField(option)}
+                    checked={optValue === value}
+                    onPress={() => choose(optValue)}
+                  />
                 </View>
-              );
-            }}
-            ItemSeparatorComponent={() => <Divider />}
-            ListEmptyComponent={
-              <Text style={{ textAlign: "center", color: theme.colors.outline, marginVertical: 16 }}>
-                {t("survey.noOptionsFound")}
-              </Text>
-            }
-          />
-        </Modal>
-      </Portal>
-    </>
+                {desc ? (
+                  <IconAction
+                    icon="information-outline"
+                    accessibilityLabel={t("common.info")}
+                    onPress={() => onInfoPress(desc)}
+                  />
+                ) : null}
+              </View>
+            );
+          })}
+          {options.length === 0 ? (
+            <AppText color="textSecondary" style={styles.empty}>
+              {t("survey.noOptionsFound")}
+            </AppText>
+          ) : null}
+        </View>
+      </ModalSheet>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionLabel: { fontWeight: "bold", marginBottom: 8, marginTop: 4 },
-  row: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
-  valueDisplay: {
+  field: { gap: spacing.one },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.two },
+  box: {
     flex: 1,
+    minHeight: size.control,
     borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
+    borderRadius: radius.small,
+    paddingHorizontal: spacing.three,
+    paddingVertical: spacing.two,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.two,
   },
-  optionRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10 },
-  modalContent: { padding: 20, margin: 20, borderRadius: MODAL_RADIUS, maxHeight: "80%" },
+  flex: { flex: 1 },
+  option: { borderTopWidth: StyleSheet.hairlineWidth },
+  empty: { textAlign: "center", paddingVertical: spacing.three },
 });

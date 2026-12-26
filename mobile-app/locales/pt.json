@@ -77,6 +77,10 @@
     "fieldRoute": "Rota"
   },
   "survey": {
+    "deleteLayer": "Excluir Camada",
+    "deleteLayerConfirm": "Deseja excluir esta camada?",
+    "deleteDescription": "Excluir Descrição",
+    "deleteDescriptionConfirm": "Deseja excluir a descrição do solo?",
     "savingPlot": "Salvando...",
     "landUseRequired": "Selecione o uso do solo antes de salvar.",
     "fillForm": "Preencher Formulário",

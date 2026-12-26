@@ -1,5 +1,8 @@
 import React, { useRef } from "react";
-import { Card, Text, useTheme } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { AppText } from "@/components/ui/AppText";
+import { Card } from "@/components/ui/Card";
+import { spacing } from "@/constants/tokens";
 import { GenericFieldRow } from "@/modules/generic/GenericFieldRow";
 import SoilProfileInput from "@/modules/paisageo/components/SoilProfileInput";
 import SurfaceCoverInput from "@/modules/paisageo/components/SurfaceCoverInput";
@@ -102,7 +105,6 @@ export const GeoecologicalConstraintsModuleRenderer = React.memo(function Geoeco
   language,
   onInfoPress,
 }: ModuleRendererProps) {
-  const theme = useTheme();
   // Guard on `mode` actually being set, not just "value is some object" - a
   // brand new point starts with value === {} (no `mode` key yet), which
   // would otherwise slip through without the "simple" default.
@@ -157,29 +159,25 @@ export const GeoecologicalConstraintsModuleRenderer = React.memo(function Geoeco
   }).current;
 
   return (
-    <Card mode="elevated" style={{ marginBottom: 24, borderRadius: 12 }}>
-      <Card.Title
-        title={SECTION_TITLE[language] ?? SECTION_TITLE["pt"]}
-        titleVariant="titleMedium"
-        style={{ backgroundColor: theme.colors.surfaceVariant, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}
+    <Card title={SECTION_TITLE[language] ?? SECTION_TITLE["pt"]} style={styles.card}>
+      {/* Order: Cover and Surface (direct observation) → Geomorphology
+          and Relief (more analytical reading) → Soil Description (the
+          most operational, done last when the profile pit is opened) -
+          ordering decision confirmed during design review. */}
+      <AppText variant="smallBold" color="primarySoft">
+        {SURFACE_COVER_SUBTITLE[language] ?? SURFACE_COVER_SUBTITLE["pt"]}
+      </AppText>
+      <SurfaceCoverInput
+        field={SURFACE_COVER_FIELD}
+        value={coverJson}
+        onChange={handleCoverChange}
       />
-      <Card.Content style={{ paddingTop: 16 }}>
-        {/* Order: Cover and Surface (direct observation) → Geomorphology
-            and Relief (more analytical reading) → Soil Description (the
-            most operational, done last when the profile pit is opened) -
-            ordering decision confirmed during design review. */}
-        <Text variant="titleSmall" style={{ marginBottom: 12, color: theme.colors.primary }}>
-          {SURFACE_COVER_SUBTITLE[language] ?? SURFACE_COVER_SUBTITLE["pt"]}
-        </Text>
-        <SurfaceCoverInput
-          field={SURFACE_COVER_FIELD}
-          value={coverJson}
-          onChange={handleCoverChange}
-        />
 
-        <Text variant="titleSmall" style={{ marginTop: 8, marginBottom: 12, color: theme.colors.primary }}>
-          {GEOMORPHOLOGY_SUBTITLE[language] ?? GEOMORPHOLOGY_SUBTITLE["pt"]}
-        </Text>
+      <AppText variant="smallBold" color="primarySoft">
+        {GEOMORPHOLOGY_SUBTITLE[language] ?? GEOMORPHOLOGY_SUBTITLE["pt"]}
+      </AppText>
+      {/* Grouped so the card gap does not add to the space between rows. */}
+      <View>
         {geomorphologyFields.map((field) => (
           <GenericFieldRow
             key={field.id}
@@ -190,16 +188,20 @@ export const GeoecologicalConstraintsModuleRenderer = React.memo(function Geoeco
             onInfoPress={onInfoPress}
           />
         ))}
+      </View>
 
-        <Text variant="titleSmall" style={{ marginTop: 8, marginBottom: 12, color: theme.colors.primary }}>
-          {SOIL_PROFILE_SUBTITLE[language] ?? SOIL_PROFILE_SUBTITLE["pt"]}
-        </Text>
-        <SoilProfileInput
-          field={SOIL_PROFILE_FIELD_CONFIG}
-          value={profileJson}
-          onChange={handleProfileChange}
-        />
-      </Card.Content>
+      <AppText variant="smallBold" color="primarySoft">
+        {SOIL_PROFILE_SUBTITLE[language] ?? SOIL_PROFILE_SUBTITLE["pt"]}
+      </AppText>
+      <SoilProfileInput
+        field={SOIL_PROFILE_FIELD_CONFIG}
+        value={profileJson}
+        onChange={handleProfileChange}
+      />
     </Card>
   );
+});
+
+const styles = StyleSheet.create({
+  card: { marginBottom: spacing.four, gap: spacing.three },
 });

@@ -32,6 +32,8 @@ export interface TextFieldProps
   /** Shown at the end of the box, for example "m²". */
   unit?: string;
   error?: string;
+  /** The error look without a message, when the caller shows one for a group of fields. */
+  invalid?: boolean;
   placeholder?: string;
   /** A taller box that wraps long text, for notes. */
   multiline?: boolean;
@@ -51,6 +53,7 @@ export function TextField({
   hint,
   unit,
   error,
+  invalid = false,
   placeholder,
   multiline = false,
   controlled = false,
@@ -108,7 +111,7 @@ export function TextField({
             onFieldFocus?.(event);
           }}
           onBlur={() => setFocusedText(null)}
-          error={Boolean(error)}
+          error={invalid || Boolean(error)}
           placeholder={placeholder}
           placeholderTextColor={tokens.textSecondary}
           textColor={tokens.text}
