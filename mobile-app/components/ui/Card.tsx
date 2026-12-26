@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useContext } from "react";
 import { Pressable, StyleSheet, View, type ViewProps } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
 import type { IconName } from "@/components/ui/Button";
+import { GridCellContext } from "@/components/ui/GridCellContext";
 import { IconAction } from "@/components/ui/IconAction";
 import { borderWidth, opacity, radius, size, spacing, typography } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
@@ -21,6 +22,7 @@ export type CardProps = ViewProps & {
 
 export function Card({ title, info, action, onPress, selected, style, children, ...rest }: CardProps) {
   const tokens = useTokens();
+  const cell = useContext(GridCellContext);
   const option = selected !== undefined;
   const titleButton = info ? { icon: "information-outline" as const, ...info } : action;
 
@@ -28,10 +30,12 @@ export function Card({ title, info, action, onPress, selected, style, children, 
     styles.card,
     { backgroundColor: tokens.surface, borderColor: selected ? tokens.primary : tokens.border },
     selected && styles.selected,
+    cell,
     style,
   ];
   const content = (
-    <>
+    // What is inside a cell is not a cell itself.
+    <GridCellContext.Provider value={null}>
       {title && titleButton ? (
         <View style={styles.titleRow}>
           <AppText variant="subtitle" style={styles.title}>
@@ -43,7 +47,7 @@ export function Card({ title, info, action, onPress, selected, style, children, 
         <AppText variant="subtitle">{title}</AppText>
       ) : null}
       {children}
-    </>
+    </GridCellContext.Provider>
   );
 
   if (!onPress) {

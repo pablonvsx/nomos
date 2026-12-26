@@ -120,10 +120,18 @@ export const size = {
   chip: 40,
 } as const;
 
+/** Window widths where the medium and the expanded classes start (design system, section 8). */
+export const breakpoint = {
+  medium: 600,
+  expanded: 840,
+} as const;
+
 /** Content never grows wider than this on tablets. */
 export const maxWidth = {
   screen: 640,
   sheet: 560,
+  // Lists and cards in two columns.
+  grid: 1040,
 } as const;
 
 export const opacity = {

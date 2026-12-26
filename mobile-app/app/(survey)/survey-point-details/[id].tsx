@@ -23,7 +23,9 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Screen } from "@/components/ui/Screen";
 import { StatRow } from "@/components/ui/StatRow";
 import { maxWidth, radius, spacing } from "@/constants/tokens";
+import { gridCardWidth, gridRowStyle } from "@/core/ui/grid";
 import { thumbnailSize } from "@/core/ui/thumbnail-size";
+import { useColumns } from "@/hooks/use-window-class";
 import { useTokens } from "@/hooks/use-tokens";
 import { useTheme } from "@/contexts/theme-context";
 import { RejectPointDialog } from "@/components/project-sharing/RejectPointDialog";
@@ -215,6 +217,7 @@ export default function UnifiedSurveyPointViewScreen() {
   const tokens = useTokens();
   const { isDarkMode } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
+  const columns = useColumns();
   const { id, projectId } = useLocalSearchParams<{ id: string; projectId?: string }>();
   const { confirm, alert } = useAlertDialog();
   const { t, currentLanguage } = useI18n();
@@ -632,9 +635,9 @@ export default function UnifiedSurveyPointViewScreen() {
     </View>
   );
 
-  // Width of the row inside a card: the centered column minus the screen and card paddings.
+  // Width of the row inside a card: the card minus its padding and border.
   const cardRowWidth =
-    Math.min(windowWidth, maxWidth.screen) - 4 * spacing.three - 2 * StyleSheet.hairlineWidth;
+    gridCardWidth(windowWidth, columns) - 2 * spacing.three - 2 * StyleSheet.hairlineWidth;
   // Width of the row inside the gallery sheet.
   const galleryRowWidth =
     Math.min(windowWidth - 2 * spacing.three, maxWidth.sheet) -
@@ -730,11 +733,11 @@ export default function UnifiedSurveyPointViewScreen() {
       />
       <OperationProgressBanner operation={operation} />
       {/* The bottom padding clears the floating FAB.Group. */}
-      <Screen contentStyle={{ paddingBottom: bottomPadding }}>
+      <Screen grid contentStyle={{ paddingBottom: bottomPadding }}>
 
         {/* REVIEW / READ-ONLY HINT */}
         {mode !== "normal" && (
-          <Card style={{ backgroundColor: tokens.surfaceRaised }}>
+          <Card style={[gridRowStyle, { backgroundColor: tokens.surfaceRaised }]}>
             <AppText>
               {isReviewMode ? t("pointApproval.reviewHint") : t("pointApproval.readOnlyHint")}
             </AppText>

@@ -9,13 +9,14 @@ import {
   View,
   StyleSheet,
   ScrollView,
-  FlatList,
   ActivityIndicator,
 } from "react-native";
 import { Modal, Portal } from "react-native-paper";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Column, columnStyle } from "@/components/ui/Column";
+import { ResponsiveList } from "@/components/ui/ResponsiveList";
 import { ChipGroup } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconAction } from "@/components/ui/IconAction";
@@ -25,6 +26,8 @@ import { ModalSheet } from "@/components/ui/ModalSheet";
 import { TextField } from "@/components/ui/TextField";
 import { maxWidth, radius, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
+import { useColumns } from "@/hooks/use-window-class";
+import { gridWidthStyle, type Columns } from "@/core/ui/grid";
 import SpeciesSearchProgressDialog, { SearchDialogPhase } from "./SpeciesSearchProgressDialog";
 import FamilyGenusCollapsibleTree from "./FamilyGenusCollapsibleTree";
 import SpeciesResultCard from "./SpeciesResultCard";
@@ -97,6 +100,9 @@ function SpeciesManagementModal({
   mode = "modal",
 }: SpeciesManagementModalProps) {
   const tokens = useTokens();
+  const windowColumns = useColumns();
+  // Two columns only as a screen: the modal is narrow.
+  const columns: Columns = mode === "screen" ? windowColumns : 1;
   const { t, currentLanguage } = useI18n();
   const { alert } = useAlertDialog();
 
@@ -759,6 +765,7 @@ function SpeciesManagementModal({
 
     return (
       <FamilyGenusCollapsibleTree
+        columns={columns}
         groups={groups}
         expandedFamilies={expandedResultFamilies}
         expandedGenera={expandedResultGenera}
@@ -823,7 +830,7 @@ function SpeciesManagementModal({
     text ? { icon: "close" as const, accessibilityLabel: t("common.clear"), onPress: onClear } : undefined;
 
   const searchControls = (
-    <View style={styles.group}>
+    <Column style={styles.group}>
       <ChipGroup
         options={[
           { value: "gbif", label: "GBIF" },
@@ -901,7 +908,7 @@ function SpeciesManagementModal({
           ) : null}
         </>
       )}
-    </View>
+    </Column>
   );
 
   const renderCatalogSpecies = (item: ProjectSpeciesCatalog) => (
@@ -957,6 +964,7 @@ function SpeciesManagementModal({
 
     return (
       <FamilyGenusCollapsibleTree
+        columns={columns}
         groups={catalogGroups}
         expandedFamilies={expandedFamilies}
         expandedGenera={expandedGenera}
@@ -1000,7 +1008,8 @@ function SpeciesManagementModal({
 
       {activeTab === "search" ? (
         // The list is the scrolling body itself, so long results render little by little.
-        <FlatList
+        <ResponsiveList
+          columns={columns}
           style={bodyStyle}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -1019,10 +1028,10 @@ function SpeciesManagementModal({
       ) : (
         <ScrollView
           style={bodyStyle}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, columns === 2 && gridWidthStyle]}
           keyboardShouldPersistTaps="handled"
         >
-          <Card title={t("species.addManually")}>
+          <Card title={t("species.addManually")} style={columnStyle}>
             <TextField
               label={`${t("species.scientificName")} *`}
               value={manualSpecies.scientificName}

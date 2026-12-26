@@ -11,12 +11,15 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FieldFocusContext } from "@/components/ui/FieldFocusContext";
+import { GridCellContext } from "@/components/ui/GridCellContext";
 import ScrollJumpButtons from "@/components/ui/ScrollJumpButtons";
 import { maxWidth, spacing } from "@/constants/tokens";
+import { gridCellStyle, gridFlowStyle, gridWidthStyle } from "@/core/ui/grid";
 import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
 import { useScrollOverflow } from "@/hooks/use-scroll-overflow";
 import { useScrollToInput } from "@/hooks/use-scroll-to-input";
 import { useTokens } from "@/hooks/use-tokens";
+import { useColumns } from "@/hooks/use-window-class";
 
 export interface ScreenProps {
   children: React.ReactNode;
@@ -28,6 +31,8 @@ export interface ScreenProps {
   footer?: React.ReactNode;
   /** Buttons that jump to the top and the bottom, for long forms. */
   scrollJumps?: boolean;
+  /** Lays the cards out in two columns in wide windows. */
+  grid?: boolean;
 }
 
 /** Room below the content so the jump buttons do not cover its end. */
@@ -43,8 +48,10 @@ export function Screen({
   contentStyle,
   footer,
   scrollJumps = false,
+  grid = false,
 }: ScreenProps) {
   const tokens = useTokens();
+  const twoColumns = useColumns() === 2 && grid;
   const insets = useSafeAreaInsets();
   const { canScroll, onContentSizeChange, onLayout } = useScrollOverflow();
   const showJumps = scrollJumps && canScroll;
@@ -73,10 +80,13 @@ export function Screen({
                   : Math.max(spacing.six, bottomPadding + (showJumps ? JUMP_BUTTONS_CLEARANCE : 0)),
               },
               insetTop && { paddingTop: insets.top + spacing.three },
+              twoColumns && [gridFlowStyle, gridWidthStyle],
               contentStyle,
             ]}
           >
-            {children}
+            <GridCellContext.Provider value={twoColumns ? gridCellStyle : null}>
+              {children}
+            </GridCellContext.Provider>
           </ScrollView>
         </FieldFocusContext.Provider>
 

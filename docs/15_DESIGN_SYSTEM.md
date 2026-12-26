@@ -180,6 +180,8 @@ The Küchler matrix is a fixed grid: life form columns 86, rows 56, header 72, h
 
 Phone (about 360 x 800), 8" tablet and 10" to 11" tablet, each in both themes; tablets in both orientations and in split screen. Largest system font size on at least one device of each kind.
 
+No tablet is available for now, so tablet widths are tested on the phone with Android's "Smallest width" developer option (600 and 840 dp). It checks layout and rotation, not the real size of text and touch targets on a tablet.
+
 ## 9. Mapping to the Paper theme
 
 Applying this mapping first changes the colors of the whole app before any component is rewritten.

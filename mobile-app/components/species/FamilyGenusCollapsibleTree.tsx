@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { spacing } from "@/constants/tokens";
+import { gridCellStyle, gridFlowStyle, type Columns } from "@/core/ui/grid";
 import {
   TaxonomyFamilyGroup,
   TaxonomyGenusGroup,
@@ -19,6 +20,8 @@ interface FamilyGenusCollapsibleTreeProps<T> {
   renderItem: (item: T) => React.ReactNode;
   familyMeta: (group: TaxonomyFamilyGroup<T>) => string;
   genusMeta: (group: TaxonomyGenusGroup<T>) => string;
+  /** Columns of the species of each genus. */
+  columns?: Columns;
 }
 
 export default function FamilyGenusCollapsibleTree<T>({
@@ -31,6 +34,7 @@ export default function FamilyGenusCollapsibleTree<T>({
   renderItem,
   familyMeta,
   genusMeta,
+  columns = 1,
 }: FamilyGenusCollapsibleTreeProps<T>) {
   return (
     <View>
@@ -53,9 +57,11 @@ export default function FamilyGenusCollapsibleTree<T>({
                   expanded={expandedGenera.has(key)}
                   onToggle={() => onToggleGenus(key)}
                 >
-                  <View style={[styles.indent, styles.items]}>
+                  <View style={[styles.indent, styles.items, columns === 2 && gridFlowStyle]}>
                     {genusGroup.items.map((item) => (
-                      <React.Fragment key={keyOf(item)}>{renderItem(item)}</React.Fragment>
+                      <View key={keyOf(item)} style={columns === 2 ? gridCellStyle : undefined}>
+                        {renderItem(item)}
+                      </View>
                     ))}
                   </View>
                 </CollapsibleSection>
