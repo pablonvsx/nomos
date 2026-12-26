@@ -18,6 +18,8 @@ export interface ModalSheetProps {
   dismissable?: boolean;
   /** Stays in place below the scrolling body, usually a ModalFooter. */
   footer?: React.ReactNode;
+  /** False when the body scrolls by itself, for example with a FlatList. */
+  scrollable?: boolean;
   children: React.ReactNode;
 }
 
@@ -28,6 +30,7 @@ export function ModalSheet({
   onDismiss,
   dismissable = true,
   footer,
+  scrollable = true,
   children,
 }: ModalSheetProps) {
   const tokens = useTokens();
@@ -64,16 +67,20 @@ export function ModalSheet({
               ]}
             >
               <AppText variant="subtitle">{title}</AppText>
-              <FieldFocusContext.Provider value={handleFocus}>
-                <ScrollView
-                  ref={scrollViewRef}
-                  keyboardShouldPersistTaps="handled"
-                  style={styles.body}
-                  contentContainerStyle={styles.bodyContent}
-                >
-                  {children}
-                </ScrollView>
-              </FieldFocusContext.Provider>
+              {scrollable ? (
+                <FieldFocusContext.Provider value={handleFocus}>
+                  <ScrollView
+                    ref={scrollViewRef}
+                    keyboardShouldPersistTaps="handled"
+                    style={styles.body}
+                    contentContainerStyle={styles.bodyContent}
+                  >
+                    {children}
+                  </ScrollView>
+                </FieldFocusContext.Provider>
+              ) : (
+                <View style={[styles.body, styles.bodyContent]}>{children}</View>
+              )}
               {footer}
             </View>
           </View>

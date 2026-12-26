@@ -4,9 +4,6 @@
  * Provides autocomplete suggestions from project's existing species database
  */
 
-import { MODAL_PADDING_H, MODAL_TITLE_GAP } from "@/constants/modal-layout";
-import { MODAL_TITLE_STYLE } from "@/constants/modal-title";
-import { ModalActions } from "@/components/ui/ModalActions";
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
@@ -14,26 +11,20 @@ import {
   ScrollView,
   ActivityIndicator,
   FlatList,
+  Keyboard,
   Pressable,
-  Modal,
 } from "react-native";
-import {
-  TextInput,
-  Chip,
-  useTheme,
-  List,
-  Divider,
-  Paragraph,
-  Caption,
-  IconButton,
-  Surface,
-  Button,
-  Dialog,
-  Portal,
-  Icon,
-  Snackbar,
-  Badge,
-} from "react-native-paper";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { IconAction } from "@/components/ui/IconAction";
+import { ListRow } from "@/components/ui/ListRow";
+import { ModalFooter } from "@/components/ui/ModalFooter";
+import { ModalSheet } from "@/components/ui/ModalSheet";
+import { TextField } from "@/components/ui/TextField";
+import { fixedColors, radius, size, spacing } from "@/constants/tokens";
 import { Species, ProjectSpeciesCatalog } from "@/types/database";
 import { searchSpeciesAutocomplete } from "@/db/queries/species";
 import {
@@ -42,9 +33,8 @@ import {
   getProjectSpeciesById,
 } from "@/db/queries/project-species";
 import { useI18n } from "@/contexts/i18n-context";
-import { useAlertDialog } from "@/hooks/use-dialog";
-import { BUTTON_RADIUS } from "@/constants/shape";
-import { useBottomContentPadding } from "@/hooks/use-bottom-content-padding";
+import { useAlertDialog, withDialogScope } from "@/hooks/use-dialog";
+import { useTokens } from "@/hooks/use-tokens";
 
 interface Props {
   projectId: number;
@@ -54,22 +44,19 @@ interface Props {
   editable?: boolean;
 }
 
-// Scientific name is the star of the species card: slightly larger than the default Caption size.
-const SPECIES_NAME_FONT_SIZE = 14;
 // Read-only cards show only the most abundant species up front; the rest are behind "view all".
 const SPECIES_CARD_LIMIT = 5;
 
-export default function SpeciesInput({
+function SpeciesInput({
   projectId,
   surveyPointId,
   value = [],
   onChange,
   editable = true,
 }: Props) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const { t } = useI18n();
-  const { alert } = useAlertDialog();
-  const bottomPadding = useBottomContentPadding();
+  const { alert, confirm } = useAlertDialog();
   const [speciesList, setSpeciesList] = useState<Species[]>(value);
   const [scientificNameInput, setScientificNameInput] = useState("");
   const [commonNameInput, setCommonNameInput] = useState("");
@@ -80,7 +67,7 @@ export default function SpeciesInput({
   const [suggestions, setSuggestions] = useState<Species[]>([]);
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const abundanceInputRef = useRef<any>(null);
+  const abundanceInputRef = useRef<{ focus: () => void }>(null);
   // Measured field heights, used to anchor the floating suggestions dropdown
   // right below whichever field is active. Percentage-based `top` isn't
   // reliable here: the wrapper's height is itself derived from this same
@@ -97,13 +84,9 @@ export default function SpeciesInput({
   const [catalogAbundanceInput, setCatalogAbundanceInput] = useState("");
   const [catalogSearchText, setCatalogSearchText] = useState("");
   const [isUpdatingSpecies, setIsUpdatingSpecies] = useState(false);
-  // "Species added" confirmation inside the catalog modal: the global
-  // alert() can't be used here (Portal/Dialog mounted at the app root) -
-  // a native RN Modal always sits on a layer above any Portal rendered
-  // in the normal tree, so the alert ended up hidden behind the
-  // catalog. Paper's Snackbar doesn't use Portal by default, so rendered
-  // here inside the Modal itself it stays in the same native window and overlaps it.
-  const [catalogSnackbarMessage, setCatalogSnackbarMessage] = useState<string | null>(null);
+  // "Species added" confirmation, shown inside the catalog modal, where the
+  // result of the tap can be seen without closing it.
+  const [catalogMessage, setCatalogMessage] = useState<string | null>(null);
   const [expandedFamilies, setExpandedFamilies] = useState<Set<string>>(new Set());
   const [showAllSpeciesModal, setShowAllSpeciesModal] = useState(false);
 
@@ -120,6 +103,13 @@ export default function SpeciesInput({
       loadCatalog();
     }
   }, [showCatalogModal]);
+
+  // The confirmation of the catalog modal goes away by itself.
+  useEffect(() => {
+    if (!catalogMessage) return;
+    const timer = setTimeout(() => setCatalogMessage(null), 3000);
+    return () => clearTimeout(timer);
+  }, [catalogMessage]);
 
   const toggleFamilyExpanded = (family: string) => {
     const newExpanded = new Set(expandedFamilies);
@@ -392,9 +382,8 @@ export default function SpeciesInput({
     setSpeciesList(updatedList);
     onChange(updatedList);
 
-    // Show confirmation message (Snackbar inside the catalog Modal itself -
-    // see comment on catalogSnackbarMessage)
-    setCatalogSnackbarMessage(actionMessage);
+    // Show confirmation message inside the catalog modal
+    setCatalogMessage(actionMessage);
 
     // Reset selection but keep modal open
     setSelectedCatalogSpecies(null);
@@ -428,195 +417,240 @@ export default function SpeciesInput({
     setSuggestions([]);
   };
 
-  const renderSuggestionItem = ({ item }: { item: Species }) => (
-    <Pressable
-      onPress={() => handleSelectSuggestion(item)}
-      style={({ pressed }) => [
-        styles.suggestionItem,
-        { backgroundColor: pressed ? theme.colors.surfaceVariant : theme.colors.surface },
-      ]}
-    >
-      <View>
-        {item.scientific_name && (
-          <Caption style={{ fontStyle: "italic", color: theme.colors.primary, fontWeight: "500" }}>
-            {item.scientific_name}
-          </Caption>
-        )}
-        {item.common_names && item.common_names.length > 0 && (
-          <Caption style={{ color: theme.colors.onSurface }}>
-            {joinCommonNames(item.common_names)}
-          </Caption>
-        )}
-      </View>
-    </Pressable>
+  const confirmRemoveSpecies = (species: Species) => {
+    const name = species.scientific_name || joinCommonNames(species.common_names);
+    confirm(
+      t("species.removeTitle"),
+      t("species.removeConfirm", { name }),
+      () => handleRemoveSpecies(species.id),
+      undefined,
+      t("common.remove"),
+      undefined,
+      true,
+    );
+  };
+
+  const selectCatalogSpecies = (item: ProjectSpeciesCatalog) => {
+    const existingSpecies = findExistingSpecies(item.scientific_name);
+    setSelectedCatalogSpecies(item);
+    if (existingSpecies) {
+      setCatalogAbundanceInput(
+        existingSpecies.abundance != null ? existingSpecies.abundance.toString() : "",
+      );
+      setIsUpdatingSpecies(true);
+    } else {
+      setCatalogAbundanceInput("");
+      setIsUpdatingSpecies(false);
+    }
+  };
+
+  const closeCatalog = () => {
+    setShowCatalogModal(false);
+    setSelectedCatalogSpecies(null);
+    setCatalogAbundanceInput("");
+    setCatalogMessage(null);
+  };
+
+  const renderCloseFooter = (onClose: () => void) => (
+    <ModalFooter variant="form" cancel={{ label: t("common.close"), onPress: onClose }} />
   );
 
-  // Shared visual identity for a species record: scientific name (larger, italic, primary
-  // color - the highlight of the card) on top, leading with the abundance badge on the same
-  // line; popular name(s), when present, in a plain line below. A scientific name too long to
-  // fit used to wrap into an ugly second line; instead it now stays on a single line inside a
-  // horizontal ScrollView, which only becomes scrollable when the name actually overflows.
+  // The list floating right below the name field being typed in.
+  const renderSuggestions = (field: "scientific" | "common", fieldHeight: number) => {
+    if (activeSuggestionField !== field) return null;
+    const open = showSuggestions && suggestions.length > 0;
+    if (!open && !(loading && suggestions.length === 0)) return null;
+
+    return (
+      <View
+        style={[
+          styles.dropdown,
+          {
+            top: fieldHeight + spacing.one,
+            backgroundColor: tokens.surface,
+            borderColor: tokens.borderStrong,
+          },
+        ]}
+      >
+        {open ? (
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            style={styles.dropdownScroll}
+          >
+            {suggestions.map((item, index) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                onPress={() => handleSelectSuggestion(item)}
+                style={({ pressed }) => [
+                  styles.suggestion,
+                  index > 0 && [styles.suggestionDivider, { borderTopColor: tokens.border }],
+                  pressed && { backgroundColor: tokens.surfaceRaised },
+                ]}
+              >
+                {item.scientific_name && (
+                  <AppText variant="small" color="primarySoft" style={styles.scientific}>
+                    {item.scientific_name}
+                  </AppText>
+                )}
+                {item.common_names && item.common_names.length > 0 && (
+                  <AppText variant="small">{joinCommonNames(item.common_names)}</AppText>
+                )}
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : (
+          <ActivityIndicator size="small" color={tokens.primary} style={styles.dropdownLoading} />
+        )}
+      </View>
+    );
+  };
+
+  // Shared visual identity for a species record: scientific name (italic, the highlight of
+  // the card) on top, leading with the abundance badge on the same line; popular name(s),
+  // when present, in a plain line below. A scientific name too long to fit used to wrap into
+  // an ugly second line; instead it now stays on a single line inside a horizontal
+  // ScrollView, which only becomes scrollable when the name actually overflows.
   const renderSpeciesCardBody = (species: Species) => (
     <>
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <View style={styles.nameRow}>
         {species.abundance != null && (
-          <Badge style={{ marginRight: 8 }}>{species.abundance}</Badge>
+          <View style={[styles.badge, { backgroundColor: tokens.primaryContainer }]}>
+            <AppText variant="caption" color="onPrimaryContainer">
+              {species.abundance}
+            </AppText>
+          </View>
         )}
         {species.scientific_name && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexShrink: 1 }}>
-            <Caption
-              numberOfLines={1}
-              style={{
-                fontStyle: "italic",
-                color: theme.colors.primary,
-                fontSize: SPECIES_NAME_FONT_SIZE,
-              }}
-            >
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.shrink}>
+            <AppText variant="small" color="primarySoft" numberOfLines={1} style={styles.scientific}>
               {species.scientific_name}
-            </Caption>
+            </AppText>
           </ScrollView>
         )}
       </View>
       {species.common_names && species.common_names.length > 0 && (
-        <Caption style={{ color: theme.colors.onSurfaceVariant, marginTop: 2 }}>
+        <AppText variant="small" color="textSecondary">
           {joinCommonNames(species.common_names)}
-        </Caption>
+        </AppText>
       )}
     </>
   );
 
   const renderRegisteredSpeciesItem = ({ item }: { item: Species }) => (
-    <View
-      style={[
-        styles.speciesItem,
-        {
-          backgroundColor: theme.colors.surfaceVariant,
-          borderLeftColor: theme.colors.primary,
-          borderLeftWidth: 3,
-        },
-      ]}
-    >
-      <View style={styles.speciesContent}>
-        {renderSpeciesCardBody(item)}
-        {(item.family || item.genus) && (
-          <Caption style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
-            {item.family && `${t("species.family")}: ${item.family}`}
-            {item.family && item.genus && " • "}
-            {item.genus && `${t("species.genus")}: ${item.genus}`}
-          </Caption>
-        )}
-      </View>
-
-      <View style={styles.actionButtons}>
-        <IconButton
-          accessibilityLabel={t("common.edit")}
+    <Card>
+      <View style={styles.cardRow}>
+        <View style={styles.flex}>
+          {renderSpeciesCardBody(item)}
+          {(item.family || item.genus) && (
+            <AppText variant="caption" color="textSecondary">
+              {item.family && `${t("species.family")}: ${item.family}`}
+              {item.family && item.genus && " • "}
+              {item.genus && `${t("species.genus")}: ${item.genus}`}
+            </AppText>
+          )}
+        </View>
+        <IconAction
           icon="pencil"
-          size={18}
+          accessibilityLabel={t("common.edit")}
           onPress={() => handleEditSpecies(item)}
         />
-        <IconButton
-          accessibilityLabel={t("common.delete")}
+        <IconAction
           icon="delete"
-          size={18}
-          iconColor={theme.colors.error}
-          onPress={() => {
-            handleRemoveSpecies(item.id);
-          }}
+          color="danger"
+          accessibilityLabel={t("common.remove")}
+          onPress={() => confirmRemoveSpecies(item)}
         />
       </View>
-    </View>
+    </Card>
   );
 
-  const renderCatalogSpeciesItem = ({ item }: { item: ProjectSpeciesCatalog }) => {
+  const renderCatalogSpeciesItem = (item: ProjectSpeciesCatalog) => {
     const existingSpecies = findExistingSpecies(item.scientific_name);
     const isSelected = selectedCatalogSpecies?.id === item.id;
-    const isAlreadyAdded = !!existingSpecies;
 
     return (
-      <Pressable
+      <Card
         key={item.id}
-        onPress={() => {
-          setSelectedCatalogSpecies(item);
-          if (existingSpecies) {
-            setCatalogAbundanceInput(
-              existingSpecies.abundance != null ? existingSpecies.abundance.toString() : "",
-            );
-            setIsUpdatingSpecies(true);
-          } else {
-            setCatalogAbundanceInput("");
-            setIsUpdatingSpecies(false);
-          }
-        }}
-        style={[
-          styles.catalogItem,
-          {
-            backgroundColor: isSelected
-              ? theme.colors.primaryContainer
-              : isAlreadyAdded
-              ? theme.colors.tertiaryContainer
-              : theme.colors.surface,
-            borderColor: isSelected
-              ? theme.colors.primary
-              : isAlreadyAdded
-              ? theme.colors.tertiary
-              : theme.colors.outline,
-            borderWidth: 2,
-          },
-        ]}
+        selected={isSelected}
+        onPress={() => selectCatalogSpecies(item)}
+        style={existingSpecies && !isSelected ? { borderColor: tokens.success } : undefined}
       >
-        <View style={styles.catalogItemContent}>
-          <Caption style={{ fontStyle: "italic", color: theme.colors.primary, fontSize: SPECIES_NAME_FONT_SIZE }}>
-            {item.scientific_name}
-          </Caption>
-          {isAlreadyAdded && (
-            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
-              <Icon source="check-circle" size={14} color={theme.colors.tertiary} />
-              <Caption
-                style={{
-                  color: theme.colors.tertiary,
-                  fontWeight: "600",
-                  marginLeft: 4,
-                }}
-              >
-                {t("species.alreadyAdded")} (Abund: {formatAbundance(existingSpecies.abundance)})
-              </Caption>
-            </View>
-          )}
-          {item.common_names && item.common_names.length > 0 && (
-            <View style={{ marginTop: 6 }}>
-              {item.common_names.slice(0, 2).map((cn, idx) => (
-                <Chip
-                  key={idx}
-                  compact
-                  mode="flat"
-                  style={{ marginRight: 4, marginBottom: 2 }}
-                >
-                  {cn.common_name}
-                </Chip>
-              ))}
+        <View style={styles.cardRow}>
+          <View style={styles.catalogContent}>
+            <AppText variant="small" color="primarySoft" style={styles.scientific}>
+              {item.scientific_name}
+            </AppText>
+            {existingSpecies && (
+              <View style={styles.nameRow}>
+                <MaterialCommunityIcons name="check-circle" size={16} color={tokens.success} />
+                <AppText variant="caption" color="success" style={styles.shrink}>
+                  {t("species.alreadyAdded")} · {t("species.abundance")}:{" "}
+                  {formatAbundance(existingSpecies.abundance)}
+                </AppText>
+              </View>
+            )}
+            {item.common_names && item.common_names.length > 0 && (
+              <View style={styles.chips}>
+                {item.common_names.slice(0, 2).map((cn, idx) => (
+                  <Chip key={idx} label={cn.common_name} />
+                ))}
+              </View>
+            )}
+          </View>
+          <IconAction
+            icon="plus"
+            iconSize={24}
+            accessibilityLabel={t("common.add")}
+            onPress={() => selectCatalogSpecies(item)}
+          />
+        </View>
+      </Card>
+    );
+  };
+
+  const renderCatalogFamilies = () => {
+    const matchesSearch = (s: ProjectSpeciesCatalog) =>
+      s.scientific_name.toLowerCase().includes(catalogSearchText.toLowerCase()) ||
+      !!s.common_names?.some(cn => cn.common_name.toLowerCase().includes(catalogSearchText.toLowerCase()));
+
+    const filteredFamilyGroups = groupCatalogByFamily()
+      .map(familyGroup => ({
+        family: familyGroup.family,
+        species: familyGroup.species.filter(matchesSearch),
+      }))
+      .filter(familyGroup => familyGroup.species.length > 0);
+
+    if (filteredFamilyGroups.length === 0) {
+      return (
+        <AppText color="textSecondary" style={styles.empty}>
+          {t("species.noSpeciesFound")}
+        </AppText>
+      );
+    }
+
+    return filteredFamilyGroups.map((familyGroup) => {
+      const expanded = expandedFamilies.has(familyGroup.family);
+      const count = familyGroup.species.length;
+      return (
+        <View key={familyGroup.family} style={styles.list}>
+          <ListRow
+            icon={expanded ? "chevron-down" : "chevron-right"}
+            title={familyGroup.family}
+            description={
+              count === 1 ? t("species.speciesCountOne") : t("species.speciesCountMeta", { count })
+            }
+            onPress={() => toggleFamilyExpanded(familyGroup.family)}
+          />
+          {expanded && (
+            <View style={[styles.familySpecies, { borderLeftColor: tokens.border }]}>
+              {familyGroup.species.map(renderCatalogSpeciesItem)}
             </View>
           )}
         </View>
-        <IconButton
-          accessibilityLabel={t("common.add")}
-          icon="plus"
-          size={24}
-          iconColor={theme.colors.primary}
-          onPress={() => {
-            setSelectedCatalogSpecies(item);
-            if (existingSpecies) {
-              setCatalogAbundanceInput(
-                existingSpecies.abundance != null ? existingSpecies.abundance.toString() : "",
-              );
-              setIsUpdatingSpecies(true);
-            } else {
-              setCatalogAbundanceInput("");
-              setIsUpdatingSpecies(false);
-            }
-          }}
-        />
-      </Pressable>
-    );
+      );
+    });
   };
 
   if (!editable) {
@@ -630,553 +664,346 @@ export default function SpeciesInput({
     const hasMoreSpecies = speciesList.length > SPECIES_CARD_LIMIT;
 
     return (
-      <ScrollView style={styles.container}>
+      <ScrollView style={styles.container} contentContainerStyle={styles.list}>
         {speciesList.length > 0 ? (
           <>
             {topSpecies.map((species) => (
-              <View
-                key={species.id}
-                style={[
-                  styles.speciesItem,
-                  {
-                    backgroundColor: theme.colors.surfaceVariant,
-                    borderLeftColor: theme.colors.primary,
-                    borderLeftWidth: 3,
-                  },
-                ]}
-              >
-                <View style={styles.speciesContent}>{renderSpeciesCardBody(species)}</View>
-              </View>
+              <Card key={species.id}>{renderSpeciesCardBody(species)}</Card>
             ))}
             {hasMoreSpecies && (
-              <Button mode="text" compact onPress={() => setShowAllSpeciesModal(true)}>
-                {t("common.viewAllCount", { count: speciesList.length })}
-              </Button>
+              <Button
+                variant="link"
+                label={t("common.viewAllCount", { count: speciesList.length })}
+                onPress={() => setShowAllSpeciesModal(true)}
+              />
             )}
           </>
         ) : (
-          <Caption style={{ textAlign: "center", marginVertical: 16 }}>
+          <AppText variant="small" color="textSecondary" style={styles.empty}>
             {t("species.noRegisteredSpecies")}
-          </Caption>
+          </AppText>
         )}
 
-        <Modal
+        <ModalSheet
           visible={showAllSpeciesModal}
-          onRequestClose={() => setShowAllSpeciesModal(false)}
-          animationType="slide"
-          presentationStyle="pageSheet"
+          title={`${t("species.registeredSpecies")} (${speciesList.length})`}
+          onDismiss={() => setShowAllSpeciesModal(false)}
+          scrollable={false}
+          footer={renderCloseFooter(() => setShowAllSpeciesModal(false))}
         >
-          <View style={[styles.modalContainer, { backgroundColor: theme.colors.background }]}>
-            <View style={styles.modalHeader}>
-              <Paragraph style={{ ...MODAL_TITLE_STYLE, flex: 1 }}>
-                {`${t("species.registeredSpecies")} (${speciesList.length})`}
-              </Paragraph>
-              <IconButton accessibilityLabel={t("common.close")} icon="close" onPress={() => setShowAllSpeciesModal(false)} />
-            </View>
-
-            <FlatList
-              data={sortedSpecies}
-              renderItem={({ item }) => (
-                <View
-                  style={[
-                    styles.speciesItem,
-                    {
-                      backgroundColor: theme.colors.surfaceVariant,
-                      borderLeftColor: theme.colors.primary,
-                      borderLeftWidth: 3,
-                    },
-                  ]}
-                >
-                  <View style={styles.speciesContent}>{renderSpeciesCardBody(item)}</View>
-                </View>
-              )}
-              keyExtractor={(item) => item.id.toString()}
-              contentContainerStyle={styles.listContent}
-            />
-          </View>
-        </Modal>
+          <FlatList
+            data={sortedSpecies}
+            renderItem={({ item }) => <Card>{renderSpeciesCardBody(item)}</Card>}
+            keyExtractor={(item) => item.id.toString()}
+            style={styles.scroll}
+            contentContainerStyle={styles.list}
+          />
+        </ModalSheet>
       </ScrollView>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, styles.form]}>
       {/* Header Buttons */}
-      <View style={styles.headerButtonsRow}>
+      <View style={styles.buttonRow}>
         <Button
-          mode={speciesList.length > 0 ? "outlined" : "text"}
-          onPress={() => speciesList.length > 0 && setShowRegisteredModal(true)}
+          variant="secondary"
+          label={t("species.speciesButton", { count: speciesList.length })}
           disabled={speciesList.length === 0}
-          style={[styles.headerButton, { borderRadius: BUTTON_RADIUS }]}
-          labelStyle={{ color: speciesList.length > 0 ? theme.colors.primary : theme.colors.outline }}
-        >
-          Espécies ({speciesList.length})
-        </Button>
-
+          onPress={() => setShowRegisteredModal(true)}
+          style={styles.flex}
+        />
         <Button
-          mode="outlined"
+          variant="secondary"
+          label={t("species.catalogButton")}
           onPress={() => setShowCatalogModal(true)}
-          style={[styles.headerButton, { borderRadius: BUTTON_RADIUS }]}
-        >
-          Catálogo
-        </Button>
+          style={styles.flex}
+        />
       </View>
 
       {/* Input Fields */}
-      <View style={styles.inputSection}>
+      <View style={styles.form}>
         {/* Scientific Name with Floating Suggestions */}
-        <View style={styles.scientificNameWrapper}>
-          <TextInput
-            mode="outlined"
+        <View
+          style={styles.scientificNameWrapper}
+          onLayout={(e) => setScientificFieldHeight(e.nativeEvent.layout.height)}
+        >
+          <TextField
             label={t("species.scientificName")}
             value={scientificNameInput}
             onChangeText={handleScientificNameChange}
             placeholder={t("species.placeholderScientificName")}
-            style={styles.input}
-            outlineColor={theme.colors.outline}
-            activeOutlineColor={theme.colors.primary}
-            onLayout={(e) => setScientificFieldHeight(e.nativeEvent.layout.height)}
           />
-
-          {activeSuggestionField === "scientific" && showSuggestions && suggestions.length > 0 && (
-            <Surface style={[
-              styles.suggestionsDropdown,
-              {
-                top: scientificFieldHeight + 4,
-                borderColor: theme.colors.outline,
-                backgroundColor: theme.colors.surface,
-              }
-            ]} elevation={4}>
-              <FlatList
-                data={suggestions}
-                renderItem={renderSuggestionItem}
-                keyExtractor={(item) => item.id.toString()}
-                scrollEnabled={false}
-                nestedScrollEnabled={false}
-                ItemSeparatorComponent={() => <Divider />}
-              />
-            </Surface>
-          )}
-
-          {activeSuggestionField === "scientific" && loading && suggestions.length === 0 && (
-            <View style={[styles.suggestionsDropdown, { top: scientificFieldHeight + 4, justifyContent: "center" }]}>
-              <ActivityIndicator size="small" color={theme.colors.primary} />
-            </View>
-          )}
+          {renderSuggestions("scientific", scientificFieldHeight)}
         </View>
 
         {/* Common Name with Floating Suggestions */}
-        <View style={[styles.commonNameWrapper, { marginTop: 12 }]}>
-          <TextInput
-            mode="outlined"
+        <View
+          style={styles.commonNameWrapper}
+          onLayout={(e) => setCommonFieldHeight(e.nativeEvent.layout.height)}
+        >
+          <TextField
             label={t("species.commonNames")}
             value={commonNameInput}
             onChangeText={handleCommonNameChange}
             placeholder={t("species.placeholderCommonName")}
-            style={styles.input}
-            outlineColor={theme.colors.outline}
-            activeOutlineColor={theme.colors.primary}
-            onLayout={(e) => setCommonFieldHeight(e.nativeEvent.layout.height)}
           />
-
-          {activeSuggestionField === "common" && showSuggestions && suggestions.length > 0 && (
-            <Surface style={[
-              styles.suggestionsDropdown,
-              {
-                top: commonFieldHeight + 4,
-                borderColor: theme.colors.outline,
-                backgroundColor: theme.colors.surface,
-              }
-            ]} elevation={4}>
-              <FlatList
-                data={suggestions}
-                renderItem={renderSuggestionItem}
-                keyExtractor={(item) => item.id.toString()}
-                scrollEnabled={false}
-                nestedScrollEnabled={false}
-                ItemSeparatorComponent={() => <Divider />}
-              />
-            </Surface>
-          )}
-
-          {activeSuggestionField === "common" && loading && suggestions.length === 0 && (
-            <View style={[styles.suggestionsDropdown, { top: commonFieldHeight + 4, justifyContent: "center" }]}>
-              <ActivityIndicator size="small" color={theme.colors.primary} />
-            </View>
-          )}
+          {renderSuggestions("common", commonFieldHeight)}
         </View>
 
         <View style={styles.familyGenusRow}>
-          <TextInput
-            mode="outlined"
-            label={t("species.family")}
-            value={familyInput}
-            onChangeText={setFamilyInput}
-            style={[styles.input, { flex: 1, marginRight: 6 }]}
-            outlineColor={theme.colors.outline}
-            activeOutlineColor={theme.colors.primary}
-          />
-          <TextInput
-            mode="outlined"
-            label={t("species.genus")}
-            value={genusInput}
-            onChangeText={setGenusInput}
-            style={[styles.input, { flex: 1, marginLeft: 6 }]}
-            outlineColor={theme.colors.outline}
-            activeOutlineColor={theme.colors.primary}
-          />
+          <View style={styles.flex}>
+            <TextField label={t("species.family")} value={familyInput} onChangeText={setFamilyInput} />
+          </View>
+          <View style={styles.flex}>
+            <TextField label={t("species.genus")} value={genusInput} onChangeText={setGenusInput} />
+          </View>
         </View>
 
-        <TextInput
-          ref={abundanceInputRef}
-          mode="outlined"
+        <TextField
+          focusRef={abundanceInputRef}
           label={t("species.abundance")}
           value={abundanceInput}
           onChangeText={setAbundanceInput}
           placeholder={t("common.optional")}
+          unit={t("surveyView.individuals")}
           keyboardType="number-pad"
-          style={styles.input}
-          outlineColor={theme.colors.outline}
-          activeOutlineColor={theme.colors.primary}
-          right={<TextInput.Affix text={t("surveyView.individuals")} />}
+          controlled
         />
 
         {/* Action Buttons */}
         <View style={styles.buttonRow}>
-          <IconButton
-            accessibilityLabel={t(editingId ? "common.edit" : "common.add")}
+          <Button
             icon={editingId ? "pencil" : "plus"}
-            mode="contained"
+            label={editingId ? t("common.save") : t("common.add")}
             onPress={handleAddSpecies}
-            style={{ flex: 1, borderRadius: BUTTON_RADIUS }}
+            style={styles.flex}
           />
-          <IconButton
-            accessibilityLabel={t("common.close")}
+          <Button
+            variant="secondary"
             icon="close"
-            mode="outlined"
+            label={editingId ? t("common.cancel") : t("common.clear")}
             onPress={handleClearInputs}
-            style={{ marginLeft: 8, flex: 1, borderRadius: BUTTON_RADIUS }}
+            style={styles.flex}
           />
         </View>
       </View>
 
       {/* Modal - Registered Species */}
-      <Modal
+      <ModalSheet
         visible={showRegisteredModal}
-        onRequestClose={() => setShowRegisteredModal(false)}
-        animationType="slide"
-        presentationStyle="pageSheet"
+        title={`${t("species.registeredSpecies")} (${speciesList.length})`}
+        onDismiss={() => setShowRegisteredModal(false)}
+        scrollable={false}
+        footer={renderCloseFooter(() => setShowRegisteredModal(false))}
       >
-        <View style={[styles.modalContainer, { backgroundColor: theme.colors.background }]}>
-          <View style={styles.modalHeader}>
-            <Paragraph style={{ ...MODAL_TITLE_STYLE, flex: 1 }}>
-              Espécies Registradas ({speciesList.length})
-            </Paragraph>
-            <IconButton
-              accessibilityLabel={t("common.close")}
-              icon="close"
-              onPress={() => setShowRegisteredModal(false)}
-            />
-          </View>
-
-          <FlatList
-            data={speciesList}
-            renderItem={renderRegisteredSpeciesItem}
-            keyExtractor={(item) => item.id.toString()}
-            contentContainerStyle={styles.listContent}
-            ListEmptyComponent={
-              <Caption style={{ textAlign: "center", marginVertical: 16, color: theme.colors.outline }}>
-                {t("species.noSpeciesAdded")}
-              </Caption>
-            }
-          />
-        </View>
-      </Modal>
+        <FlatList
+          data={speciesList}
+          renderItem={renderRegisteredSpeciesItem}
+          keyExtractor={(item) => item.id.toString()}
+          style={styles.scroll}
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={
+            <AppText color="textSecondary" style={styles.empty}>
+              {t("species.noSpeciesAdded")}
+            </AppText>
+          }
+        />
+      </ModalSheet>
 
       {/* Modal - Catalog */}
-      <Modal
+      <ModalSheet
         visible={showCatalogModal}
-        onRequestClose={() => {
-          setShowCatalogModal(false);
-          setSelectedCatalogSpecies(null);
-          setCatalogAbundanceInput("");
-          setCatalogSnackbarMessage(null);
-        }}
-        animationType="slide"
-        presentationStyle="pageSheet"
-      >
-        <View style={[styles.modalContainer, { backgroundColor: theme.colors.background }]}>
-          <View style={styles.modalHeader}>
-            <Paragraph style={{ ...MODAL_TITLE_STYLE, flex: 1 }}>
-              Catálogo de Espécies
-            </Paragraph>
-            <IconButton
-              accessibilityLabel={t("common.close")}
-              icon="close"
-              onPress={() => {
-                setShowCatalogModal(false);
-                setSelectedCatalogSpecies(null);
-                setCatalogAbundanceInput("");
-                setCatalogSnackbarMessage(null);
-              }}
-            />
-          </View>
-
-          {catalogLoading ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={theme.colors.primary} />
-            </View>
-          ) : catalogSpecies.length > 0 ? (
-            <>
-              <View style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
-                <TextInput
-                  mode="outlined"
-                  label={t("species.searchSpecies")}
-                  value={catalogSearchText}
-                  onChangeText={setCatalogSearchText}
-                  placeholder={t("species.searchSpecies")}
-                  style={{ marginBottom: 8 }}
-                  outlineColor={theme.colors.outline}
-                  activeOutlineColor={theme.colors.primary}
-                  left={<TextInput.Icon icon="magnify" />}
+        title={t("species.speciesCatalog")}
+        onDismiss={closeCatalog}
+        scrollable={false}
+        footer={
+          <View style={styles.list}>
+            {catalogMessage ? (
+              <AppText variant="small" color="success" accessibilityLiveRegion="polite">
+                {catalogMessage}
+              </AppText>
+            ) : null}
+            {selectedCatalogSpecies ? (
+              <>
+                <TextField
+                  label={t("species.abundance")}
+                  value={catalogAbundanceInput}
+                  onChangeText={setCatalogAbundanceInput}
+                  placeholder={t("common.optional")}
+                  unit={t("surveyView.individuals")}
+                  keyboardType="number-pad"
+                  controlled
                 />
-                <Caption style={{ color: theme.colors.onSurfaceVariant }}>
-                  {filteredCatalogSpecies.length} de {catalogSpecies.length} espécies
-                </Caption>
-              </View>
-
-              <ScrollView style={{ flex: 1, paddingHorizontal: 12 }}>
-                {(() => {
-                  const matchesSearch = (s: ProjectSpeciesCatalog) =>
-                    s.scientific_name.toLowerCase().includes(catalogSearchText.toLowerCase()) ||
-                    !!s.common_names?.some(cn => cn.common_name.toLowerCase().includes(catalogSearchText.toLowerCase()));
-
-                  const filteredFamilyGroups = groupCatalogByFamily()
-                    .map(familyGroup => ({
-                      family: familyGroup.family,
-                      species: familyGroup.species.filter(matchesSearch),
-                    }))
-                    .filter(familyGroup => familyGroup.species.length > 0);
-
-                  return filteredFamilyGroups.length > 0 ? (
-                    filteredFamilyGroups.map((familyGroup) => (
-                      <View key={familyGroup.family} style={{ marginBottom: 12 }}>
-                        {/* Family Header */}
-                        <Pressable
-                          onPress={() => toggleFamilyExpanded(familyGroup.family)}
-                          style={[
-                            styles.catalogFamilyHeader,
-                            { backgroundColor: theme.colors.surfaceVariant },
-                          ]}
-                        >
-                          <IconButton
-                            icon={expandedFamilies.has(familyGroup.family) ? "chevron-down" : "chevron-right"}
-                            size={20}
-                            iconColor={theme.colors.primary}
-                          />
-                          <View style={{ flex: 1 }}>
-                            <Caption
-                              style={{
-                                color: theme.colors.primary,
-                                fontWeight: "600",
-                              }}
-                            >
-                              {familyGroup.family}
-                            </Caption>
-                            <Caption style={{ color: theme.colors.onSurfaceVariant }}>
-                              {familyGroup.species.length} espécie{familyGroup.species.length !== 1 ? "s" : ""}
-                            </Caption>
-                          </View>
-                        </Pressable>
-
-                        {/* Species */}
-                        {expandedFamilies.has(familyGroup.family) && (
-                          <View style={{ paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: "rgba(0, 0, 0, 0.1)" }}>
-                            {familyGroup.species.map((item) => renderCatalogSpeciesItem({ item }))}
-                          </View>
-                        )}
-                      </View>
-                    ))
-                  ) : (
-                    <Caption style={{ textAlign: "center", marginVertical: 16, color: theme.colors.outline }}>
-                      {t("species.noSpeciesFound")}
-                    </Caption>
-                  );
-                })()}
-              </ScrollView>
-
-              {selectedCatalogSpecies && (
-                <View style={[styles.modalFooter, { paddingBottom: bottomPadding }]}>
-                  <View style={styles.modalFooterField}>
-                    <TextInput
-                      mode="outlined"
-                      label={t("species.abundance")}
-                      value={catalogAbundanceInput}
-                      onChangeText={setCatalogAbundanceInput}
-                      placeholder={t("common.optional")}
-                      keyboardType="number-pad"
-                      outlineColor={theme.colors.outline}
-                      activeOutlineColor={theme.colors.primary}
-                      right={<TextInput.Affix text={t("surveyView.individuals")} />}
-                    />
-                  </View>
-
-                  <ModalActions
-                    cancelLabel={t("common.cancel")}
-                    onCancel={() => {
+                <ModalFooter
+                  variant="confirm"
+                  cancel={{
+                    label: t("common.cancel"),
+                    onPress: () => {
                       setSelectedCatalogSpecies(null);
                       setCatalogAbundanceInput("");
                       setIsUpdatingSpecies(false);
-                    }}
-                    confirmLabel={isUpdatingSpecies ? t("species.modifyRecord") : t("species.addToCollection")}
-                    onConfirm={handleAddFromCatalog}
-                  />
-                </View>
-              )}
-            </>
-          ) : (
-            <Caption style={{ textAlign: "center", marginVertical: 16, color: theme.colors.outline }}>
-              {t("species.noCatalogSpecies")}
-            </Caption>
-          )}
-
-          <Snackbar
-            visible={!!catalogSnackbarMessage}
-            onDismiss={() => setCatalogSnackbarMessage(null)}
-            duration={3000}
-            action={{ label: "OK", onPress: () => setCatalogSnackbarMessage(null) }}
-          >
-            {catalogSnackbarMessage}
-          </Snackbar>
-        </View>
-      </Modal>
+                    },
+                  }}
+                  confirm={{
+                    label: isUpdatingSpecies ? t("species.modifyRecord") : t("species.addToCollection"),
+                    onPress: handleAddFromCatalog,
+                  }}
+                />
+              </>
+            ) : (
+              renderCloseFooter(closeCatalog)
+            )}
+          </View>
+        }
+      >
+        {catalogLoading ? (
+          <ActivityIndicator size="large" color={tokens.primary} />
+        ) : catalogSpecies.length > 0 ? (
+          <>
+            <TextField
+              accessibilityLabel={t("species.searchSpecies")}
+              placeholder={t("species.searchSpecies")}
+              value={catalogSearchText}
+              onChangeText={setCatalogSearchText}
+              action={
+                catalogSearchText
+                  ? {
+                      icon: "close",
+                      accessibilityLabel: t("common.clear"),
+                      onPress: () => setCatalogSearchText(""),
+                    }
+                  : {
+                      icon: "magnify",
+                      accessibilityLabel: t("species.searchSpecies"),
+                      onPress: Keyboard.dismiss,
+                    }
+              }
+            />
+            <AppText variant="caption" color="textSecondary">
+              {t("species.filteredCount", {
+                shown: filteredCatalogSpecies.length,
+                total: catalogSpecies.length,
+              })}
+            </AppText>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              style={styles.scroll}
+              contentContainerStyle={styles.list}
+            >
+              {renderCatalogFamilies()}
+            </ScrollView>
+          </>
+        ) : (
+          <AppText color="textSecondary" style={styles.empty}>
+            {t("species.noCatalogSpecies")}
+          </AppText>
+        )}
+      </ModalSheet>
     </View>
   );
 }
 
+export default withDialogScope(SpeciesInput);
+
 const styles = StyleSheet.create({
   container: {
-    marginVertical: 8,
+    marginVertical: spacing.two,
   },
-  headerButtonsRow: {
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 12,
-    marginBottom: 16,
+  form: {
+    gap: spacing.three,
   },
-  headerButton: {
+  list: {
+    gap: spacing.two,
+  },
+  // Takes only the height of its content, and scrolls when the sheet is full.
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  flex: {
     flex: 1,
   },
-  inputSection: {
-    paddingHorizontal: 4,
-    marginBottom: 16,
+  shrink: {
+    flexShrink: 1,
+  },
+  buttonRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: spacing.two,
+  },
+  // The fields stay aligned by the box if one label takes two lines.
+  familyGenusRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: spacing.two,
   },
   scientificNameWrapper: {
-    position: "relative",
     zIndex: 1000,
   },
   commonNameWrapper: {
-    position: "relative",
     zIndex: 900,
   },
-  input: {
-    marginBottom: 12,
-  },
-  familyGenusRow: {
-    flexDirection: "row",
-  },
-  suggestionsDropdown: {
+  dropdown: {
     position: "absolute",
     left: 0,
     right: 0,
     borderWidth: 1,
-    borderRadius: 8,
-    maxHeight: 200,
+    borderRadius: radius.small,
+    overflow: "hidden",
+    elevation: 4,
+    shadowColor: fixedColors.shadow,
   },
-  suggestionsContainer: {
-    borderWidth: 1,
-    borderRadius: 8,
-    marginBottom: 12,
-    maxHeight: 150,
-    backgroundColor: "#f5f5f5",
+  dropdownScroll: {
+    maxHeight: size.control * 5,
   },
-  suggestionItem: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+  dropdownLoading: {
+    height: size.control,
   },
-  loadingContainer: {
-    flex: 1,
+  suggestion: {
+    minHeight: size.control,
     justifyContent: "center",
+    paddingHorizontal: spacing.three,
+    paddingVertical: spacing.one,
+  },
+  suggestionDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  scientific: {
+    fontStyle: "italic",
+  },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.two,
+  },
+  badge: {
+    minWidth: spacing.four,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.two,
     alignItems: "center",
   },
-  buttonRow: {
+  cardRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 12,
-  },
-  listSection: {
-    marginBottom: 8,
-  },
-  speciesItem: {
-    flexDirection: "row",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginBottom: 8,
-    justifyContent: "space-between",
     alignItems: "center",
   },
-  speciesContent: {
+  catalogContent: {
     flex: 1,
+    gap: spacing.one,
   },
-  speciesName: {
-    fontWeight: "500",
-    marginVertical: 2,
-  },
-  actionButtons: {
+  chips: {
     flexDirection: "row",
-    justifyContent: "flex-end",
+    flexWrap: "wrap",
+    gap: spacing.one,
   },
-  modalContainer: {
-    flex: 1,
+  familySpecies: {
+    gap: spacing.two,
+    paddingLeft: spacing.two,
+    borderLeftWidth: 2,
   },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    justifyContent: "space-between",
-  },
-  listContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  catalogItem: {
-    flexDirection: "row",
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    marginBottom: 8,
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  catalogItemContent: {
-    flex: 1,
-  },
-  catalogFamilyHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 0,
-    paddingVertical: 8,
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  // No frame line above it; the ModalActions inside owns the space around its buttons.
-  modalFooter: {
-    paddingTop: MODAL_TITLE_GAP,
-  },
-  modalFooterField: {
-    paddingHorizontal: MODAL_PADDING_H,
+  empty: {
+    textAlign: "center",
+    marginVertical: spacing.three,
   },
 });

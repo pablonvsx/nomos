@@ -9,14 +9,28 @@ import { useTokens } from "@/hooks/use-tokens";
 
 export interface ChipProps {
   label: string;
-  selected: boolean;
-  onPress: () => void;
+  selected?: boolean;
+  /** Without it the chip only shows its label. */
+  onPress?: () => void;
   /** A choice that is not possible right now. */
   disabled?: boolean;
 }
 
-export function Chip({ label, selected, onPress, disabled = false }: ChipProps) {
+export function Chip({ label, selected = false, onPress, disabled = false }: ChipProps) {
   const tokens = useTokens();
+  const colors = {
+    backgroundColor: selected ? tokens.primary : tokens.surfaceRaised,
+    borderColor: selected ? tokens.primary : tokens.border,
+  };
+  const content = (
+    <AppText variant="small" color={selected ? "onPrimary" : "text"} style={styles.label}>
+      {label}
+    </AppText>
+  );
+
+  if (!onPress) {
+    return <View style={[styles.chip, colors]}>{content}</View>;
+  }
 
   return (
     <Pressable
@@ -26,16 +40,11 @@ export function Chip({ label, selected, onPress, disabled = false }: ChipProps) 
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
-        {
-          backgroundColor: selected ? tokens.primary : tokens.surfaceRaised,
-          borderColor: selected ? tokens.primary : tokens.border,
-          opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1,
-        },
+        colors,
+        { opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1 },
       ]}
     >
-      <AppText variant="small" color={selected ? "onPrimary" : "text"} style={styles.label}>
-        {label}
-      </AppText>
+      {content}
     </Pressable>
   );
 }

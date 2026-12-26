@@ -1,5 +1,6 @@
 {
   "common": {
+    "clear": "Clear",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -607,6 +608,12 @@
     "errorSavingClassification": "Error saving vegetation classification"
   },
   "species": {
+    "speciesButton": "Species ({{count}})",
+    "catalogButton": "Catalog",
+    "filteredCount": "{{shown}} of {{total}} species",
+    "speciesCountOne": "1 species",
+    "removeTitle": "Remove Species",
+    "removeConfirm": "Do you want to remove {{name}} from the list?",
     "abundance": "Abundance",
     "notRecorded": "Not recorded",
     "addManually": "Add Manually",
