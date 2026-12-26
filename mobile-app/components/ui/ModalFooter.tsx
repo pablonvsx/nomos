@@ -15,7 +15,8 @@ export interface FooterAction {
 export interface ModalFooterProps {
   /** "form": one button per row. "confirm": cancel and confirm side by side. */
   variant: "form" | "confirm";
-  confirm: FooterAction & { busy?: boolean; busyLabel?: string; destructive?: boolean };
+  /** Left out where choosing an option already confirms it. */
+  confirm?: FooterAction & { busy?: boolean; busyLabel?: string; destructive?: boolean };
   cancel?: FooterAction;
   /** A second action of a form, between confirm and cancel. */
   secondary?: FooterAction;
@@ -23,16 +24,16 @@ export interface ModalFooterProps {
 
 export function ModalFooter({ variant, confirm, cancel, secondary }: ModalFooterProps) {
   const form = variant === "form";
-  const busy = confirm.busy === true;
+  const busy = confirm?.busy === true;
   // While busy every button is blocked, which also prevents a double tap.
   const state = resolveModalActions({
     hasCancel: cancel !== undefined,
-    confirmDisabled: confirm.disabled,
+    confirmDisabled: confirm?.disabled,
     cancelDisabled: cancel?.disabled,
     loading: busy,
   });
 
-  const confirmButton = (
+  const confirmButton = confirm ? (
     <Button
       variant={confirm.destructive ? "destructive" : "primary"}
       label={confirm.label}
@@ -43,7 +44,7 @@ export function ModalFooter({ variant, confirm, cancel, secondary }: ModalFooter
       onPress={guardPress(confirm.onPress, state.confirmBlocked)}
       style={form ? undefined : styles.half}
     />
-  );
+  ) : null;
 
   const cancelButton = cancel ? (
     <Button

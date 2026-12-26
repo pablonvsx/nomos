@@ -115,21 +115,24 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 |---|---|---|
 | `Button` | Height 48, radius 14, `smallBold`. `primary` (fill), `secondary` (`surfaceRaised` + border), `link` (transparent, `primarySoft`), `destructive` (`danger` fill, `onStatus` text). Pressed opacity 0.8, disabled 0.4, busy label while saving | Paper `Button` |
 | `Card` | `surface`, hairline `border`, radius 20, padding 16, gap 8, optional `subtitle` title with an optional information button at its end. With a press action, pressed opacity 0.8; as a selectable option, 2 px `primary` border when chosen | Paper `Card` |
-| `Chip`, `ChipGroup`, `MultiChipGroup`, `RemovableChip` | Height 40, round. Off: `surfaceRaised` + border. On: `primary` + `onPrimary`. Tap again clears a single choice where the field is optional. A removable chip holds a typed item and a close button. Options without a description are chips; options with one are selectable `ListRow`s | `SurveySelect`, `SurfaceCoverInput`, option chips |
-| `TextField` | `small` label above, optional hint and unit, box 48, radius 12, `surfaceRaised`, `borderStrong`; `danger` border and message on error; optional 48 icon action at the end of the box. The label may be left out where the screen already shows it | Paper `TextInput` |
+| `Chip`, `ChipGroup`, `MultiChipGroup`, `RemovableChip` | Height 40, round. Off: `surfaceRaised` + border. On: `primary` + `onPrimary`. Tap again clears a single choice where the field is optional. A removable chip holds a typed item and a close button. A chip without a press only shows its label. A choice that is not possible right now is disabled at 0.4. Options without a description are chips; options with one are selectable `ListRow`s | `SurveySelect`, `SurfaceCoverInput`, option chips |
+| `TextField` | `small` label above, optional hint and unit, box 48, radius 12, `surfaceRaised`, `borderStrong`; `danger` border and message on error (the border alone when one message covers several fields); optional 48 icon action at the end of the box. The label may be left out where the screen already shows it | Paper `TextInput` |
 | `SelectField` | Looks like `TextField`, opens a modal | Pickers |
-| `ModalSheet` | Scrim, centered sheet, `surface`, border, radius 20, margin 16, padding 16, max height 85%, max width 560, `subtitle` title, scrolling body | Custom modals, `ModalBody`, `InfoBubble` |
-| Modal footer | Forms: stacked, primary then secondary then `link` cancel. Confirmations: two buttons side by side, cancel on the left | `ModalActions` |
+| `ModalSheet` | Scrim, centered sheet, `surface`, border, radius 20, margin 16, padding 16, max height 85%, max width 560, `subtitle` title, scrolling body (not scrolling when the content is a list that scrolls by itself) | Custom modals, `ModalBody`, `InfoBubble` |
+| Modal footer | Forms: stacked, primary then secondary then `link` cancel. Confirmations: two buttons side by side, cancel on the left. Where choosing an option already confirms it, only cancel | `ModalActions` |
 | `Screen` | Scroll container, `background`, padding 16, max content width (section 8); optional footer fixed below the scroll, `surface` with a top `border`; optional jump-to-top and jump-to-bottom buttons for long forms | Root `View`/`ScrollView` of each screen |
 | `ListRow` | At least 48 high: icon in `textSecondary`, title in `default`, description in `small` `textSecondary`, element on the right; a checked row works as a radio option. In forms, a radio or checkbox mark at the start shows also while unchecked. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
 | `StatRow` | Label left in `textSecondary`, value right in `smallBold` | Detail screens |
-| `ProgressBar` | Height 8, round, `surfaceRaised` track, `primary` fill | Paper `ProgressBar` |
+| `ProgressBar` | Height 8, round, `surfaceRaised` track, `primary` fill, `warning` or `danger` as a limit gets close | Paper `ProgressBar` |
 | `EmptyState` | Optional `subtitle` title and one sentence in `textSecondary` saying what to do | Empty lists |
 | `MapButton` | Round, 48, `surface`, `primary` icon, with a shadow (section 3); the two jump buttons of long forms use it too | Floating `IconButton` over the maps and `ScrollJumpButtons` |
 | `IconAction` | Bare 20 icon in a 48 touch area, `primarySoft` by default, `danger` to delete; always with an accessibility label | Paper `IconButton` for info, edit and delete |
+| `CollapsibleSection` | Top `border`, 48 header with chevron, `smallBold` title, badge while closed and optional information button | Collapsible parts of the survey cards |
 | Navigation frame | Header on `background` with no shadow line; tab bar on `surface` with a top `border`; active tab `primarySoft` | `app/_layout.tsx`, `app/(tabs)/_layout.tsx` |
 
 Domain components keep their behavior and take the tokens: `KuchlerMatrix`, `SoilProfileInput`, `ImpactList`, `SpeciesInput`, `PhotoInput`, `AudioNotesInput`, `MapLegend`, `LayerMenu`, `ErrorBoundary`.
+
+The Küchler matrix is a fixed grid: life form columns 86, rows 56, header 72, height columns 26 and 56, text in `caption` allowed to grow up to 1.2 times with the system font. A filled cell has a `primaryContainer` fill and a 2 px `primarySoft` border.
 
 ## 7. Behavior and wording
 

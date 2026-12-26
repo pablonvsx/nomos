@@ -1,16 +1,13 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { View, StyleSheet } from "react-native";
-import {
-  Text,
-  Checkbox,
-  TextInput,
-  SegmentedButtons,
-  Card,
-  useTheme,
-} from "react-native-paper";
+import { AppText } from "@/components/ui/AppText";
+import { Card } from "@/components/ui/Card";
+import { ChipGroup } from "@/components/ui/Chip";
+import { ListRow } from "@/components/ui/ListRow";
+import { TextField } from "@/components/ui/TextField";
+import { spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useProtocolTranslations } from "@/hooks/use-protocol-translations";
-import { SEGMENTED_BUTTONS_SHAPE_THEME } from "@/constants/shape";
 
 // Data Type Definitions
 interface ImpactValue {
@@ -60,8 +57,6 @@ const ImpactItemRow = React.memo(function ImpactItemRow({
   onDetailsChange,
   translateField,
 }: ImpactItemRowProps) {
-  const theme = useTheme();
-
   const magnitudeDesc = useMemo(() => {
     if (!itemData) return null;
 
@@ -76,100 +71,37 @@ const ImpactItemRow = React.memo(function ImpactItemRow({
 
   return (
     <View style={styles.itemContainer}>
-      <View style={styles.checkboxRow}>
-        <Checkbox.Android
-          status={isSelected ? "checked" : "unchecked"}
-          onPress={() => onToggle(option.key)}
-        />
-        <View style={{ flex: 1, marginLeft: 8 }}>
-          <Text
-            onPress={() => onToggle(option.key)}
-            style={[
-              styles.label,
-              { color: theme.colors.onSurface },
-              isSelected && { fontWeight: "bold" },
-            ]}
-          >
-            {option.label}
-          </Text>
-
-          {option.desc && (
-            <Text
-              onPress={() => onToggle(option.key)}
-              style={[
-                styles.description,
-                { color: theme.colors.onSurfaceVariant },
-              ]}
-            >
-              {option.desc}
-            </Text>
-          )}
-        </View>
-      </View>
+      <ListRow
+        title={option.label}
+        description={option.desc}
+        indicator="checkbox"
+        checked={isSelected}
+        onPress={() => onToggle(option.key)}
+      />
 
       {isSelected && itemData && (
-        <Card
-          style={[
-            styles.detailCard,
-            {
-              backgroundColor: theme.colors.surfaceVariant,
-              borderColor: theme.colors.outline,
-            },
-          ]}
-          mode="outlined"
-        >
-          <Card.Content>
-            <Text
-              variant="labelSmall"
-              style={{ marginBottom: 8, color: theme.colors.onSurface }}
-            >
-              {magnitudeLabel}:
-            </Text>
+        <Card>
+          <AppText variant="small">{magnitudeLabel}:</AppText>
 
-            <SegmentedButtons
-              value={itemData.magnitude}
-              onValueChange={(val) => onMagnitudeChange(option.key, val)}
-              buttons={magnitudeButtons}
-              density="small"
-              style={{ marginBottom: 8 }}
-              theme={{
-                ...SEGMENTED_BUTTONS_SHAPE_THEME,
-                colors: {
-                  secondaryContainer: theme.colors.primaryContainer,
-                  onSecondaryContainer: theme.colors.onPrimaryContainer,
-                },
-              }}
-            />
+          <ChipGroup<string>
+            options={magnitudeButtons}
+            value={itemData.magnitude}
+            onChange={(val) => onMagnitudeChange(option.key, val)}
+          />
 
-            {magnitudeDesc && (
-              <Text
-                variant="bodySmall"
-                style={{
-                  marginBottom: 12,
-                  marginTop: 2,
-                  color: theme.colors.onSurfaceVariant,
-                  fontStyle: "italic",
-                  lineHeight: 18,
-                  textAlign: "justify",
-                }}
-              >
-                {magnitudeDesc}
-              </Text>
-            )}
+          {magnitudeDesc && (
+            <AppText variant="small" color="textSecondary">
+              {magnitudeDesc}
+            </AppText>
+          )}
 
-            <TextInput
-              label={detailsLabel}
-              placeholder={placeholder}
-              value={itemData.details}
-              onChangeText={(text) => onDetailsChange(option.key, text)}
-              mode="outlined"
-              multiline
-              numberOfLines={3}
-              outlineColor={theme.colors.outline}
-              activeOutlineColor={theme.colors.primary}
-              style={{ backgroundColor: theme.colors.surface }}
-            />
-          </Card.Content>
+          <TextField
+            label={detailsLabel}
+            placeholder={placeholder}
+            value={itemData.details}
+            onChangeText={(text) => onDetailsChange(option.key, text)}
+            multiline
+          />
         </Card>
       )}
     </View>
@@ -406,20 +338,5 @@ export default function ImpactList({ field, value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  itemContainer: { marginBottom: 12 },
-  checkboxRow: { flexDirection: "row", alignItems: "center" },
-  label: { fontSize: 16 },
-  description: {
-    fontSize: 12,
-    marginTop: 2,
-    lineHeight: 16,
-    fontStyle: 'italic',
-    textAlign: 'justify'
-  },
-  detailCard: {
-    marginLeft: 0,
-    marginTop: 8,
-    marginRight: 0,
-    marginBottom: 4,
-  },
+  itemContainer: { gap: spacing.two, marginBottom: spacing.two },
 });

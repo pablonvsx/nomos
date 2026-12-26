@@ -1,5 +1,6 @@
 {
   "common": {
+    "clear": "Clear",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -77,6 +78,10 @@
     "fieldRoute": "Route"
   },
   "survey": {
+    "deleteLayer": "Delete Layer",
+    "deleteLayerConfirm": "Do you want to delete this layer?",
+    "deleteDescription": "Delete Description",
+    "deleteDescriptionConfirm": "Do you want to delete the soil description?",
     "savingPlot": "Saving...",
     "landUseRequired": "Select the land use before saving.",
     "fillForm": "Fill Form",
@@ -603,6 +608,12 @@
     "errorSavingClassification": "Error saving vegetation classification"
   },
   "species": {
+    "speciesButton": "Species ({{count}})",
+    "catalogButton": "Catalog",
+    "filteredCount": "{{shown}} of {{total}} species",
+    "speciesCountOne": "1 species",
+    "removeTitle": "Remove Species",
+    "removeConfirm": "Do you want to remove {{name}} from the list?",
     "abundance": "Abundance",
     "notRecorded": "Not recorded",
     "addManually": "Add Manually",

@@ -1,5 +1,6 @@
 {
   "common": {
+    "clear": "Limpiar",
     "save": "Guardar",
     "cancel": "Cancelar",
     "delete": "Eliminar",
@@ -77,6 +78,10 @@
     "fieldRoute": "Ruta"
   },
   "survey": {
+    "deleteLayer": "Eliminar Capa",
+    "deleteLayerConfirm": "¿Desea eliminar esta capa?",
+    "deleteDescription": "Eliminar Descripción",
+    "deleteDescriptionConfirm": "¿Desea eliminar la descripción del suelo?",
     "savingPlot": "Guardando...",
     "landUseRequired": "Seleccione el uso del suelo antes de guardar.",
     "fillForm": "Rellenar Formulario",
@@ -603,6 +608,12 @@
     "errorSavingClassification": "Error al guardar la clasificación de vegetación"
   },
   "species": {
+    "speciesButton": "Especies ({{count}})",
+    "catalogButton": "Catálogo",
+    "filteredCount": "{{shown}} de {{total}} especies",
+    "speciesCountOne": "1 especie",
+    "removeTitle": "Quitar Especie",
+    "removeConfirm": "¿Desea quitar {{name}} de la lista?",
     "abundance": "Abundancia",
     "notRecorded": "No registrado",
     "addManually": "Agregar Manualmente",

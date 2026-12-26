@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, TextInput as NativeTextInput, View, type TextInputProps } from "react-native";
 import { TextInput } from "react-native-paper";
@@ -32,6 +32,8 @@ export interface TextFieldProps
   /** Shown at the end of the box, for example "m²". */
   unit?: string;
   error?: string;
+  /** The error look without a message, when the caller shows one for a group of fields. */
+  invalid?: boolean;
   placeholder?: string;
   /** A taller box that wraps long text, for notes. */
   multiline?: boolean;
@@ -42,6 +44,8 @@ export interface TextFieldProps
   controlled?: boolean;
   /** An icon button at the end of the box. It does not take the focus. */
   action?: { icon: IconName; onPress: () => void; accessibilityLabel: string };
+  /** To move the focus here from the code. */
+  focusRef?: React.Ref<{ focus: () => void }>;
 }
 
 export function TextField({
@@ -51,11 +55,13 @@ export function TextField({
   hint,
   unit,
   error,
+  invalid = false,
   placeholder,
   multiline = false,
   controlled = false,
   action,
   accessibilityLabel,
+  focusRef,
   ...inputProps
 }: TextFieldProps) {
   const tokens = useTokens();
@@ -68,6 +74,7 @@ export function TextField({
   const inputRef = useRef<any>(null);
   const typedRef = useRef(value);
   const focused = focusedText !== null;
+  useImperativeHandle(focusRef, () => ({ focus: () => inputRef.current?.focus() }), []);
 
   // While focused the native input owns the text: feeding `value` back on every
   // keystroke duplicates characters on Android (see useStableTextInput). Only a
@@ -108,7 +115,7 @@ export function TextField({
             onFieldFocus?.(event);
           }}
           onBlur={() => setFocusedText(null)}
-          error={Boolean(error)}
+          error={invalid || Boolean(error)}
           placeholder={placeholder}
           placeholderTextColor={tokens.textSecondary}
           textColor={tokens.text}
