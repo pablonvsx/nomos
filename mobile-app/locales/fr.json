@@ -459,6 +459,10 @@
     }
   },
   "protocol": {
+    "discardChangesTitle": "Abandonner les modifications ?",
+    "discardChangesMessage": "Le protocole contient des modifications non enregistrées. Si vous quittez maintenant, elles seront perdues.",
+    "discardChanges": "Abandonner",
+    "keepEditing": "Continuer à modifier",
     "inUse": "Protocole Utilisé",
     "inUseMessage": "Ce protocole est utilisé dans {count} projet(s). Il ne peut pas être modifié tant qu'il y a des projets associés.",
     "inUseDeleteMessage": "Ce protocole est utilisé dans {count} projet(s). Il ne peut pas être supprimé.",

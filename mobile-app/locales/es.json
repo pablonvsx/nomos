@@ -459,6 +459,10 @@
     }
   },
   "protocol": {
+    "discardChangesTitle": "¿Descartar los cambios?",
+    "discardChangesMessage": "El protocolo tiene cambios sin guardar. Si sale ahora, se perderán.",
+    "discardChanges": "Descartar",
+    "keepEditing": "Seguir editando",
     "inUse": "Protocolo en Uso",
     "inUseMessage": "Este protocolo está siendo usado en {count} proyecto(s). No se puede editar mientras haya proyectos asociados.",
     "inUseDeleteMessage": "Este protocolo está siendo usado en {count} proyecto(s). No se puede eliminar.",

@@ -1,33 +1,26 @@
 import React, { useState, useEffect, memo } from "react";
 import { View, StyleSheet } from "react-native";
-import { TextInput, IconButton, useTheme, Text } from "react-native-paper";
-import { useStableTextInput } from "@/hooks/use-stable-text-input";
+
+import { AppText } from "@/components/ui/AppText";
+import { IconAction } from "@/components/ui/IconAction";
+import { TextField } from "@/components/ui/TextField";
+import { spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { CustomFieldOption } from "@/types/database";
 
 interface Props {
   value?: CustomFieldOption[];
   onChange: (value: CustomFieldOption[]) => void;
-  onFocus?: (event: any) => void;
   placeholder?: string;
   label?: string;
 }
 
-function OptionsListInput({
-  value,
-  onChange,
-  onFocus,
-  placeholder,
-  label,
-}: Props) {
+function OptionsListInput({ value, onChange, placeholder, label }: Props) {
   const { t } = useI18n();
-  const theme = useTheme();
   const [options, setOptions] = useState<CustomFieldOption[]>([]);
   const [errorText, setErrorText] = useState("");
-  // Always represents "the next option being typed" - never reset from
-  // outside, so a constant resetKey is fine; clear() below handles resetting
-  // it after each add, imperatively, regardless of focus.
-  const { value: inputText, clear: clearInput, resetKey, inputProps } = useStableTextInput("option-input", "");
+  // The next option being typed.
+  const [inputText, setInputText] = useState("");
 
   // Load initial data
   useEffect(() => {
@@ -54,7 +47,7 @@ function OptionsListInput({
     setOptions(newOptions);
     onChange(newOptions);
     setErrorText("");
-    clearInput();
+    setInputText("");
   };
 
   const handleRemove = (indexToRemove: number) => {
@@ -73,89 +66,47 @@ function OptionsListInput({
 
   return (
     <View style={styles.container}>
-      {label && (
-        <Text
-          variant="bodyMedium"
-          style={{ marginBottom: 8, color: theme.colors.onSurface }}
-        >
-          {label}
-        </Text>
-      )}
+      <TextField
+        label={label}
+        accessibilityLabel={label ?? placeholder}
+        placeholder={placeholder}
+        value={inputText}
+        onChangeText={(text) => {
+          setInputText(text);
+          if (errorText) setErrorText("");
+        }}
+        error={errorText || undefined}
+        action={{ icon: "plus", accessibilityLabel: t("common.add"), onPress: handleAdd }}
+        onSubmitEditing={handleAdd}
+        autoCorrect={false}
+        spellCheck={false}
+        autoComplete="off"
+        importantForAutofill="no"
+      />
 
-      <View style={styles.inputRow}>
-        <TextInput
-          key={resetKey}
-          mode="outlined"
-          {...inputProps}
-          onFocus={(e: any) => {
-            inputProps.onFocus();
-            onFocus?.(e);
-          }}
-          onChangeText={(text: string) => {
-            inputProps.onChangeText(text);
-            if (errorText) setErrorText("");
-          }}
-          placeholder={placeholder || "Digite uma opção..."}
-          autoCorrect={false}
-          spellCheck={false}
-          autoComplete="off"
-          importantForAutofill="no"
-          style={styles.input}
-          right={
-            <TextInput.Icon
-              icon="plus"
-              onPress={handleAdd}
-              forceTextInputFocus={false}
+      {options.map((option, index) => (
+        <View key={index}>
+          <View style={styles.optionHeader}>
+            <AppText style={styles.optionValue}>{option.value}</AppText>
+            <IconAction
+              icon="close"
+              color="textSecondary"
+              accessibilityLabel={t("common.close")}
+              onPress={() => handleRemove(index)}
             />
-          }
-          onSubmitEditing={handleAdd}
-        />
-      </View>
-
-      {errorText && (
-        <Text
-          variant="bodySmall"
-          style={{ color: theme.colors.error, marginTop: 4 }}
-        >
-          {errorText}
-        </Text>
-      )}
-
-      {options.length > 0 && (
-        <View style={styles.optionsList}>
-          {options.map((option, index) => (
-            <View key={index} style={styles.optionRow}>
-              <View style={styles.optionHeader}>
-                <Text
-                  variant="bodyMedium"
-                  style={[styles.optionValueText, { color: theme.colors.onSurface }]}
-                >
-                  {option.value}
-                </Text>
-                <IconButton
-                  accessibilityLabel={t("common.close")}
-                  icon="close"
-                  size={16}
-                  onPress={() => handleRemove(index)}
-                  style={styles.removeButton}
-                />
-              </View>
-              <TextInput
-                mode="outlined"
-                dense
-                value={option.description || ""}
-                onChangeText={(text) => handleDescriptionChange(index, text)}
-                placeholder={t("protocol.optionDescriptionPlaceholder")}
-                autoCorrect={false}
-                spellCheck={false}
-                autoComplete="off"
-                importantForAutofill="no"
-                style={styles.optionDescriptionInput}
-              />
-            </View>
-          ))}
+          </View>
+          <TextField
+            accessibilityLabel={t("protocol.optionDescriptionPlaceholder")}
+            placeholder={t("protocol.optionDescriptionPlaceholder")}
+            value={option.description || ""}
+            onChangeText={(text) => handleDescriptionChange(index, text)}
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete="off"
+            importantForAutofill="no"
+          />
         </View>
-      )}
+      ))}
     </View>
   );
 }
@@ -163,13 +114,7 @@ function OptionsListInput({
 export default memo(OptionsListInput);
 
 const styles = StyleSheet.create({
-  container: { marginVertical: 8 },
-  inputRow: { flexDirection: "row", alignItems: "center" },
-  input: { flex: 1 },
-  optionsList: { marginTop: 12 },
-  optionRow: { marginBottom: 12 },
+  container: { gap: spacing.three },
   optionHeader: { flexDirection: "row", alignItems: "center" },
-  optionValueText: { flex: 1 },
-  removeButton: { margin: 0 },
-  optionDescriptionInput: { backgroundColor: "transparent" },
+  optionValue: { flex: 1 },
 });
