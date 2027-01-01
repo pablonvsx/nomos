@@ -68,7 +68,7 @@ export function GoogleConnectionSheet({
           </View>
         </>
       ) : (
-        <AppText color="textSecondary">{t("googleAccount.connectExplanation")}</AppText>
+        <AppText justified color="textSecondary">{t("googleAccount.connectExplanation")}</AppText>
       )}
       {failed && (
         <AppText variant="small" color="danger" accessibilityLiveRegion="polite">

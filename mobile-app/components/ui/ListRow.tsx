@@ -14,6 +14,8 @@ export interface ListRowProps {
   icon?: IconName;
   /** Text under the title. May contain AppText spans, for a colored part. */
   description?: React.ReactNode;
+  /** Justifies the description, when it is a paragraph rather than a value. */
+  justified?: boolean;
   /** Shown at the end of the row, such as the current value. */
   right?: React.ReactNode;
   /** Makes the row one option of a single choice, marked when true. */
@@ -39,6 +41,7 @@ export function ListRow({
   italicTitle = false,
   icon,
   description,
+  justified = false,
   right,
   checked,
   indicator,
@@ -75,7 +78,7 @@ export function ListRow({
       <View style={styles.texts}>
         <AppText style={[italicTitle && styles.italic, muted]}>{title}</AppText>
         {description ? (
-          <AppText variant="small" color="textSecondary">
+          <AppText justified={justified} variant="small" color="textSecondary">
             {description}
           </AppText>
         ) : null}

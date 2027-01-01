@@ -3,6 +3,7 @@ import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
+import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { opacity, radius, size, spacing, type ThemeTokens } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 
@@ -22,6 +23,8 @@ export interface ButtonProps {
   disabled?: boolean;
   /** Read aloud instead of the label, when the label alone is not enough. */
   accessibilityLabel?: string;
+  /** Smaller text and icon, for several links that share a line. The touch height stays. */
+  compact?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -44,6 +47,7 @@ export function Button({
   busyLabel,
   disabled = false,
   accessibilityLabel,
+  compact = false,
   style,
 }: ButtonProps) {
   const tokens = useTokens();
@@ -60,6 +64,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.compact,
         {
           backgroundColor: look.fill ? tokens[look.fill] : "transparent",
           borderColor: look.border ? tokens[look.border] : "transparent",
@@ -72,11 +77,14 @@ export function Button({
       {busy ? (
         <ActivityIndicator size="small" color={color} />
       ) : icon ? (
-        <MaterialCommunityIcons name={icon} size={20} color={color} />
+        <MaterialCommunityIcons name={icon} size={compact ? 16 : 20} color={color} />
       ) : null}
-      <AppText variant="smallBold" color={look.text} style={styles.label}>
-        {busy ? (busyLabel ?? label) : label}
-      </AppText>
+      {/* A button keeps its size where the screen is denser. */}
+      <ReadingDensityContext.Provider value={false}>
+        <AppText variant={compact ? "caption" : "smallBold"} color={look.text} style={styles.label}>
+          {busy ? (busyLabel ?? label) : label}
+        </AppText>
+      </ReadingDensityContext.Provider>
     </Pressable>
   );
 }
@@ -92,6 +100,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.two,
+  },
+  compact: {
+    gap: spacing.one,
   },
   label: {
     flexShrink: 1,

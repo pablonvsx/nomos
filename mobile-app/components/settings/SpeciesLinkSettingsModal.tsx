@@ -142,7 +142,7 @@ export const SpeciesLinkSettingsModal: React.FC<SpeciesLinkSettingsModalProps> =
         onDismiss={onDismiss}
         close={{ onPress: onDismiss, disabled: loading }}
       >
-        <AppText color="textSecondary">{t('species.speciesLinkDescription')}</AppText>
+        <AppText justified color="textSecondary">{t('species.speciesLinkDescription')}</AppText>
 
         {/* Status */}
         <View style={styles.group}>
@@ -197,7 +197,7 @@ export const SpeciesLinkSettingsModal: React.FC<SpeciesLinkSettingsModalProps> =
               />
             )}
           </View>
-          <AppText variant="small" color="textSecondary">
+          <AppText justified variant="small" color="textSecondary">
             {t('species.securityNote')}
           </AppText>
         </View>

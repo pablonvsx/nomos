@@ -1179,7 +1179,7 @@ function UnifiedProjectDetailsScreen() {
         <Card title={t("projectView.projectInfo")}>
           <StatRow label={t("projectView.name")} value={project.name} />
           <StatRow label={t("projectView.protocol")} value={protocolLabel} />
-          {project.description ? <AppText>{project.description}</AppText> : null}
+          {project.description ? <AppText justified>{project.description}</AppText> : null}
         </Card>
 
         {/* Backup and collaboration (owner only, section 10.0): Drive backup block + point queue, collapsed by default */}

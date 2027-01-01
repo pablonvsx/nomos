@@ -64,7 +64,7 @@ export const CollectorCodeModal: React.FC<CollectorCodeModalProps> = ({
         />
       }
     >
-      <AppText color="textSecondary">{t("collectorCode.description")}</AppText>
+      <AppText justified color="textSecondary">{t("collectorCode.description")}</AppText>
       <TextField
         label={t("collectorCode.inputLabel")}
         value={code}

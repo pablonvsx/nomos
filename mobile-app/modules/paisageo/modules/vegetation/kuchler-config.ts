@@ -7,10 +7,10 @@
 
 export const KUCHLER_CONFIG = {
   "helper_text": {
-    "pt": "Cruze a Linha (Altura) com a Coluna (Forma de Vida) e insira o Grau de Cobertura na Célula.",
-    "en": "Cross the Row (Height) with the Column (Life Form).",
-    "es": "Cruce la Fila (Altura) con la Columna (Forma de Vida).",
-    "fr": "Croisez la Ligne (Hauteur) avec la Colonne (Forme de Vie)."
+    "pt": "Cruze altura e forma de vida e insira o grau de cobertura.",
+    "en": "Cross height with life form and enter the cover class.",
+    "es": "Cruce la altura y la forma de vida e ingrese el grado de cobertura.",
+    "fr": "Croisez la hauteur et la forme de vie et saisissez le degré de couverture."
   },
   "height_classes": [
     {

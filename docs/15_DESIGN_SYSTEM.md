@@ -99,9 +99,27 @@ System font, as today. No font files are added. Every text style comes from one 
 | `default` | 16 / 24 | 500 | Body text, list names, typed text |
 | `small` | 14 / 20 | 500 | Labels, captions, chips, errors |
 | `smallBold` | 14 / 20 | 700 | Button labels, highlighted values |
-| `caption` | 12 / 16 | 500 | Dense grids only (Küchler matrix). Smallest size allowed |
+| `caption` | 12 / 16 | 500 | Dense grids (Küchler matrix), section descriptions and compact link buttons. Smallest size allowed, except for the 10 of the Küchler matrix (section 6) |
 
-Dialog text is aligned left (today it is justified, which opens wide gaps on narrow screens).
+**Reading density.** The point details screen is only read and uses tighter sizes, set by a context the screen provides (`ReadingDensityContext`), so the read-only views of the modules and of custom protocols take them too:
+
+| Style | Size / line in this density |
+|---|---|
+| `subtitle` (card titles, landscape and physiognomy names) | 16 / 22 |
+| `default`, `small` | 13 / 18 |
+| `smallBold` | 13 / 18, bold |
+| `caption` (group subtitles and the labels of the two names) | 12 / 16, unchanged |
+
+Row labels are `textSecondary` and values bold. Card padding is 12 and the space between rows 4; boxes inside cards follow. Buttons and modal sheets turn the density off, and icons keep their 48 touch area. Size 13 is used only in this density.
+
+Text is aligned left. Long paragraphs are justified, with the `justified` prop of the text component, which also hyphenates words on Android:
+
+- information bubbles;
+- the About and Resources screens;
+- instruction and explanation texts, field descriptions included;
+- long descriptions of projects (project details) and protocols (protocol cards).
+
+These stay left-aligned: titles, labels, buttons, chips, selectable options, warnings and confirmations, lists, narrow cards and texts with `numberOfLines`. Text that is centered stays centered. Exception among lists: the descriptions of the entries on the About screen are justified.
 
 ## 5. Icons
 
@@ -113,7 +131,7 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 
 | Component | Specification | Replaces or affects |
 |---|---|---|
-| `Button` | Height 48, radius 14, `smallBold`. `primary` (fill), `secondary` (`surfaceRaised` + border), `link` (transparent, `primarySoft`), `destructive` (`danger` fill, `onStatus` text). Pressed opacity 0.8, disabled 0.4, busy label while saving | Paper `Button` |
+| `Button` | Height 48, radius 14, `smallBold`. `primary` (fill), `secondary` (`surfaceRaised` + border), `link` (transparent, `primarySoft`), `destructive` (`danger` fill, `onStatus` text). Pressed opacity 0.8, disabled 0.4, busy label while saving. Compact variant, for links that share a line: `caption` label, 16 icon, same height | Paper `Button` |
 | `Card` | `surface`, hairline `border`, radius 20, padding 16, gap 8, optional `subtitle` title with an optional button at its end: information, or an action such as edit or add, which may be disabled. With a press action, pressed opacity 0.8; as a selectable option, 2 px `primary` border when chosen | Paper `Card` |
 | `Chip`, `ChipGroup`, `MultiChipGroup`, `RemovableChip` | Height 40, round. Off: `surfaceRaised` + border. On: `primary` + `onPrimary`. Tap again clears a single choice where the field is optional. A removable chip holds a typed item and a close button. A chip without a press only shows its label. A choice that is not possible right now is disabled at 0.4. Options without a description are chips; options with one are selectable `ListRow`s | `SurveySelect`, `SurfaceCoverInput`, option chips |
 | `TextField` | `small` label above, optional hint and unit, box 48, radius 12, `surfaceRaised`, `borderStrong`; `danger` border and message on error (the border alone when one message covers several fields); optional 48 icon action at the end of the box. The label may be left out where the screen already shows it. `editable` locks it while saving | Paper `TextInput` |
@@ -140,7 +158,7 @@ The "x" does not change what a tap outside or the Android back button do.
 
 Domain components keep their behavior and take the tokens: `KuchlerMatrix`, `SoilProfileInput`, `ImpactList`, `SpeciesInput`, `PhotoInput`, `AudioNotesInput`, `MapLegend`, `LayerMenu`, `ErrorBoundary`.
 
-The Küchler matrix is a fixed grid: life form columns 86, rows 56, header 72, height columns 26 and 56, text in `caption` allowed to grow up to 1.2 times with the system font. A filled cell has a `primaryContainer` fill and a 2 px `primarySoft` border.
+The Küchler matrix is a fixed grid: life form and leaf columns 62, rows 44, header 62, and one sticky column of 40 with the class number (12 bold) over its height range. Header: letter 12 bold, information icon 12 and name in up to three hyphenated lines. A filled cell has a `primaryContainer` fill, a 2 px `primarySoft` border, the value and one line under it. Text may grow up to 1.2 times with the system font (1.05 for the height title).\n\nSize 10 is an exception used only in this matrix: height ranges, height title, life form names and the line under a cell value. The height range is shown without unit or spaces, with the decimal separator of the language; stored values and the formula are unchanged. The title of the vegetation structure card is 16, to leave room for the matrix.
 
 ## 7. Behavior and wording
 

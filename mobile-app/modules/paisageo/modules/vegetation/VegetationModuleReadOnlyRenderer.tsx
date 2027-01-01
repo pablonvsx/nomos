@@ -3,7 +3,7 @@ import { View, StyleSheet } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { StatRow } from "@/components/ui/StatRow";
-import { radius, spacing } from "@/constants/tokens";
+import { radius, readingDensity, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import type { ModuleReadOnlyRendererProps } from "@/modules/generic/module-read-only-renderer-registry";
@@ -63,7 +63,7 @@ export function VegetationModuleReadOnlyRenderer({ value }: ModuleReadOnlyRender
       {!isSubstituted && (
         <>
           <View>
-            <AppText variant="small" color="textSecondary">
+            <AppText variant="caption" color="textSecondary">
               {t("surveyView.physiognomyName")}
             </AppText>
             <AppText variant="subtitle">{userPhysiognomyName}</AppText>
@@ -107,5 +107,5 @@ export function VegetationModuleReadOnlyRenderer({ value }: ModuleReadOnlyRender
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: radius.small, padding: spacing.two, gap: spacing.two },
+  box: { borderRadius: radius.small, padding: spacing.two, gap: readingDensity.gap },
 });

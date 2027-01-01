@@ -46,7 +46,7 @@ export default function ResourcesScreen() {
         </AppText>
       </View>
 
-      <AppText>{t("resources.intro")}</AppText>
+      <AppText justified>{t("resources.intro")}</AppText>
 
       <Button
         label={t("resources.openSite")}

@@ -348,7 +348,7 @@ function InsertLocationScreen() {
             </Card>
 
             <Card>
-              <AppText>{instructions}</AppText>
+              <AppText justified>{instructions}</AppText>
             </Card>
           </>
         )}

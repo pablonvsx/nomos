@@ -140,7 +140,7 @@ function SurveySelect({
         </View>
       )}
       {inlineDesc && desc && (
-        <AppText variant="small" color="textSecondary">
+        <AppText justified variant="small" color="textSecondary">
           {desc}
         </AppText>
       )}

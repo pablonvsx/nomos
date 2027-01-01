@@ -3,7 +3,7 @@ import { View, StyleSheet, Pressable } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
-import { opacity, radius, size, spacing } from "@/constants/tokens";
+import { opacity, radius, readingDensity, size, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useProtocolTranslations } from "@/hooks/use-protocol-translations";
@@ -110,7 +110,7 @@ export function ImpactsModuleReadOnlyRenderer({ value }: ModuleReadOnlyRendererP
                 </Pressable>
 
                 {expanded && hasDescription && (
-                  <AppText variant="small" color="textSecondary" style={styles.indented}>
+                  <AppText justified variant="small" color="textSecondary" style={styles.indented}>
                     {magnitudeDesc}
                   </AppText>
                 )}
@@ -130,9 +130,9 @@ export function ImpactsModuleReadOnlyRenderer({ value }: ModuleReadOnlyRendererP
 }
 
 const styles = StyleSheet.create({
-  list: { gap: spacing.two },
+  list: { gap: readingDensity.gap },
   flex: { flex: 1 },
-  separated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.two },
+  separated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: readingDensity.gap },
   header: { minHeight: size.control, flexDirection: "row", alignItems: "center", gap: spacing.two },
   magnitudeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.two },
   levelBar: { flexDirection: "row", gap: spacing.half },

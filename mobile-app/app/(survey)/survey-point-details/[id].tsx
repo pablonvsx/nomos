@@ -20,9 +20,10 @@ import { Card } from "@/components/ui/Card";
 import { IconAction } from "@/components/ui/IconAction";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { Screen } from "@/components/ui/Screen";
 import { StatRow } from "@/components/ui/StatRow";
-import { maxWidth, radius, spacing } from "@/constants/tokens";
+import { maxWidth, radius, readingDensity, spacing } from "@/constants/tokens";
 import { gridCardWidth, gridRowStyle } from "@/core/ui/grid";
 import { thumbnailSize } from "@/core/ui/thumbnail-size";
 import { useColumns } from "@/hooks/use-window-class";
@@ -637,7 +638,7 @@ export default function UnifiedSurveyPointViewScreen() {
 
   // Width of the row inside a card: the card minus its padding and border.
   const cardRowWidth =
-    gridCardWidth(windowWidth, columns) - 2 * spacing.three - 2 * StyleSheet.hairlineWidth;
+    gridCardWidth(windowWidth, columns) - 2 * readingDensity.cardPadding - 2 * StyleSheet.hairlineWidth;
   // Width of the row inside the gallery sheet.
   const galleryRowWidth =
     Math.min(windowWidth - 2 * spacing.three, maxWidth.sheet) -
@@ -732,205 +733,208 @@ export default function UnifiedSurveyPointViewScreen() {
         }}
       />
       <OperationProgressBanner operation={operation} />
-      {/* The bottom padding clears the floating FAB.Group. */}
-      <Screen grid contentStyle={{ paddingBottom: bottomPadding }}>
+      {/* This screen is only read: tighter texts and cards, the buttons aside. */}
+      <ReadingDensityContext.Provider value>
+        {/* The bottom padding clears the floating FAB.Group. */}
+        <Screen grid contentStyle={{ paddingBottom: bottomPadding }}>
 
-        {/* REVIEW / READ-ONLY HINT */}
-        {mode !== "normal" && (
-          <Card style={[gridRowStyle, { backgroundColor: tokens.surfaceRaised }]}>
-            <AppText>
-              {isReviewMode ? t("pointApproval.reviewHint") : t("pointApproval.readOnlyHint")}
-            </AppText>
-            {mode === "readonly" && !!point.rejection_reason && (
+          {/* REVIEW / READ-ONLY HINT */}
+          {mode !== "normal" && (
+            <Card style={[gridRowStyle, { backgroundColor: tokens.surfaceRaised }]}>
               <AppText>
-                {t("pointApproval.rejectionReasonShown", { reason: point.rejection_reason })}
+                {isReviewMode ? t("pointApproval.reviewHint") : t("pointApproval.readOnlyHint")}
               </AppText>
-            )}
-          </Card>
-        )}
-
-        {/* 1. PROJECT INFO CARD */}
-        <Card title={project.name}>
-          <StatRow label={t("surveyView.createdAt")} value={new Date(point.created_at).toLocaleString()} />
-          <StatRow label={t("surveyView.lastUpdated")} value={new Date(point.updated_at).toLocaleString()} />
-        </Card>
-
-        {/* LANDSCAPE NAME CARD */}
-        {isOfficial && point.generated_name ? (
-          <Card style={{ backgroundColor: tokens.primaryContainer }}>
-            <AppText variant="caption" color="onPrimaryContainer">
-              {t("surveyView.landscapeName")}
-            </AppText>
-            <AppText variant="subtitle" color="onPrimaryContainer">
-              {point.generated_name}
-            </AppText>
-          </Card>
-        ) : null}
-
-        {/* 2. LOCATION CARD */}
-        <Card>
-          <View style={styles.titleRow}>
-            <AppText variant="subtitle" style={styles.flex}>
-              {t("location.title")}
-            </AppText>
-            {/* The map only lists approved/own points, so it can't show a pending or rejected one. */}
-            {mode === "normal" && (
-              <IconAction
-                icon="map"
-                accessibilityLabel={t("common.map")}
-                onPress={handleViewMap}
-                style={styles.titleAction}
-              />
-            )}
-          </View>
-          <StatRow label={t("location.latitude")} value={point.lat.toFixed(6)} />
-          <StatRow label={t("location.longitude")} value={point.lon.toFixed(6)} />
-          <StatRow
-            label={t("location.altitude")}
-            value={point.altitude ? `${point.altitude.toFixed(1)} m` : "-"}
-          />
-          {isOfficial && (
-            <StatRow
-              label={t("surveyView.pointSize")}
-              value={point.point_size ? `${point.point_size} m²` : "-"}
-            />
-          )}
-        </Card>
-
-        {/* ======================================================= */}
-        {/* OFFICIAL PROTOCOL CONTENT SECTION                       */}
-        {/* ======================================================= */}
-        {isOfficial && (
-          <>
-            {/* 3. VEGETATION CARD */}
-            {renderOfficialModuleCard("vegetation")}
-
-            {/* FLORISTIC RECORD CARD */}
-            {!isSubstituted && (
-              <Card title={t("surveyView.vegSpecies")}>
-                <SpeciesInput
-                  projectId={project.id}
-                  surveyPointId={point.id}
-                  value={speciesList}
-                  onChange={() => {}}
-                  editable={false}
-                />
-              </Card>
-            )}
-
-            {/* 4. GEOECOLOGICAL CONSTRAINTS (Geomorphology + Surface Cover +
-                Soil Profile merged into one registry-dispatched card - see
-                GeoecologicalConstraintsModuleReadOnlyRenderer). */}
-            {renderOfficialModuleCard("geoecological_constraints")}
-
-            {/* 5. IMPACTS */}
-            {renderOfficialModuleCard("impacts")}
-
-            {/* 6. PHOTOS */}
-            {parsedPhotos.length > 0 && (
-              <Card title={t("surveyView.photos")}>{renderPhotoGrid(parsedPhotos)}</Card>
-            )}
-
-            {/* 7. NOTES */}
-            {(() => {
-              const notesList = parseNoteList(point.additional_notes);
-              if (notesList.length === 0) return null;
-              return <Card title={t("survey.noteCardTitle")}>{renderNoteRows(notesList)}</Card>;
-            })()}
-
-            {/* 8. AUDIO NOTES */}
-            {(() => {
-              const audioNotes = parseAudioNoteList(point.audio_notes);
-              if (audioNotes.length === 0) return null;
-              return (
-                <Card title={t("audio.sectionTitle")}>
-                  <AudioNoteList audioNotes={audioNotes} />
-                </Card>
-              );
-            })()}
-          </>
-        )}
-
-        {/* ======================================================= */}
-        {/* CUSTOM PROTOCOL CONTENT SECTION                         */}
-        {/* ======================================================= */}
-        {isCustom && customModules.map((module, sectionIndex) => {
-          const data = customModuleData[module.id] ?? {};
-
-          // Prefab scientific modules attached via moduleRef (e.g.
-          // "vegetation") have their own specialized read-only renderer,
-          // registered the same way PAISAGEO's is - reuse it instead of
-          // the generic per-field display below (which has nothing to
-          // iterate anyway, since moduleRef sections have empty `fields`).
-          const SharedReadOnlyRenderer = readOnlyRendererRegistry.get(module.id);
-          if (SharedReadOnlyRenderer) {
-            return (
-              <SharedReadOnlyRenderer
-                key={module.id}
-                value={data}
-                language={(currentLanguage as LanguageCode) ?? "pt"}
-              />
-            );
-          }
-
-          const section = customProtocol!.schema.sections[sectionIndex];
-          const dynamicGroups = module.schema.dynamic ?? [];
-          // A line between the entries of the section.
-          const separated = (index: number) =>
-            index > 0 ? [styles.separated, { borderTopColor: tokens.border }] : undefined;
-          return (
-            <Card key={module.id} title={section.title}>
-              {section.description && (
-                <AppText variant="small" color="textSecondary">
-                  {section.description}
+              {mode === "readonly" && !!point.rejection_reason && (
+                <AppText>
+                  {t("pointApproval.rejectionReasonShown", { reason: point.rejection_reason })}
                 </AppText>
               )}
-              {module.schema.fields.map((field, fieldIndex) => (
-                <View key={field.id} style={separated(fieldIndex)}>
-                  {renderCustomField(field, normalizeCustomFieldValue(field, data[field.id]) as any)}
-                </View>
-              ))}
-              {dynamicGroups.map((group, groupIndex) => {
-                const items = (data[group.groupId] as Record<string, unknown>[] | undefined) ?? [];
-                const groupLabel = group.label?.[currentLanguage] ?? group.label?.pt ?? group.groupId;
-                return (
-                  <View
-                    key={group.groupId}
-                    style={[styles.stack, separated(module.schema.fields.length + groupIndex)]}
-                  >
-                    <AppText variant="small" color="textSecondary">
-                      {groupLabel}
-                    </AppText>
-                    {items.length === 0 ? (
-                      <AppText>-</AppText>
-                    ) : (
-                      items.map((item, itemIndex) => (
-                        <View
-                          key={itemIndex}
-                          style={[styles.groupItem, { backgroundColor: tokens.surfaceRaised }]}
-                        >
-                          <AppText variant="smallBold" color="primarySoft">
-                            {groupLabel} {itemIndex + 1}
-                          </AppText>
-                          {group.itemFields.map((subField) => (
-                            <View key={subField.id}>
-                              {renderCustomField(
-                                subField,
-                                normalizeCustomFieldValue(subField, item[subField.id]),
-                                spacing.three,
-                              )}
-                            </View>
-                          ))}
-                        </View>
-                      ))
-                    )}
-                  </View>
-                );
-              })}
             </Card>
-          );
-        })}
-      </Screen>
+          )}
+
+          {/* 1. PROJECT INFO CARD */}
+          <Card title={project.name}>
+            <StatRow label={t("surveyView.createdAt")} value={new Date(point.created_at).toLocaleString()} />
+            <StatRow label={t("surveyView.lastUpdated")} value={new Date(point.updated_at).toLocaleString()} />
+          </Card>
+
+          {/* LANDSCAPE NAME CARD */}
+          {isOfficial && point.generated_name ? (
+            <Card style={{ backgroundColor: tokens.primaryContainer }}>
+              <AppText variant="caption" color="onPrimaryContainer">
+                {t("surveyView.landscapeName")}
+              </AppText>
+              <AppText variant="subtitle" color="onPrimaryContainer">
+                {point.generated_name}
+              </AppText>
+            </Card>
+          ) : null}
+
+          {/* 2. LOCATION CARD */}
+          <Card>
+            <View style={styles.titleRow}>
+              <AppText variant="subtitle" style={styles.flex}>
+                {t("location.title")}
+              </AppText>
+              {/* The map only lists approved/own points, so it can't show a pending or rejected one. */}
+              {mode === "normal" && (
+                <IconAction
+                  icon="map"
+                  accessibilityLabel={t("common.map")}
+                  onPress={handleViewMap}
+                  style={styles.titleAction}
+                />
+              )}
+            </View>
+            <StatRow label={t("location.latitude")} value={point.lat.toFixed(6)} />
+            <StatRow label={t("location.longitude")} value={point.lon.toFixed(6)} />
+            <StatRow
+              label={t("location.altitude")}
+              value={point.altitude ? `${point.altitude.toFixed(1)} m` : "-"}
+            />
+            {isOfficial && (
+              <StatRow
+                label={t("surveyView.pointSize")}
+                value={point.point_size ? `${point.point_size} m²` : "-"}
+              />
+            )}
+          </Card>
+
+          {/* ======================================================= */}
+          {/* OFFICIAL PROTOCOL CONTENT SECTION                       */}
+          {/* ======================================================= */}
+          {isOfficial && (
+            <>
+              {/* 3. VEGETATION CARD */}
+              {renderOfficialModuleCard("vegetation")}
+
+              {/* FLORISTIC RECORD CARD */}
+              {!isSubstituted && (
+                <Card title={t("surveyView.vegSpecies")}>
+                  <SpeciesInput
+                    projectId={project.id}
+                    surveyPointId={point.id}
+                    value={speciesList}
+                    onChange={() => {}}
+                    editable={false}
+                  />
+                </Card>
+              )}
+
+              {/* 4. GEOECOLOGICAL CONSTRAINTS (Geomorphology + Surface Cover +
+                  Soil Profile merged into one registry-dispatched card - see
+                  GeoecologicalConstraintsModuleReadOnlyRenderer). */}
+              {renderOfficialModuleCard("geoecological_constraints")}
+
+              {/* 5. IMPACTS */}
+              {renderOfficialModuleCard("impacts")}
+
+              {/* 6. PHOTOS */}
+              {parsedPhotos.length > 0 && (
+                <Card title={t("surveyView.photos")}>{renderPhotoGrid(parsedPhotos)}</Card>
+              )}
+
+              {/* 7. NOTES */}
+              {(() => {
+                const notesList = parseNoteList(point.additional_notes);
+                if (notesList.length === 0) return null;
+                return <Card title={t("survey.noteCardTitle")}>{renderNoteRows(notesList)}</Card>;
+              })()}
+
+              {/* 8. AUDIO NOTES */}
+              {(() => {
+                const audioNotes = parseAudioNoteList(point.audio_notes);
+                if (audioNotes.length === 0) return null;
+                return (
+                  <Card title={t("audio.sectionTitle")}>
+                    <AudioNoteList audioNotes={audioNotes} />
+                  </Card>
+                );
+              })()}
+            </>
+          )}
+
+          {/* ======================================================= */}
+          {/* CUSTOM PROTOCOL CONTENT SECTION                         */}
+          {/* ======================================================= */}
+          {isCustom && customModules.map((module, sectionIndex) => {
+            const data = customModuleData[module.id] ?? {};
+
+            // Prefab scientific modules attached via moduleRef (e.g.
+            // "vegetation") have their own specialized read-only renderer,
+            // registered the same way PAISAGEO's is - reuse it instead of
+            // the generic per-field display below (which has nothing to
+            // iterate anyway, since moduleRef sections have empty `fields`).
+            const SharedReadOnlyRenderer = readOnlyRendererRegistry.get(module.id);
+            if (SharedReadOnlyRenderer) {
+              return (
+                <SharedReadOnlyRenderer
+                  key={module.id}
+                  value={data}
+                  language={(currentLanguage as LanguageCode) ?? "pt"}
+                />
+              );
+            }
+
+            const section = customProtocol!.schema.sections[sectionIndex];
+            const dynamicGroups = module.schema.dynamic ?? [];
+            // A line between the entries of the section.
+            const separated = (index: number) =>
+              index > 0 ? [styles.separated, { borderTopColor: tokens.border }] : undefined;
+            return (
+              <Card key={module.id} title={section.title}>
+                {section.description && (
+                  <AppText justified variant="small" color="textSecondary">
+                    {section.description}
+                  </AppText>
+                )}
+                {module.schema.fields.map((field, fieldIndex) => (
+                  <View key={field.id} style={separated(fieldIndex)}>
+                    {renderCustomField(field, normalizeCustomFieldValue(field, data[field.id]) as any)}
+                  </View>
+                ))}
+                {dynamicGroups.map((group, groupIndex) => {
+                  const items = (data[group.groupId] as Record<string, unknown>[] | undefined) ?? [];
+                  const groupLabel = group.label?.[currentLanguage] ?? group.label?.pt ?? group.groupId;
+                  return (
+                    <View
+                      key={group.groupId}
+                      style={[styles.stack, separated(module.schema.fields.length + groupIndex)]}
+                    >
+                      <AppText variant="caption" color="textSecondary">
+                        {groupLabel}
+                      </AppText>
+                      {items.length === 0 ? (
+                        <AppText>-</AppText>
+                      ) : (
+                        items.map((item, itemIndex) => (
+                          <View
+                            key={itemIndex}
+                            style={[styles.groupItem, { backgroundColor: tokens.surfaceRaised }]}
+                          >
+                            <AppText variant="smallBold" color="primarySoft">
+                              {groupLabel} {itemIndex + 1}
+                            </AppText>
+                            {group.itemFields.map((subField) => (
+                              <View key={subField.id}>
+                                {renderCustomField(
+                                  subField,
+                                  normalizeCustomFieldValue(subField, item[subField.id]),
+                                  readingDensity.cardPadding,
+                                )}
+                              </View>
+                            ))}
+                          </View>
+                        ))
+                      )}
+                    </View>
+                  );
+                })}
+              </Card>
+            );
+          })}
+        </Screen>
+      </ReadingDensityContext.Provider>
 
       {/* Rejected points are read-only: no actions at all. */}
       {mode !== "readonly" && (
@@ -1051,20 +1055,25 @@ export default function UnifiedSurveyPointViewScreen() {
 const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: "center", alignItems: "center", gap: spacing.three },
   flex: { flex: 1 },
-  stack: { gap: spacing.two },
+  stack: { gap: readingDensity.gap },
   field: { gap: spacing.one },
   titleRow: { flexDirection: "row", alignItems: "center" },
   // The touch area is taller than the title and must not stretch its row.
   titleAction: { marginVertical: -spacing.two, marginRight: -spacing.two },
-  separated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.two },
-  groupItem: { borderRadius: radius.small, padding: spacing.three, gap: spacing.two },
+  separated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: readingDensity.gap },
+  groupItem: { borderRadius: radius.small, padding: readingDensity.cardPadding, gap: readingDensity.gap },
   photoGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.two },
   thumbnail: { borderRadius: radius.small },
   viewer: { flex: 1, margin: 0 },
   fullPhoto: { width: "100%", height: "100%" },
   viewerClose: { position: "absolute", top: spacing.two, right: spacing.two, borderRadius: radius.full },
   noteBox: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.small, overflow: "hidden" },
-  noteRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.two, padding: spacing.three },
+  noteRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.two,
+    padding: readingDensity.cardPadding,
+  },
   noteBadge: {
     minWidth: spacing.four,
     borderRadius: radius.full,
