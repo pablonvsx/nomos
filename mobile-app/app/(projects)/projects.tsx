@@ -405,7 +405,7 @@ export default function ProjectsScreen() {
     return (
       <Card title={item.name}>
         {item.theme ? <AppText color="textSecondary">{item.theme}</AppText> : null}
-        {item.description ? <AppText color="textSecondary">{item.description}</AppText> : null}
+        {item.description ? <AppText justified color="textSecondary">{item.description}</AppText> : null}
 
         <AppText variant="small" color="textSecondary">
           {sectionCount}{" "}

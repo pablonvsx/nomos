@@ -19,6 +19,7 @@ function LinkRow({ links }: { links: { label: string; url: string }[] }) {
         <Button
           key={link.url}
           variant="link"
+          compact
           label={link.label}
           icon="open-in-new"
           onPress={() => Linking.openURL(link.url)}
@@ -93,12 +94,12 @@ export default function AboutScreen() {
 
       {/* 2. PROJECT DESCRIPTION */}
       <Card>
-        <AppText>{t("about.description")}</AppText>
+        <AppText justified>{t("about.description")}</AppText>
       </Card>
 
       {/* 3. ACADEMIC CREDITS SECTION */}
       <Card title={t("about.credits")}>
-        <ListRow icon="account" title={t("about.author")} description={t("about.authorName")} />
+        <ListRow justified icon="account" title={t("about.author")} description={t("about.authorName")} />
         <LinkRow
           links={[
             { label: "ResearchGate", url: authorLinks.pablo.researchgate },
@@ -106,14 +107,14 @@ export default function AboutScreen() {
             { label: "GitHub", url: authorLinks.pablo.github },
           ]}
         />
-        <ListRow icon="school" title={t("about.advisor")} description={t("about.advisorName")} />
+        <ListRow justified icon="school" title={t("about.advisor")} description={t("about.advisorName")} />
         <LinkRow
           links={[
             { label: "ResearchGate", url: authorLinks.lucas.researchgate },
             { label: "Lattes", url: authorLinks.lucas.lattes },
           ]}
         />
-        <ListRow icon="bank" title={t("about.institution")} description={t("about.institutionName")} />
+        <ListRow justified icon="bank" title={t("about.institution")} description={t("about.institutionName")} />
         <LinkRow
           links={[
             { label: t("about.institutionalWebsite"), url: institutionLinks.ufpe },
@@ -121,6 +122,7 @@ export default function AboutScreen() {
           ]}
         />
         <ListRow
+          justified
           icon="account-group"
           title={t("about.researchGroups")}
           description={t("about.researchGroupsName")}
@@ -136,16 +138,19 @@ export default function AboutScreen() {
       {/* 4. TECH STACK SECTION */}
       <Card title={t("about.technology")}>
         <ListRow
+          justified
           icon="database"
           title={t("about.techDatabaseTitle")}
           description={t("about.techDatabaseDesc")}
         />
         <ListRow
+          justified
           icon="react"
           title={t("about.techFrameworkTitle")}
           description={t("about.techFrameworkDesc")}
         />
         <ListRow
+          justified
           icon="sitemap"
           title={t("about.techArchitectureTitle")}
           description={t("about.techArchitectureDesc")}
@@ -155,6 +160,7 @@ export default function AboutScreen() {
       {/* 5. LICENSE SECTION */}
       <Card title={t("about.license")}>
         <ListRow
+          justified
           icon="shield-check-outline"
           title={t("about.licenseName")}
           description={t("about.licenseDesc")}
@@ -169,7 +175,9 @@ export default function AboutScreen() {
 
       {/* 6. INSTITUTIONAL CREDITS FOOTER */}
       <Card title={t("about.institutionalCredits")}>
-        <AppText>{t("about.institutionalCreditsDesc")}</AppText>
+        <AppText justified variant="small" color="textSecondary">
+          {t("about.institutionalCreditsDesc")}
+        </AppText>
 
         <View style={styles.logoRow}>
           {institutionLogos.map((logo, index) => (
@@ -180,7 +188,7 @@ export default function AboutScreen() {
           ))}
         </View>
 
-        <AppText variant="small" color="textSecondary">
+        <AppText justified variant="small" color="textSecondary">
           {/* Institution names are intentionally not translated - always shown in pt-BR, their official form */}
           Universidade Federal de Pernambuco (UFPE), Programa de Pós-Graduação em Geografia (PPGEO), Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES), Laboratório de Pesquisa em Dinâmicas de Paisagens Intertropicais (INTERTRÓPICOS) e Grupo de Pesquisa em Geografia e Conservação em Paisagens Tropicais (PAISAGEO).
         </AppText>
@@ -218,7 +226,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   link: {
-    paddingHorizontal: spacing.two,
+    paddingHorizontal: spacing.one,
   },
   logoRow: {
     flexDirection: "row",

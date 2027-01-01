@@ -99,9 +99,16 @@ System font, as today. No font files are added. Every text style comes from one 
 | `default` | 16 / 24 | 500 | Body text, list names, typed text |
 | `small` | 14 / 20 | 500 | Labels, captions, chips, errors |
 | `smallBold` | 14 / 20 | 700 | Button labels, highlighted values |
-| `caption` | 12 / 16 | 500 | Dense grids only (Küchler matrix). Smallest size allowed |
+| `caption` | 12 / 16 | 500 | Dense grids (Küchler matrix), section descriptions and compact link buttons. Smallest size allowed |
 
-Dialog text is aligned left (today it is justified, which opens wide gaps on narrow screens).
+Text is aligned left. Long paragraphs are justified, with the `justified` prop of the text component, which also hyphenates words on Android:
+
+- information bubbles;
+- the About and Resources screens;
+- instruction and explanation texts, field descriptions included;
+- long descriptions of projects (project details) and protocols (protocol cards).
+
+These stay left-aligned: titles, labels, buttons, chips, selectable options, warnings and confirmations, lists, narrow cards and texts with `numberOfLines`. Text that is centered stays centered. Exception among lists: the descriptions of the entries on the About screen are justified.
 
 ## 5. Icons
 
@@ -113,7 +120,7 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 
 | Component | Specification | Replaces or affects |
 |---|---|---|
-| `Button` | Height 48, radius 14, `smallBold`. `primary` (fill), `secondary` (`surfaceRaised` + border), `link` (transparent, `primarySoft`), `destructive` (`danger` fill, `onStatus` text). Pressed opacity 0.8, disabled 0.4, busy label while saving | Paper `Button` |
+| `Button` | Height 48, radius 14, `smallBold`. `primary` (fill), `secondary` (`surfaceRaised` + border), `link` (transparent, `primarySoft`), `destructive` (`danger` fill, `onStatus` text). Pressed opacity 0.8, disabled 0.4, busy label while saving. Compact variant, for links that share a line: `caption` label, 16 icon, same height | Paper `Button` |
 | `Card` | `surface`, hairline `border`, radius 20, padding 16, gap 8, optional `subtitle` title with an optional button at its end: information, or an action such as edit or add, which may be disabled. With a press action, pressed opacity 0.8; as a selectable option, 2 px `primary` border when chosen | Paper `Card` |
 | `Chip`, `ChipGroup`, `MultiChipGroup`, `RemovableChip` | Height 40, round. Off: `surfaceRaised` + border. On: `primary` + `onPrimary`. Tap again clears a single choice where the field is optional. A removable chip holds a typed item and a close button. A chip without a press only shows its label. A choice that is not possible right now is disabled at 0.4. Options without a description are chips; options with one are selectable `ListRow`s | `SurveySelect`, `SurfaceCoverInput`, option chips |
 | `TextField` | `small` label above, optional hint and unit, box 48, radius 12, `surfaceRaised`, `borderStrong`; `danger` border and message on error (the border alone when one message covers several fields); optional 48 icon action at the end of the box. The label may be left out where the screen already shows it. `editable` locks it while saving | Paper `TextInput` |

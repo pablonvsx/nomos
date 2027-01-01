@@ -31,7 +31,7 @@ function InfoSheet({ text, onDismiss }: { text: string; onDismiss: () => void })
       onDismiss={onDismiss}
       close={{ onPress: onDismiss }}
     >
-      <AppText>{text}</AppText>
+      <AppText justified>{text}</AppText>
     </ModalSheet>
   );
 }

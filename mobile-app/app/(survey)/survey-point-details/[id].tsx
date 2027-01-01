@@ -881,7 +881,7 @@ export default function UnifiedSurveyPointViewScreen() {
           return (
             <Card key={module.id} title={section.title}>
               {section.description && (
-                <AppText variant="small" color="textSecondary">
+                <AppText justified variant="small" color="textSecondary">
                   {section.description}
                 </AppText>
               )}

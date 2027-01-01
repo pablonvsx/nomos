@@ -396,7 +396,7 @@ export default function ProtocolBuilderScreen() {
               {t("protocol.recommendationTitle")}
             </AppText>
           </View>
-          <AppText variant="small" color="onPrimaryContainer">
+          <AppText justified variant="small" color="onPrimaryContainer">
             {t("protocol.recommendationText")}
           </AppText>
         </Card>

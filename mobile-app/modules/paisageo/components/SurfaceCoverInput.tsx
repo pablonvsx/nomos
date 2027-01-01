@@ -46,7 +46,7 @@ export default function SurfaceCoverInput({ field, value, onChange }: Props) {
             <AppText variant="smallBold">{translateField(item.label)}</AppText>
             {/* Renders the field description if present in the protocol */}
             {item.desc && (
-              <AppText variant="small" color="textSecondary">
+              <AppText justified variant="small" color="textSecondary">
                 {translateField(item.desc)}
               </AppText>
             )}

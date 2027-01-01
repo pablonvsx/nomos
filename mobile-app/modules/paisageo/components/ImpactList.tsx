@@ -90,7 +90,7 @@ const ImpactItemRow = React.memo(function ImpactItemRow({
           />
 
           {magnitudeDesc && (
-            <AppText variant="small" color="textSecondary">
+            <AppText justified variant="small" color="textSecondary">
               {magnitudeDesc}
             </AppText>
           )}

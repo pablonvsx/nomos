@@ -110,7 +110,7 @@ export function ImpactsModuleReadOnlyRenderer({ value }: ModuleReadOnlyRendererP
                 </Pressable>
 
                 {expanded && hasDescription && (
-                  <AppText variant="small" color="textSecondary" style={styles.indented}>
+                  <AppText justified variant="small" color="textSecondary" style={styles.indented}>
                     {magnitudeDesc}
                   </AppText>
                 )}

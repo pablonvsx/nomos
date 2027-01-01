@@ -514,7 +514,7 @@ function KuchlerMatrix({
         </AppText>
       </Card>
 
-      <AppText variant="small" color="textSecondary">
+      <AppText justified variant="small" color="textSecondary">
         {translateField(config.helper_text) || t("survey.tapToDefine")}
       </AppText>
 

@@ -117,7 +117,7 @@ export const GenericFieldRow = React.memo(function GenericFieldRow({ field, valu
         surveyPointId={surveyPointId}
       />
       {showsCaption && description && (
-        <AppText variant="small" color="textSecondary" style={styles.caption}>
+        <AppText justified variant="small" color="textSecondary" style={styles.caption}>
           {description}
         </AppText>
       )}

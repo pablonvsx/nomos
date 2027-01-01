@@ -114,7 +114,7 @@ export default function NewProjectScreen() {
         <AppText variant="subtitle" color="primary">
           {t("newProject.protocol")}
         </AppText>
-        <AppText color="textSecondary">{t("newProject.protocolDesc")}</AppText>
+        <AppText justified color="textSecondary">{t("newProject.protocolDesc")}</AppText>
       </View>
 
       {isLoading ? (
