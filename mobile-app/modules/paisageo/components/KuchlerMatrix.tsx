@@ -12,6 +12,7 @@ import { borderWidth, fixedColors, spacing } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useProtocolTranslations } from "@/hooks/use-protocol-translations";
 import { useTokens } from "@/hooks/use-tokens";
+import { compactHeightRange } from "@/modules/paisageo/services/height-range-label";
 import { processKuchlerMatrix, LangCode, KuchlerResult } from "@/modules/paisageo/services/kuchler-formula";
 import type { ContextFlag } from "@/modules/paisageo/services/vegetation_classifier";
 import { VegetationClass } from "@/types/database";
@@ -28,13 +29,17 @@ const COVER_WEIGHTS: Record<string, number> = {
   b: 1,  // 1-5%
 };
 
-// The grid has fixed measures, so that the sticky height columns stay aligned
-// with the data rows. The width fits the longest life form word at 12.
-const CELL_WIDTH = 86;
-const ROW_HEIGHT = 56;
-const HEADER_HEIGHT = 72;
+// The grid has fixed measures, so that the sticky height column stays aligned
+// with the data rows. Long life form names are hyphenated to fit.
+const CELL_WIDTH = 62;
+const ROW_HEIGHT = 44;
+// Fits the letter and three lines of the name at the largest font scale.
+const HEADER_HEIGHT = 62;
+const STICKY_WIDTH = 40;
 // How far the system font size may grow the text inside the fixed cells.
 const GRID_FONT_SCALE = 1.2;
+// Lower for the height title, so that "Hauteur" does not break in the middle.
+const STICKY_TITLE_FONT_SCALE = 1.05;
 
 function GridText(props: AppTextProps) {
   return <AppText variant="caption" maxFontSizeMultiplier={GRID_FONT_SCALE} {...props} />;
@@ -132,7 +137,7 @@ const MatrixCell = React.memo(function MatrixCell({
           <GridText variant="default" color="onPrimaryContainer" style={styles.cellValue}>
             {cellData}
           </GridText>
-          <GridText color="onPrimaryContainer" numberOfLines={1}>
+          <GridText color="onPrimaryContainer" numberOfLines={1} style={styles.tiny}>
             {translateField(getCoverLabel(cellData as string))}
           </GridText>
         </View>
@@ -184,7 +189,7 @@ const LeafCell = React.memo(function LeafCell({
           <GridText variant="default" color="onPrimaryContainer" style={styles.cellValue}>
             {leafData}
           </GridText>
-          <GridText color="onPrimaryContainer" numberOfLines={1}>
+          <GridText color="onPrimaryContainer" numberOfLines={1} style={styles.tiny}>
             {translateField(leafAdaptations.find((l: any) => l.id === leafData)?.name)}
           </GridText>
         </View>
@@ -293,11 +298,6 @@ function KuchlerMatrix({
     const coverClass = config.cover_classes.find((c: any) => c.id === coverId);
     return coverClass ? coverClass.label : coverId;
   }, [config.cover_classes]);
-
-  // Height range labels carry the "m" unit for use elsewhere (e.g. the generated
-  // Kuchler formula text); the matrix column header already reads "Altura (m)",
-  // so the unit is stripped here for a more compact sticky-column display.
-  const stripHeightUnit = useCallback((label: string) => label.replace(/m$/i, "").trim(), []);
 
   // Memoized: calculateStratumUsage is optimized to avoid unnecessary recalculation
   const calculateStratumUsage = useCallback((heightId: string, excludeLifeFormId?: string): number => {
@@ -498,20 +498,22 @@ function KuchlerMatrix({
 
       {/* 1. TOP: MATRIX STATUS CARD (Raw Formula) */}
       <Card style={[styles.formulaCard, { backgroundColor: tokens.surfaceRaised }]}>
-        <AppText variant="small" color="textSecondary">
-          {t("survey.matrixFilling")}:
-        </AppText>
-        <AppText color="primarySoft" style={styles.formula}>
-          {(() => {
-            if (!value) return `(${t("survey.empty")})`;
-            try {
-              const parsed = JSON.parse(value);
-              return parsed.raw_formula || `(${t("survey.empty")})`;
-            } catch {
-              return `(${t("survey.empty")})`;
-            }
-          })()}
-        </AppText>
+        <View style={styles.formulaRow}>
+          <AppText variant="small" color="textSecondary">
+            {t("survey.matrixFilling")}:
+          </AppText>
+          <AppText color="primarySoft" style={styles.formula}>
+            {(() => {
+              if (!value) return `(${t("survey.empty")})`;
+              try {
+                const parsed = JSON.parse(value);
+                return parsed.raw_formula || `(${t("survey.empty")})`;
+              } catch {
+                return `(${t("survey.empty")})`;
+              }
+            })()}
+          </AppText>
+        </View>
       </Card>
 
       <AppText justified variant="small" color="textSecondary">
@@ -520,30 +522,35 @@ function KuchlerMatrix({
 
       {/* 2. MIDDLE: SCROLLABLE MATRIX TABLE */}
       <View style={styles.tableWrapper}>
-        {/* Sticky columns: height class code (#) + height range, stay visible while the rest scrolls */}
+        {/* Sticky column: height class code over its range, stays visible while the rest scrolls */}
         <View
           style={[
-            styles.stickyColumns,
+            styles.stickyColumn,
             { backgroundColor: tokens.surfaceRaised, shadowColor: fixedColors.shadow },
           ]}
         >
           <View style={[styles.tableRow, rowColors]}>
-            <View style={[styles.heightNumberCell, styles.headerRowCell, headerCellColors]}>
-              <GridText style={styles.bold}>#</GridText>
-            </View>
             <View style={[styles.heightCell, styles.headerRowCell, headerCellColors]}>
-              <GridText style={[styles.bold, styles.centered]}>{t("survey.heightColumn")}</GridText>
+              <GridText
+                style={[styles.tiny, styles.heightTitle]}
+                maxFontSizeMultiplier={STICKY_TITLE_FONT_SCALE}
+              >
+                {t("survey.heightColumn")}
+              </GridText>
             </View>
           </View>
 
           {config.height_classes.map((height: any) => (
             <View key={height.id} style={[styles.tableRow, rowColors]}>
-              <View style={[styles.heightNumberCell, headerCellColors]}>
-                <GridText style={styles.bold}>{height.id}</GridText>
-              </View>
               <View style={[styles.heightCell, headerCellColors]}>
-                <GridText style={[styles.bold, styles.centered]}>
-                  {stripHeightUnit(translateField(height.label))}
+                <GridText style={styles.code}>{height.id}</GridText>
+                <GridText
+                  color="textSecondary"
+                  style={styles.tiny}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {compactHeightRange(translateField(height.label), currentLang)}
                 </GridText>
               </View>
             </View>
@@ -573,23 +580,45 @@ function KuchlerMatrix({
                     style={[styles.headerCell, styles.headerRowCell, headerCellColors]}
                   >
                     <View style={styles.headerTop}>
-                      <GridText variant="smallBold">{lifeForm.id}</GridText>
+                      <GridText style={styles.code}>{lifeForm.id}</GridText>
                       {canExplain ? (
-                        <MaterialCommunityIcons name="information-outline" size={14} color={tokens.primarySoft} />
+                        <MaterialCommunityIcons name="information-outline" size={12} color={tokens.primarySoft} />
                       ) : null}
                     </View>
-                    <GridText color="textSecondary" style={styles.centered} numberOfLines={2}>
+                    <GridText
+                      color="textSecondary"
+                      style={[styles.tiny, styles.centered]}
+                      numberOfLines={3}
+                      android_hyphenationFrequency="normal"
+                    >
                       {name}
                     </GridText>
                   </Pressable>
                 );
               })}
-              <View style={[styles.headerCell, styles.headerRowCell, headerCellColors]}>
-                <GridText variant="smallBold">🍃</GridText>
-                <GridText color="textSecondary" style={styles.centered} numberOfLines={2}>
+              <Pressable
+                disabled={!onInfoPress}
+                accessibilityRole={onInfoPress ? "button" : undefined}
+                accessibilityLabel={
+                  onInfoPress ? `${t("common.info")}: ${t("survey.leafAdaptation")}` : undefined
+                }
+                onPress={() => onInfoPress?.(t("survey.leafAdaptationInfo"))}
+                style={[styles.headerCell, styles.headerRowCell, headerCellColors]}
+              >
+                {onInfoPress ? (
+                  <View style={styles.headerTop}>
+                    <MaterialCommunityIcons name="information-outline" size={12} color={tokens.primarySoft} />
+                  </View>
+                ) : null}
+                <GridText
+                  color="textSecondary"
+                  style={[styles.tiny, styles.centered]}
+                  numberOfLines={3}
+                  android_hyphenationFrequency="normal"
+                >
                   {t("survey.leafAdaptation")}
                 </GridText>
-              </View>
+              </Pressable>
             </View>
 
             {/* Data Rows */}
@@ -624,7 +653,10 @@ function KuchlerMatrix({
       </View>
 
       <AppText variant="small" color="textSecondary" style={styles.centered}>
-        💡 {t("survey.longPressToClear")} | {t("survey.tapLeafColumn")}
+        <AppText variant="smallBold" color="textSecondary">
+          {t("survey.tipLabel")}
+        </AppText>{" "}
+        {t("survey.longPressToClear")} | {t("survey.tapLeafColumn")}
       </AppText>
 
       {/* Vegetation classification (Nomos standard or custom) - part of this
@@ -733,10 +765,11 @@ export default React.memo(KuchlerMatrix);
 
 const styles = StyleSheet.create({
   container: { gap: spacing.two },
-  formulaCard: { paddingVertical: spacing.two, gap: spacing.half },
-  formula: { fontWeight: "700" },
+  formulaCard: { paddingVertical: spacing.two },
+  formulaRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.two },
+  formula: { flex: 1, fontWeight: "700" },
   tableWrapper: { flexDirection: "row", marginHorizontal: -spacing.three },
-  stickyColumns: {
+  stickyColumn: {
     zIndex: 10,
     elevation: 4,
     shadowOffset: { width: 2, height: 0 },
@@ -747,24 +780,16 @@ const styles = StyleSheet.create({
   tableRow: { flexDirection: "row", borderBottomWidth: 1 },
   headerCell: {
     width: CELL_WIDTH,
-    padding: spacing.half,
+    paddingHorizontal: spacing.half,
     borderRightWidth: 1,
     justifyContent: "center",
     alignItems: "center",
   },
   headerRowCell: { height: HEADER_HEIGHT },
   headerTop: { flexDirection: "row", alignItems: "center", gap: spacing.one },
-  heightNumberCell: {
-    width: 26,
-    height: ROW_HEIGHT,
-    borderRightWidth: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   heightCell: {
-    width: 56,
+    width: STICKY_WIDTH,
     height: ROW_HEIGHT,
-    padding: spacing.half,
     borderRightWidth: 1,
     justifyContent: "center",
     alignItems: "center",
@@ -784,8 +809,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  cellValue: { fontWeight: "700" },
-  bold: { fontWeight: "700" },
+  // The line heights of the value and of the text under it fit a filled cell.
+  cellValue: { fontWeight: "700", lineHeight: 18 },
+  code: { fontWeight: "700", lineHeight: 14 },
+  // 10 is an exception to the smallest size, for this matrix only.
+  tiny: { fontSize: 10, lineHeight: 12 },
+  heightTitle: { fontWeight: "700", textAlign: "center" },
   centered: { textAlign: "center" },
   usage: { gap: spacing.one },
   usageRow: { flexDirection: "row", justifyContent: "space-between" },

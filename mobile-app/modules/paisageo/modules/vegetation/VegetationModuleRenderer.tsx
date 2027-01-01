@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { StyleSheet } from "react-native";
+import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { spacing } from "@/constants/tokens";
@@ -181,10 +182,11 @@ export const VegetationModuleRenderer = React.memo(function VegetationModuleRend
   const activeFlagsCount = data.context_flags?.length ?? 0;
 
   return (
-    <Card
-      title={VEGETATION_STRUCTURE_SECTION_TITLE[language] ?? VEGETATION_STRUCTURE_SECTION_TITLE["pt"]}
-      style={styles.card}
-    >
+    <Card style={styles.card}>
+        {/* Smaller than the other card titles, to leave room for the matrix. */}
+        <AppText style={styles.title}>
+          {VEGETATION_STRUCTURE_SECTION_TITLE[language] ?? VEGETATION_STRUCTURE_SECTION_TITLE["pt"]}
+        </AppText>
         <KuchlerMatrix
           config={KUCHLER_CONFIG}
           value={kuchlerValue}
@@ -234,4 +236,5 @@ export const VegetationModuleRenderer = React.memo(function VegetationModuleRend
 
 const styles = StyleSheet.create({
   card: { marginBottom: spacing.four, gap: spacing.three },
+  title: { fontWeight: "600" },
 });

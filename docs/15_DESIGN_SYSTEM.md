@@ -99,7 +99,7 @@ System font, as today. No font files are added. Every text style comes from one 
 | `default` | 16 / 24 | 500 | Body text, list names, typed text |
 | `small` | 14 / 20 | 500 | Labels, captions, chips, errors |
 | `smallBold` | 14 / 20 | 700 | Button labels, highlighted values |
-| `caption` | 12 / 16 | 500 | Dense grids (Küchler matrix), section descriptions and compact link buttons. Smallest size allowed |
+| `caption` | 12 / 16 | 500 | Dense grids (Küchler matrix), section descriptions and compact link buttons. Smallest size allowed, except for the 10 of the Küchler matrix (section 6) |
 
 Text is aligned left. Long paragraphs are justified, with the `justified` prop of the text component, which also hyphenates words on Android:
 
@@ -147,7 +147,7 @@ The "x" does not change what a tap outside or the Android back button do.
 
 Domain components keep their behavior and take the tokens: `KuchlerMatrix`, `SoilProfileInput`, `ImpactList`, `SpeciesInput`, `PhotoInput`, `AudioNotesInput`, `MapLegend`, `LayerMenu`, `ErrorBoundary`.
 
-The Küchler matrix is a fixed grid: life form columns 86, rows 56, header 72, height columns 26 and 56, text in `caption` allowed to grow up to 1.2 times with the system font. A filled cell has a `primaryContainer` fill and a 2 px `primarySoft` border.
+The Küchler matrix is a fixed grid: life form and leaf columns 62, rows 44, header 62, and one sticky column of 40 with the class number (12 bold) over its height range. Header: letter 12 bold, information icon 12 and name in up to three hyphenated lines. A filled cell has a `primaryContainer` fill, a 2 px `primarySoft` border, the value and one line under it. Text may grow up to 1.2 times with the system font (1.05 for the height title).\n\nSize 10 is an exception used only in this matrix: height ranges, height title, life form names and the line under a cell value. The height range is shown without unit or spaces, with the decimal separator of the language; stored values and the formula are unchanged. The title of the vegetation structure card is 16, to leave room for the matrix.
 
 ## 7. Behavior and wording
 

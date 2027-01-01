@@ -28,9 +28,9 @@ export const CONSERVATION_SECTION_DESC: LocalizedString = {
 };
 
 export const VEGETATION_STRUCTURE_SECTION_TITLE: LocalizedString = {
-  pt: "Estrutura da Vegetação (Kuchler, 1988)",
-  en: "Vegetation Structure (Kuchler, 1988)",
-  es: "Estructura de la Vegetación (Kuchler, 1988)",
+  pt: "Estrutura da Vegetação (Küchler, 1988)",
+  en: "Vegetation Structure (Küchler, 1988)",
+  es: "Estructura de la Vegetación (Küchler, 1988)",
   fr: "Structure de la Végétation (Küchler, 1988)",
 };
 
