@@ -101,6 +101,17 @@ System font, as today. No font files are added. Every text style comes from one 
 | `smallBold` | 14 / 20 | 700 | Button labels, highlighted values |
 | `caption` | 12 / 16 | 500 | Dense grids (Küchler matrix), section descriptions and compact link buttons. Smallest size allowed, except for the 10 of the Küchler matrix (section 6) |
 
+**Reading density.** The point details screen is only read and uses tighter sizes, set by a context the screen provides (`ReadingDensityContext`), so the read-only views of the modules and of custom protocols take them too:
+
+| Style | Size / line in this density |
+|---|---|
+| `subtitle` (card titles, landscape and physiognomy names) | 16 / 22 |
+| `default`, `small` | 13 / 18 |
+| `smallBold` | 13 / 18, bold |
+| `caption` (group subtitles and the labels of the two names) | 12 / 16, unchanged |
+
+Row labels are `textSecondary` and values bold. Card padding is 12 and the space between rows 4; boxes inside cards follow. Buttons and modal sheets turn the density off, and icons keep their 48 touch area. Size 13 is used only in this density.
+
 Text is aligned left. Long paragraphs are justified, with the `justified` prop of the text component, which also hyphenates words on Android:
 
 - information bubbles;

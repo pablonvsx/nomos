@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useContext } from "react";
 import { StyleSheet, Text, type TextProps } from "react-native";
 
-import { typography, type ThemeTokens } from "@/constants/tokens";
+import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
+import { type ThemeTokens, type typography } from "@/constants/tokens";
+import { textStyle } from "@/core/ui/text-style";
 import { useTokens } from "@/hooks/use-tokens";
 
 export type AppTextProps = TextProps & {
@@ -21,12 +23,18 @@ export function AppText({
   ...rest
 }: AppTextProps) {
   const tokens = useTokens();
+  const reading = useContext(ReadingDensityContext);
 
   return (
     <Text
       android_hyphenationFrequency={justified ? "normal" : undefined}
       {...rest}
-      style={[typography[variant], { color: tokens[color] }, justified && styles.justified, style]}
+      style={[
+        textStyle(variant, reading),
+        { color: tokens[color] },
+        justified && styles.justified,
+        style,
+      ]}
     />
   );
 }

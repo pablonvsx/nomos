@@ -4,8 +4,17 @@ import { Pressable, StyleSheet, View, type ViewProps } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import type { IconName } from "@/components/ui/Button";
 import { GridCellContext } from "@/components/ui/GridCellContext";
+import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { IconAction } from "@/components/ui/IconAction";
-import { borderWidth, opacity, radius, size, spacing, typography } from "@/constants/tokens";
+import {
+  borderWidth,
+  opacity,
+  radius,
+  readingDensity,
+  size,
+  spacing,
+  typography,
+} from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 
 export type CardProps = ViewProps & {
@@ -23,11 +32,13 @@ export type CardProps = ViewProps & {
 export function Card({ title, info, action, onPress, selected, style, children, ...rest }: CardProps) {
   const tokens = useTokens();
   const cell = useContext(GridCellContext);
+  const reading = useContext(ReadingDensityContext);
   const option = selected !== undefined;
   const titleButton = info ? { icon: "information-outline" as const, ...info } : action;
 
   const look = [
     styles.card,
+    reading && styles.reading,
     { backgroundColor: tokens.surface, borderColor: selected ? tokens.primary : tokens.border },
     selected && styles.selected,
     cell,
@@ -77,6 +88,10 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.three,
     gap: spacing.two,
+  },
+  reading: {
+    padding: readingDensity.cardPadding,
+    gap: readingDensity.gap,
   },
   titleRow: {
     flexDirection: "row",

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 import { FieldFocusContext } from "@/components/ui/FieldFocusContext";
 import { IconAction } from "@/components/ui/IconAction";
+import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { maxWidth, radius, size, spacing, typography } from "@/constants/tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useScrollToInput } from "@/hooks/use-scroll-to-input";
@@ -53,68 +54,71 @@ export function ModalSheet({
 
   return (
     <Portal>
-      <Modal
-        visible={visible}
-        onDismiss={onDismiss}
-        dismissable={dismissable}
-        contentContainerStyle={styles.modal}
-      >
-        {/* Paper's Modal keeps the top inset as a margin, outside this view. */}
-        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top} style={styles.fill}>
-          <View style={styles.container}>
-            {/* The content covers Paper's backdrop, so the tap outside is handled here. */}
-            <Pressable
-              accessible={false}
-              onPress={dismissable ? onDismiss : undefined}
-              style={StyleSheet.absoluteFill}
-            />
-            <View
-              style={[
-                styles.sheet,
-                {
-                  maxHeight: height * 0.85,
-                  backgroundColor: tokens.surface,
-                  borderColor: tokens.border,
-                },
-              ]}
-            >
-              {close ? (
-                <View style={styles.header}>
-                  <AppText variant="subtitle" style={styles.title}>
-                    {title}
-                  </AppText>
-                  <IconAction
-                    icon="close"
-                    iconSize={CLOSE_ICON}
-                    color="textSecondary"
-                    accessibilityLabel={t("common.close")}
-                    onPress={close.onPress}
-                    disabled={close.disabled}
-                    style={styles.close}
-                  />
-                </View>
-              ) : (
-                <AppText variant="subtitle">{title}</AppText>
-              )}
-              {scrollable ? (
-                <FieldFocusContext.Provider value={handleFocus}>
-                  <ScrollView
-                    ref={scrollViewRef}
-                    keyboardShouldPersistTaps="handled"
-                    style={styles.body}
-                    contentContainerStyle={styles.bodyContent}
-                  >
-                    {children}
-                  </ScrollView>
-                </FieldFocusContext.Provider>
-              ) : (
-                <View style={[styles.body, styles.bodyContent]}>{children}</View>
-              )}
-              {footer}
+      {/* A sheet keeps the usual sizes, whatever the screen it opens from. */}
+      <ReadingDensityContext.Provider value={false}>
+        <Modal
+          visible={visible}
+          onDismiss={onDismiss}
+          dismissable={dismissable}
+          contentContainerStyle={styles.modal}
+        >
+          {/* Paper's Modal keeps the top inset as a margin, outside this view. */}
+          <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top} style={styles.fill}>
+            <View style={styles.container}>
+              {/* The content covers Paper's backdrop, so the tap outside is handled here. */}
+              <Pressable
+                accessible={false}
+                onPress={dismissable ? onDismiss : undefined}
+                style={StyleSheet.absoluteFill}
+              />
+              <View
+                style={[
+                  styles.sheet,
+                  {
+                    maxHeight: height * 0.85,
+                    backgroundColor: tokens.surface,
+                    borderColor: tokens.border,
+                  },
+                ]}
+              >
+                {close ? (
+                  <View style={styles.header}>
+                    <AppText variant="subtitle" style={styles.title}>
+                      {title}
+                    </AppText>
+                    <IconAction
+                      icon="close"
+                      iconSize={CLOSE_ICON}
+                      color="textSecondary"
+                      accessibilityLabel={t("common.close")}
+                      onPress={close.onPress}
+                      disabled={close.disabled}
+                      style={styles.close}
+                    />
+                  </View>
+                ) : (
+                  <AppText variant="subtitle">{title}</AppText>
+                )}
+                {scrollable ? (
+                  <FieldFocusContext.Provider value={handleFocus}>
+                    <ScrollView
+                      ref={scrollViewRef}
+                      keyboardShouldPersistTaps="handled"
+                      style={styles.body}
+                      contentContainerStyle={styles.bodyContent}
+                    >
+                      {children}
+                    </ScrollView>
+                  </FieldFocusContext.Provider>
+                ) : (
+                  <View style={[styles.body, styles.bodyContent]}>{children}</View>
+                )}
+                {footer}
+              </View>
             </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+          </KeyboardAvoidingView>
+        </Modal>
+      </ReadingDensityContext.Provider>
     </Portal>
   );
 }

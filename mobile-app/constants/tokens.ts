@@ -113,6 +113,18 @@ export const typography = {
   caption: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
 } as const;
 
+/** The tighter sizes of a screen that is only read (design system, section 4). */
+export const readingDensity = {
+  typography: {
+    subtitle: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
+    default: { fontSize: 13, lineHeight: 18, fontWeight: "500" },
+    small: { fontSize: 13, lineHeight: 18, fontWeight: "500" },
+    smallBold: { fontSize: 13, lineHeight: 18, fontWeight: "700" },
+  },
+  cardPadding: 12,
+  gap: spacing.one,
+} as const;
+
 /** Minimum heights of touch targets. */
 export const size = {
   control: 48,

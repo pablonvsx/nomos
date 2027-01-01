@@ -3,7 +3,7 @@ import { View, StyleSheet } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { StatRow } from "@/components/ui/StatRow";
-import { radius, spacing } from "@/constants/tokens";
+import { radius, readingDensity, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useProtocolTranslations } from "@/hooks/use-protocol-translations";
@@ -47,7 +47,7 @@ export function GeoecologicalConstraintsModuleReadOnlyRenderer({ value }: Module
   );
 
   const subtitle = (title: string) => (
-    <AppText variant="smallBold" color="primarySoft" style={styles.subtitle}>
+    <AppText variant="caption" color="primarySoft" style={styles.subtitle}>
       {title}
     </AppText>
   );
@@ -163,6 +163,6 @@ export function GeoecologicalConstraintsModuleReadOnlyRenderer({ value }: Module
 }
 
 const styles = StyleSheet.create({
-  subtitle: { marginTop: spacing.two },
-  layer: { borderRadius: radius.small, padding: spacing.three, gap: spacing.two },
+  subtitle: { marginTop: spacing.two, fontWeight: "700" },
+  layer: { borderRadius: radius.small, padding: readingDensity.cardPadding, gap: readingDensity.gap },
 });
