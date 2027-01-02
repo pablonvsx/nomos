@@ -2,7 +2,7 @@
 // Paisageo / official protocol project details screen
 import { loadMediaLabelIndex } from "@/core/project-sharing/module-media";
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import { View, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable, useWindowDimensions } from "react-native";
 import { ActivityIndicator, FAB } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
@@ -20,10 +20,11 @@ import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { ResponsiveList } from "@/components/ui/ResponsiveList";
-import { gridRowStyle } from "@/core/ui/grid";
+import { gridRowStyle, pairFitsInCard } from "@/core/ui/grid";
+import { useColumns } from "@/hooks/use-window-class";
 import { ChipGroup } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Button, type IconName } from "@/components/ui/Button";
+import type { IconName } from "@/components/ui/Button";
 import { IconAction } from "@/components/ui/IconAction";
 import { ListRow } from "@/components/ui/ListRow";
 import { ModalFooter } from "@/components/ui/ModalFooter";
@@ -143,6 +144,8 @@ function buildProjectRef(project: Project): ProjectRef {
 function UnifiedProjectDetailsScreen() {
   const router = useRouter();
   const tokens = useTokens();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const layersSideBySide = pairFitsInCard(windowWidth, useColumns(), fontScale);
   const { isDarkMode } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { confirm, alert } = useAlertDialog();
@@ -1142,14 +1145,14 @@ function UnifiedProjectDetailsScreen() {
   ) => {
     const content = (action: React.ReactNode) => (
       <>
-        <View style={styles.layerTop}>
-          <MaterialCommunityIcons name={icon} size={24} color={tokens.textSecondary} />
-          {action}
+        <MaterialCommunityIcons name={icon} size={18} color={tokens.textSecondary} />
+        <View style={styles.layerText}>
+          <AppText variant="smallBold">{title}</AppText>
+          <AppText variant="micro" color={added ? "primarySoft" : "textSecondary"}>
+            {added ? t("projectView.added") : t("projectView.notAdded")}
+          </AppText>
         </View>
-        <AppText variant="smallBold">{title}</AppText>
-        <AppText variant="caption" color={added ? "primarySoft" : "textSecondary"}>
-          {added ? t("projectView.added") : t("projectView.notAdded")}
-        </AppText>
+        {action}
       </>
     );
 
@@ -1162,8 +1165,10 @@ function UnifiedProjectDetailsScreen() {
             <IconAction
               icon="delete"
               color="danger"
+              iconSize={18}
               accessibilityLabel={`${t("common.remove")}: ${title}`}
               onPress={onRemove}
+              style={styles.layerDelete}
             />,
           )}
         </View>
@@ -1181,14 +1186,12 @@ function UnifiedProjectDetailsScreen() {
           pressed && { opacity: opacity.pressed },
         ]}
       >
-        {content(
-          <View style={styles.layerAction}>
-            <MaterialCommunityIcons name="plus" size={20} color={tokens.primarySoft} />
-          </View>,
-        )}
+        {content(<MaterialCommunityIcons name="plus" size={18} color={tokens.primarySoft} />)}
       </Pressable>
     );
   };
+
+  const nothingOnMap = !project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0;
 
   const handleClassificationTypeChange = (type: "standard" | "custom") => {
     if (type === "standard") {
@@ -1249,8 +1252,16 @@ function UnifiedProjectDetailsScreen() {
           )}
 
           {/* Map Visualization */}
-          <Card title={t("projectView.visualization")}>
-            <View style={styles.layers}>
+          <Card
+            title={t("projectView.visualization")}
+            action={{
+              icon: "map",
+              accessibilityLabel: t("projectView.viewOnMap"),
+              onPress: handleViewMap,
+              disabled: nothingOnMap,
+            }}
+          >
+            <View style={[styles.layers, layersSideBySide && styles.layersSideBySide]}>
               {renderLayerBlock(
                 "map-outline",
                 t("projectView.previousMapping"),
@@ -1266,13 +1277,6 @@ function UnifiedProjectDetailsScreen() {
                 handleRemoveFieldRoute,
               )}
             </View>
-            <Button
-              label={t("projectView.viewOnMap")}
-              icon="map"
-              onPress={handleViewMap}
-              disabled={!project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0}
-              style={styles.viewOnMap}
-            />
           </Card>
 
           {/* Vegetation Classification — shown whenever the project's active modules include "vegetation" */}
@@ -1689,18 +1693,26 @@ const styles = StyleSheet.create({
   countRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
   box: { borderRadius: radius.small, padding: readingDensity.cardPadding },
   separator: { height: StyleSheet.hairlineWidth },
-  layers: { flexDirection: "row", gap: spacing.two },
-  // The border is always there, so both blocks keep the same size when one is added.
+  // One under the other, or side by side where there is room. No wrapping row: it can
+  // leave empty space under the blocks.
+  layers: { gap: spacing.two },
+  layersSideBySide: { flexDirection: "row" },
+  // The border is always there, so a block keeps its size when its layer is added.
   layerBlock: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.one,
+    minHeight: size.control,
     borderRadius: radius.small,
     borderWidth: 1,
     borderColor: "transparent",
-    padding: readingDensity.cardPadding,
+    paddingHorizontal: 10,
   },
-  layerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  layerAction: { width: size.control, height: size.control, alignItems: "center", justifyContent: "center" },
-  viewOnMap: { marginTop: spacing.one },
+  layerText: { flexGrow: 1, flexShrink: 1 },
+  // The 48 of touch of the delete button takes the margin and the border of the block.
+  layerDelete: { marginRight: -10, marginVertical: -1 },
   pointNumber: {
     minWidth: size.badge,
     height: size.badge,

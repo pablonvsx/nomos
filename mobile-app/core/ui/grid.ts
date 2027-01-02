@@ -1,7 +1,7 @@
 // The two columns of wide windows (design system, section 8.2). Pure, so the
 // layout rules are testable under plain Node.
 
-import { maxWidth, spacing } from "@/constants/tokens";
+import { maxWidth, readingDensity, spacing } from "@/constants/tokens";
 import type { WindowClass } from "@/core/ui/window-class";
 
 export type Columns = 1 | 2;
@@ -35,6 +35,18 @@ export function gridCardWidth(windowWidth: number, columns: Columns): number {
   const limit = columns === 2 ? maxWidth.grid : maxWidth.screen;
   const row = Math.min(windowWidth, limit) - 2 * spacing.three;
   return columns === 2 ? row * CELL_FRACTION : row;
+}
+
+/** Room that two small blocks need side by side, at the normal font size. */
+const PAIR_MIN_WIDTH = 300;
+
+/**
+ * Whether two small blocks inside a card of a dense screen go side by side, or one under
+ * the other. Decided before the layout: a row that wraps can leave empty space under it.
+ */
+export function pairFitsInCard(windowWidth: number, columns: Columns, fontScale: number): boolean {
+  const inner = gridCardWidth(windowWidth, columns) - 2 * readingDensity.cardPadding;
+  return inner >= PAIR_MIN_WIDTH * fontScale;
 }
 
 /**
