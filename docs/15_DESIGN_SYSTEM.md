@@ -84,7 +84,7 @@ All text pairs in 2.1 and 2.2 are at or above 4.5:1 on the three surfaces.
 |---|---|
 | Radius | `small` 12, `button` 14, `card` 20, `full` 999 |
 | Spacing | `half` 2, `one` 4, `two` 8, `three` 16, `four` 24, `five` 32, `six` 64 |
-| Border | hairline; 1 px on an impact magnitude tag and on an added map layer; 2 px on a selected option |
+| Border | hairline; 1 px on an impact magnitude tag and on a highlighted `IconBlock`; 2 px on a selected option |
 | Elevation | none. Exception: buttons floating over the map keep a shadow to stay visible |
 | Touch targets | buttons and fields 48, marking buttons 44, chips 40; a segmented control is 52 high |
 
@@ -103,7 +103,7 @@ System font, as today. No font files are added. Every text style comes from one 
 | `small` | 14 / 20 | 500 | Labels, captions, chips, errors |
 | `smallBold` | 14 / 20 | 700 | Button labels, highlighted values |
 | `caption` | 12 / 16 | 500 | Dense grids (Küchler matrix), section descriptions and compact link buttons. Smallest size allowed, except for `micro` and the 10 of the Küchler matrix (section 6) |
-| `micro` | 11 / 14 | 500 | Only the state under the name of a map layer block |
+| `micro` | 11 / 14 | 500 | Only the state under the name of an `IconBlock` |
 
 **Reading density.** The two details screens (survey point and project) are mostly read, and the Settings screen is scanned; they use tighter sizes, set by a context each screen provides (`ReadingDensityContext`), so the components inside them, the read-only views of the modules and of custom protocols included, take them too:
 
@@ -148,7 +148,7 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `SettingsRow` | `ListRow` with its icon on a 32 square (`surfaceRaised`, radius 10), a short value at the end of the title line, a `caption` description and a chevron on what opens something (`open-in-new` on a link that leaves the app); a line between rows | Rows of the Settings screen |
 | `ListRow` | At least 48 high: icon in `textSecondary`, title in `default` (italic for scientific names), description in `small` `textSecondary`, element on the right. An element of the screen's own may take the place of the icon (the 28 round point number, `primaryContainer`), and a `caption` text may end the title line (the date of a point), going below when it does not fit. A checked row works as a radio option. In forms, a radio or checkbox mark at the start shows also while unchecked. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
 | `StatRow` | Label left in `textSecondary`, value right in `smallBold`. Where they do not fit side by side, the value goes to the next line, still at the right, so a label is never broken inside a word | Detail screens |
-| Map layer blocks | The map card of the project details, whose title ends in the card action that opens the map (a bare icon, disabled at 0.4 while there is nothing to show). Two blocks (`surfaceRaised`, radius 12, at least 48 high, 10 at the sides): 18 icon, name over state (`micro`), and a "+" or a delete action at the end. While the layer is missing the whole block adds it; once added it has a `primarySoft` border and state. The two are always side by side; where room is short the texts wrap and the blocks grow, and no text is cut | The layer rows of the project details |
+| `IconBlock`, `IconBlocks` | Two small blocks side by side (`surfaceRaised`, radius 12, at least 48 high, 10 at the sides): 18 icon, name over state (`micro`) and, at the end, an icon, a bare action in a 48 touch area or the mark of a choice. Highlighted (there, or chosen): `primarySoft` border and state. As a single choice each block is a radio button, and its label reads the whole text. A state may be kept on one line, cut with an ellipsis, without widening its block. Disabled at 0.4. Where room is short the texts wrap and the blocks grow | The layer rows of the map card (a block adds its layer; once added it has a delete action) and the chips of the vegetation classification card, whose title ends in the card action |
 | `ProgressBar` | Height 8, round, `surfaceRaised` track, `primary` fill, `warning` or `danger` as a limit gets close | Paper `ProgressBar` |
 | `EmptyState` | Optional `subtitle` title and one sentence in `textSecondary` saying what to do | Empty lists |
 | `MapButton` | Round, 48, `surface`, `primary` icon, with a shadow (section 3); the two jump buttons of long forms use it too | Floating `IconButton` over the maps and `ScrollJumpButtons` |

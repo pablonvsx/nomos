@@ -14,6 +14,7 @@ import {
 } from "@/db/queries/vegetation-classifications";
 import { VegetationClassification } from "@/types/database";
 import { useI18n } from "@/contexts/i18n-context";
+import { countLabel } from "@/core/ui/count";
 import { useTokens } from "@/hooks/use-tokens";
 
 interface VegetationClassificationPickerProps {
@@ -112,7 +113,7 @@ export default function VegetationClassificationPicker({
             <ListRow
               key={item.id}
               title={item.name}
-              description={`${item.classes.length} ${t("vegetationClassification.classes")}`}
+              description={countLabel(item.classes.length, t("vegetationClassification.classSingular"), t("vegetationClassification.classes"))}
               indicator="radio"
               checked={selectedClassificationId === item.id}
               onPress={() => setSelectedClassificationId(item.id)}

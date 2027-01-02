@@ -15,6 +15,7 @@ import {
   deleteVegetationClassification,
 } from "@/db/queries/vegetation-classifications";
 import { useI18n } from "@/contexts/i18n-context";
+import { countLabel } from "@/core/ui/count";
 import { useAlertDialog, withDialogScope } from "@/hooks/use-dialog";
 import { useTokens } from "@/hooks/use-tokens";
 import VegetationClassesModal from "./VegetationClassesModal";
@@ -118,7 +119,7 @@ function VegetationClassificationsManagementModal({
               <View style={styles.info}>
                 <AppText variant="smallBold">{item.name}</AppText>
                 <AppText variant="small" color="textSecondary">
-                  {item.classes.length} {t("vegetationClassification.classes")}
+                  {countLabel(item.classes.length, t("vegetationClassification.classSingular"), t("vegetationClassification.classes"))}
                 </AppText>
               </View>
               <IconAction

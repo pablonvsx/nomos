@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/Card";
 import { Chip, ChipGroup, MultiChipGroup, RemovableChip } from "@/components/ui/Chip";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { IconBlock, IconBlocks } from "@/components/ui/IconBlock";
 import { ListRow } from "@/components/ui/ListRow";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
@@ -288,6 +289,30 @@ function Gallery() {
         >
           <AppText>{t("gallery.cardBody")}</AppText>
         </CollapsibleSection>
+      </Card>
+
+      <Card title="IconBlock">
+        <IconBlocks>
+          <IconBlock icon="map-outline" title={t("gallery.optionA")} state={t("gallery.chipOff")} endIcon="plus" onPress={noop} />
+          <IconBlock
+            icon="routes"
+            title={t("gallery.optionB")}
+            state={t("gallery.chipOn")}
+            highlighted
+            action={{ icon: "delete", color: "danger", accessibilityLabel: t("gallery.deleteLabel"), onPress: noop }}
+          />
+        </IconBlocks>
+        <IconBlocks accessibilityLabel={t("gallery.required")}>
+          <IconBlock
+            icon="leaf"
+            title={t("gallery.optionA")}
+            state={t("gallery.longValue")}
+            stateOneLine
+            checked={single === "a"}
+            onPress={() => setSingle("a")}
+          />
+          <IconBlock icon="tune" title={t("gallery.optionB")} state={t("gallery.disabled")} checked={false} disabled onPress={noop} />
+        </IconBlocks>
       </Card>
 
       <Card title="ListRow">

@@ -2,7 +2,7 @@
 // Paisageo / official protocol project details screen
 import { loadMediaLabelIndex } from "@/core/project-sharing/module-media";
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import { View, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { ActivityIndicator, FAB } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
@@ -21,9 +21,10 @@ import { Card } from "@/components/ui/Card";
 import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { ResponsiveList } from "@/components/ui/ResponsiveList";
 import { gridRowStyle } from "@/core/ui/grid";
-import { ChipGroup } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { IconName } from "@/components/ui/Button";
+import { IconBlock, IconBlocks } from "@/components/ui/IconBlock";
+import { countLabel } from "@/core/ui/count";
 import { IconAction } from "@/components/ui/IconAction";
 import { ListRow } from "@/components/ui/ListRow";
 import { ModalFooter } from "@/components/ui/ModalFooter";
@@ -31,7 +32,7 @@ import { ModalSheet } from "@/components/ui/ModalSheet";
 import { Screen } from "@/components/ui/Screen";
 import { StatRow } from "@/components/ui/StatRow";
 import { TextField } from "@/components/ui/TextField";
-import { opacity, radius, readingDensity, size, spacing } from "@/constants/tokens";
+import { radius, size, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 import { useTheme } from "@/contexts/theme-context";
 import { closeModalThenShow } from "@/core/ui/close-then-show";
@@ -1139,56 +1140,41 @@ function UnifiedProjectDetailsScreen() {
     added: boolean,
     onAdd: () => void,
     onRemove: () => void,
-  ) => {
-    const content = (action: React.ReactNode) => (
-      <>
-        <MaterialCommunityIcons name={icon} size={18} color={tokens.textSecondary} />
-        <View style={styles.layerText}>
-          <AppText variant="smallBold">{title}</AppText>
-          <AppText variant="micro" color={added ? "primarySoft" : "textSecondary"}>
-            {added ? t("projectView.added") : t("projectView.notAdded")}
-          </AppText>
-        </View>
-        {action}
-      </>
-    );
-
-    if (added) {
-      return (
-        <View
-          style={[styles.layerBlock, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.primarySoft }]}
-        >
-          {content(
-            <IconAction
-              icon="delete"
-              color="danger"
-              iconSize={18}
-              accessibilityLabel={`${t("common.remove")}: ${title}`}
-              onPress={onRemove}
-              style={styles.layerDelete}
-            />,
-          )}
-        </View>
-      );
-    }
-
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${t("common.add")}: ${title}`}
-        onPress={onAdd}
-        style={({ pressed }) => [
-          styles.layerBlock,
-          { backgroundColor: tokens.surfaceRaised },
-          pressed && { opacity: opacity.pressed },
-        ]}
-      >
-        {content(<MaterialCommunityIcons name="plus" size={18} color={tokens.primarySoft} />)}
-      </Pressable>
-    );
-  };
+  ) => (
+    <IconBlock
+      icon={icon}
+      title={title}
+      state={added ? t("projectView.added") : t("projectView.notAdded")}
+      highlighted={added}
+      endIcon={added ? undefined : "plus"}
+      action={
+        added
+          ? {
+              icon: "delete",
+              color: "danger",
+              accessibilityLabel: `${t("common.remove")}: ${title}`,
+              onPress: onRemove,
+            }
+          : undefined
+      }
+      onPress={added ? undefined : onAdd}
+      accessibilityLabel={added ? undefined : `${t("common.add")}: ${title}`}
+    />
+  );
 
   const nothingOnMap = !project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0;
+
+  // What the block of the custom classification says under its name.
+  const customClassificationState =
+    customVegClassifications.length === 0
+      ? t("vegetationClassification.notCreated")
+      : vegClassificationType === "custom" && activeVegClassification
+        ? `${activeVegClassification.name} · ${countLabel(
+            activeVegClassification.classes.length,
+            t("vegetationClassification.classSingular"),
+            t("vegetationClassification.classes"),
+          )}`
+        : t("vegetationClassification.available");
 
   const handleClassificationTypeChange = (type: "standard" | "custom") => {
     if (type === "standard") {
@@ -1258,7 +1244,7 @@ function UnifiedProjectDetailsScreen() {
               disabled: nothingOnMap,
             }}
           >
-            <View style={styles.layers}>
+            <IconBlocks>
               {renderLayerBlock(
                 "map-outline",
                 t("projectView.previousMapping"),
@@ -1273,7 +1259,7 @@ function UnifiedProjectDetailsScreen() {
                 handleAddFieldRoute,
                 handleRemoveFieldRoute,
               )}
-            </View>
+            </IconBlocks>
           </Card>
 
           {/* Vegetation Classification — shown whenever the project's active modules include "vegetation" */}
@@ -1286,29 +1272,24 @@ function UnifiedProjectDetailsScreen() {
                 onPress: () => setVegClassesModalVisible(true),
               }}
             >
-              <ChipGroup<"standard" | "custom">
-                options={[
-                  { value: "standard", label: t("vegetationClassification.standardClassification") },
-                  {
-                    value: "custom",
-                    label: t("vegetationClassification.customClassification"),
-                    disabled: customVegClassifications.length === 0,
-                  },
-                ]}
-                value={vegClassificationType}
-                onChange={handleClassificationTypeChange}
-              />
-
-              {/* Show active custom classification if applied */}
-              {vegClassificationType === "custom" && activeVegClassification && (
-                <View style={[styles.box, { backgroundColor: tokens.surfaceRaised }]}>
-                  <StatRow
-                    label={t("vegetationClassification.activeClassification")}
-                    value={activeVegClassification.name}
-                    detail={`${activeVegClassification.classes.length} ${t("vegetationClassification.classes")}`}
-                  />
-                </View>
-              )}
+              <IconBlocks accessibilityLabel={t("vegetationClassification.vegetationData")}>
+                <IconBlock
+                  icon="leaf"
+                  title={t("vegetationClassification.standardClassification")}
+                  state="Nomos"
+                  checked={vegClassificationType === "standard"}
+                  onPress={() => handleClassificationTypeChange("standard")}
+                />
+                <IconBlock
+                  icon="tune"
+                  title={t("vegetationClassification.customClassification")}
+                  state={customClassificationState}
+                  stateOneLine
+                  checked={vegClassificationType === "custom"}
+                  disabled={customVegClassifications.length === 0}
+                  onPress={() => handleClassificationTypeChange("custom")}
+                />
+              </IconBlocks>
             </Card>
           )}
 
@@ -1685,27 +1666,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   rowEnd: { flexDirection: "row", alignItems: "center" },
   countRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
-  box: { borderRadius: radius.small, padding: readingDensity.cardPadding },
   separator: { height: StyleSheet.hairlineWidth },
-  // Always side by side: where room is short, the texts wrap and the blocks grow. No
-  // wrapping row: it can leave empty space under the blocks.
-  layers: { flexDirection: "row", gap: spacing.two },
-  // The border is always there, so a block keeps its size when its layer is added.
-  layerBlock: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.one,
-    minHeight: size.control,
-    borderRadius: radius.small,
-    borderWidth: 1,
-    borderColor: "transparent",
-    paddingHorizontal: 10,
-  },
-  layerText: { flexGrow: 1, flexShrink: 1 },
-  // The 48 of touch of the delete button takes the margin and the border of the block.
-  layerDelete: { marginRight: -10, marginVertical: -1 },
   pointNumber: {
     minWidth: size.badge,
     height: size.badge,
