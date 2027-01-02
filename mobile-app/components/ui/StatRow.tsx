@@ -31,19 +31,23 @@ export function StatRow({ label, value, detail }: StatRowProps) {
   );
 }
 
+// Where label and value do not fit side by side, the value goes to the next line, so the
+// label is never broken inside a word.
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
     alignItems: "flex-start",
-    gap: spacing.three,
+    columnGap: spacing.three,
+    rowGap: spacing.half,
   },
   label: {
     flexShrink: 1,
   },
   value: {
-    alignItems: "flex-end",
+    flexGrow: 1,
     flexShrink: 1,
+    alignItems: "flex-end",
   },
   right: {
     textAlign: "right",

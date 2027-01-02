@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { View, StyleSheet, Pressable } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { AppText } from "@/components/ui/AppText";
+import type { IconName } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { opacity, radius, readingDensity, size, spacing } from "@/constants/tokens";
+import { opacity, radius, readingDensity, size, spacing, type ThemeTokens } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 import { useI18n } from "@/contexts/i18n-context";
 import { useProtocolTranslations } from "@/hooks/use-protocol-translations";
@@ -12,31 +13,28 @@ import type { ModuleReadOnlyRendererProps } from "@/modules/generic/module-read-
 import type { ImpactsModuleData } from "./serde";
 import { IMPACTS_FIELD_CONFIG } from "./impact-types-config";
 
-// Thin 3-segment fill bar: filled segments use the primary color and empty
-// ones the border color, so the level reads visually without introducing
-// semantic red/yellow/green colors.
-function ImpactLevelBar({ level }: { level: number }) {
-  const tokens = useTokens();
+const TYPE_ICON: Record<string, IconName> = {
+  pollution: "biohazard",
+  erosion: "landslide",
+  invasive_species: "sprout",
+  fire: "fire",
+  frost: "snowflake",
+  mining: "pickaxe",
+  drought: "water-off",
+  overgrazing: "cow",
+  burial: "layers-triple",
+  vegetation_removal: "axe",
+};
 
-  return (
-    <View style={styles.levelBar}>
-      {[1, 2, 3].map((segment) => (
-        <View
-          key={segment}
-          style={[
-            styles.levelSegment,
-            { backgroundColor: segment <= level ? tokens.primary : tokens.border },
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
+const MAGNITUDE_COLOR: Record<string, keyof ThemeTokens> = {
+  occasional: "textSecondary",
+  common: "warning",
+  critical: "danger",
+};
 
-// Relocated as-is from app/(survey)/survey-point-details/[id].tsx (Fase 5 of
-// the plugin-architecture migration), then redesigned to be more visual:
-// tapping an impact reveals its magnitude description, and a thin 3-level
-// bar shows the magnitude at a glance next to the kept text label.
+// Read-only view of the impacts of a point: one block per impact, with its magnitude in a
+// colored tag. Tapping a block reveals the description of that magnitude; the observation
+// typed in the field is always visible.
 export function ImpactsModuleReadOnlyRenderer({ value }: ModuleReadOnlyRendererProps) {
   const tokens = useTokens();
   const { t } = useI18n();
@@ -67,7 +65,6 @@ export function ImpactsModuleReadOnlyRenderer({ value }: ModuleReadOnlyRendererP
       typeLabel: typeOption ? translateField(typeOption.label) : type,
       magnitudeLabel: magnitudeOption ? translateField(magnitudeOption) : displayValue(magnitude),
       magnitudeDesc: typeOption?.magnitude_desc?.[magIndex] ? translateField(typeOption.magnitude_desc[magIndex]) : null,
-      level: magIndex >= 0 ? magIndex + 1 : 0,
     };
   };
 
@@ -78,35 +75,44 @@ export function ImpactsModuleReadOnlyRenderer({ value }: ModuleReadOnlyRendererP
       ) : (
         <View style={styles.list}>
           {impactsData.impacts.map((impact, index) => {
-            const { typeLabel, magnitudeLabel, magnitudeDesc, level } = resolveImpact(impact.type, impact.magnitude);
+            const { typeLabel, magnitudeLabel, magnitudeDesc } = resolveImpact(impact.type, impact.magnitude);
+            const magnitudeColor = MAGNITUDE_COLOR[impact.magnitude] ?? "textSecondary";
             const expanded = expandedIndices.has(index);
             const hasDescription = Boolean(magnitudeDesc);
+            const hasText = (expanded && hasDescription) || Boolean(impact.details);
 
             return (
               <View
                 key={`impact-${index}`}
-                style={index > 0 ? [styles.separated, { borderTopColor: tokens.border }] : undefined}
+                style={[styles.block, hasText && styles.withText, { backgroundColor: tokens.surfaceRaised }]}
               >
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel={`${typeLabel}, ${t("surveyView.magnitude")}: ${magnitudeLabel}`}
                   accessibilityState={{ expanded }}
                   onPress={() => toggleExpanded(index)}
                   style={({ pressed }) => [styles.header, pressed && { opacity: opacity.pressed }]}
                 >
                   <MaterialCommunityIcons
-                    name={expanded ? "chevron-down" : "chevron-right"}
+                    name={TYPE_ICON[impact.type] ?? "alert-circle-outline"}
                     size={20}
                     color={tokens.primarySoft}
                   />
-                  <View style={styles.flex}>
-                    <AppText variant="smallBold">{typeLabel}</AppText>
-                    <View style={styles.magnitudeRow}>
-                      <AppText variant="small" color="textSecondary">
-                        {t("surveyView.magnitude")}: {magnitudeLabel}
+                  <View style={styles.heading}>
+                    <AppText variant="smallBold" style={styles.name}>
+                      {typeLabel}
+                    </AppText>
+                    <View style={[styles.tag, { borderColor: tokens[magnitudeColor] }]}>
+                      <AppText variant="caption" color={magnitudeColor}>
+                        {magnitudeLabel}
                       </AppText>
-                      <ImpactLevelBar level={level} />
                     </View>
                   </View>
+                  <MaterialCommunityIcons
+                    name={expanded ? "chevron-down" : "chevron-right"}
+                    size={20}
+                    color={tokens.textSecondary}
+                  />
                 </Pressable>
 
                 {expanded && hasDescription && (
@@ -131,12 +137,21 @@ export function ImpactsModuleReadOnlyRenderer({ value }: ModuleReadOnlyRendererP
 
 const styles = StyleSheet.create({
   list: { gap: readingDensity.gap },
-  flex: { flex: 1 },
-  separated: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: readingDensity.gap },
+  // The header's 48 of touch height is already the margin above and below a closed block.
+  block: { borderRadius: radius.small, paddingHorizontal: readingDensity.cardPadding },
+  withText: { paddingBottom: readingDensity.cardPadding },
   header: { minHeight: size.control, flexDirection: "row", alignItems: "center", gap: spacing.two },
-  magnitudeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.two },
-  levelBar: { flexDirection: "row", gap: spacing.half },
-  levelSegment: { width: spacing.three, height: spacing.one, borderRadius: radius.full },
-  // Aligned with the text of the header, past the chevron.
+  // Where name and tag do not fit on one line, the tag goes below.
+  heading: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: spacing.two,
+    rowGap: spacing.half,
+  },
+  name: { flexGrow: 1, flexShrink: 1 },
+  tag: { borderWidth: 1, borderRadius: radius.full, paddingHorizontal: spacing.two },
+  // Aligned with the name, past the icon of the type.
   indented: { marginLeft: 20 + spacing.two },
 });

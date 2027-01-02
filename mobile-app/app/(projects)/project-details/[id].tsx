@@ -2,7 +2,7 @@
 // Paisageo / official protocol project details screen
 import { loadMediaLabelIndex } from "@/core/project-sharing/module-media";
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Pressable } from "react-native";
 import { ActivityIndicator, FAB } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
@@ -23,14 +23,15 @@ import { ResponsiveList } from "@/components/ui/ResponsiveList";
 import { gridRowStyle } from "@/core/ui/grid";
 import { ChipGroup } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Button, type IconName } from "@/components/ui/Button";
 import { IconAction } from "@/components/ui/IconAction";
-import { ListRow, type ListRowProps } from "@/components/ui/ListRow";
+import { ListRow } from "@/components/ui/ListRow";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { Screen } from "@/components/ui/Screen";
 import { StatRow } from "@/components/ui/StatRow";
 import { TextField } from "@/components/ui/TextField";
-import { radius, readingDensity, spacing } from "@/constants/tokens";
+import { opacity, radius, readingDensity, size, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 import { useTheme } from "@/contexts/theme-context";
 import { closeModalThenShow } from "@/core/ui/close-then-show";
@@ -1063,16 +1064,30 @@ function UnifiedProjectDetailsScreen() {
 
     return (
       <ListRow
+        // The number is left out of the screen reader: the name already says it.
+        leading={
+          <View
+            style={[styles.pointNumber, { backgroundColor: tokens.primaryContainer }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <AppText variant="caption" color="onPrimaryContainer">
+              {item.point_number}
+            </AppText>
+          </View>
+        }
         title={formatPointName(pointLabel, item)}
+        meta={new Date(item.created_at).toLocaleDateString()}
         description={
           <>
+            <MaterialCommunityIcons name="map-marker" size={13} color={tokens.textSecondary} />{" "}
+            {item.lat.toFixed(6)}, {item.lon.toFixed(6)}
             {item.landscape_class_id ? (
               <AppText variant="smallBold" color="primarySoft">
-                {t("survey.class") || "Class"}: {item.landscape_class_id}
                 {"\n"}
+                {t("survey.class") || "Class"}: {item.landscape_class_id}
               </AppText>
             ) : null}
-            {item.lat.toFixed(6)}, {item.lon.toFixed(6)}
           </>
         }
         right={
@@ -1116,32 +1131,64 @@ function UnifiedProjectDetailsScreen() {
   const manifest = registry.getProtocol(manifestId);
   const actionColor = isDarkMode ? tokens.text : tokens.primary;
 
-  // A map layer of the project: whether it is there, with the button to add or remove it.
-  const renderLayerRow = (
-    icon: ListRowProps["icon"],
+  // A map layer of the project, as a block. While it is missing the whole block adds it;
+  // once it is there, only the delete button acts.
+  const renderLayerBlock = (
+    icon: IconName,
     title: string,
     added: boolean,
     onAdd: () => void,
     onRemove: () => void,
-  ) => (
-    <ListRow
-      icon={icon}
-      title={title}
-      description={
+  ) => {
+    const content = (action: React.ReactNode) => (
+      <>
+        <View style={styles.layerTop}>
+          <MaterialCommunityIcons name={icon} size={24} color={tokens.textSecondary} />
+          {action}
+        </View>
+        <AppText variant="smallBold">{title}</AppText>
         <AppText variant="caption" color={added ? "primarySoft" : "textSecondary"}>
           {added ? t("projectView.added") : t("projectView.notAdded")}
         </AppText>
-      }
-      right={
-        <IconAction
-          icon={added ? "delete" : "plus"}
-          color={added ? "danger" : "primarySoft"}
-          accessibilityLabel={t(added ? "common.remove" : "common.add")}
-          onPress={added ? onRemove : onAdd}
-        />
-      }
-    />
-  );
+      </>
+    );
+
+    if (added) {
+      return (
+        <View
+          style={[styles.layerBlock, { backgroundColor: tokens.surfaceRaised, borderColor: tokens.primarySoft }]}
+        >
+          {content(
+            <IconAction
+              icon="delete"
+              color="danger"
+              accessibilityLabel={`${t("common.remove")}: ${title}`}
+              onPress={onRemove}
+            />,
+          )}
+        </View>
+      );
+    }
+
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t("common.add")}: ${title}`}
+        onPress={onAdd}
+        style={({ pressed }) => [
+          styles.layerBlock,
+          { backgroundColor: tokens.surfaceRaised },
+          pressed && { opacity: opacity.pressed },
+        ]}
+      >
+        {content(
+          <View style={styles.layerAction}>
+            <MaterialCommunityIcons name="plus" size={20} color={tokens.primarySoft} />
+          </View>,
+        )}
+      </Pressable>
+    );
+  };
 
   const handleClassificationTypeChange = (type: "standard" | "custom") => {
     if (type === "standard") {
@@ -1180,7 +1227,6 @@ function UnifiedProjectDetailsScreen() {
         <Screen grid contentStyle={{ paddingBottom: bottomPadding }}>
           {/* Info Card */}
           <Card title={t("projectView.projectInfo")}>
-            <StatRow label={t("projectView.name")} value={project.name} />
             <StatRow label={t("projectView.protocol")} value={protocolLabel} />
             {project.description ? <AppText justified>{project.description}</AppText> : null}
           </Card>
@@ -1203,29 +1249,30 @@ function UnifiedProjectDetailsScreen() {
           )}
 
           {/* Map Visualization */}
-          <Card
-            title={t("projectView.visualization")}
-            action={{
-              icon: "map",
-              accessibilityLabel: t("common.map"),
-              onPress: handleViewMap,
-              disabled: !project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0,
-            }}
-          >
-            {renderLayerRow(
-              "map-outline",
-              t("projectView.previousMapping"),
-              Boolean(project.geojson_layer),
-              handleAddLayer,
-              handleRemoveLayer,
-            )}
-            {renderLayerRow(
-              "routes",
-              t("projectView.fieldRoute"),
-              Boolean(project.geojson_field_route),
-              handleAddFieldRoute,
-              handleRemoveFieldRoute,
-            )}
+          <Card title={t("projectView.visualization")}>
+            <View style={styles.layers}>
+              {renderLayerBlock(
+                "map-outline",
+                t("projectView.previousMapping"),
+                Boolean(project.geojson_layer),
+                handleAddLayer,
+                handleRemoveLayer,
+              )}
+              {renderLayerBlock(
+                "routes",
+                t("projectView.fieldRoute"),
+                Boolean(project.geojson_field_route),
+                handleAddFieldRoute,
+                handleRemoveFieldRoute,
+              )}
+            </View>
+            <Button
+              label={t("projectView.viewOnMap")}
+              icon="map"
+              onPress={handleViewMap}
+              disabled={!project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0}
+              style={styles.viewOnMap}
+            />
           </Card>
 
           {/* Vegetation Classification — shown whenever the project's active modules include "vegetation" */}
@@ -1642,6 +1689,25 @@ const styles = StyleSheet.create({
   countRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
   box: { borderRadius: radius.small, padding: readingDensity.cardPadding },
   separator: { height: StyleSheet.hairlineWidth },
+  layers: { flexDirection: "row", gap: spacing.two },
+  // The border is always there, so both blocks keep the same size when one is added.
+  layerBlock: {
+    flex: 1,
+    borderRadius: radius.small,
+    borderWidth: 1,
+    borderColor: "transparent",
+    padding: readingDensity.cardPadding,
+  },
+  layerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  layerAction: { width: size.control, height: size.control, alignItems: "center", justifyContent: "center" },
+  viewOnMap: { marginTop: spacing.one },
+  pointNumber: {
+    minWidth: size.badge,
+    height: size.badge,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });
 
 // Scoped provider: alerts triggered while this screen's Portal dialogs/modals are open (edit project, etc.) must render above them.

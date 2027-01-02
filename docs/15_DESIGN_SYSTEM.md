@@ -48,6 +48,8 @@ The two logo colors swap roles between themes: mint leads on dark, petrol leads 
 | `info` | `#60A5FA` | `#1D5FBF` | Neutral notices |
 | `onStatus` | `#08161A` | `#FFFFFF` | Text on a status fill |
 
+**Impact magnitude.** In the point details, each impact is a block (`surfaceRaised`, radius 12) with an icon for its type, the name, the magnitude in a tag and a chevron. The tag has a 1 px border and text in the same color: occasional `textSecondary`, common `warning`, critical `danger`. A missing or unknown magnitude is `textSecondary`. The color only reinforces the word, which is always written.
+
 ### 2.3 Map and fixed colors
 
 Map overlays sit on tiles, not on app surfaces, so they are the same in both themes. Values are the ones in use today, now named.
@@ -82,7 +84,7 @@ All text pairs in 2.1 and 2.2 are at or above 4.5:1 on the three surfaces.
 |---|---|
 | Radius | `small` 12, `button` 14, `card` 20, `full` 999 |
 | Spacing | `half` 2, `one` 4, `two` 8, `three` 16, `four` 24, `five` 32, `six` 64 |
-| Border | hairline; 2 px on a selected option |
+| Border | hairline; 1 px on an impact magnitude tag and on an added map layer; 2 px on a selected option |
 | Elevation | none. Exception: buttons floating over the map keep a shadow to stay visible |
 | Touch targets | buttons and fields 48, marking buttons 44, chips 40 |
 
@@ -117,6 +119,7 @@ Text is aligned left. Long paragraphs are justified, with the `justified` prop o
 - information bubbles;
 - the About and Resources screens;
 - instruction and explanation texts, field descriptions included;
+- the magnitude description that opens under an impact in the point details;
 - long descriptions of projects (project details) and protocols (protocol cards).
 
 These stay left-aligned: titles, labels, buttons, chips, selectable options, warnings and confirmations, lists, narrow cards and texts with `numberOfLines`. Text that is centered stays centered. Exception among lists: the descriptions of the entries on the About screen are justified.
@@ -139,8 +142,9 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `ModalSheet` | Scrim, centered sheet, `surface`, border, radius 20, margin 16, padding 16, max height 85%, max width 560, `subtitle` title with an optional close "x" at its end (bare 24 icon, `textSecondary`, 48 touch area, `common.close` label; a long title wraps beside it), scrolling body (not scrolling when the content is a list that scrolls by itself) | Custom modals, `ModalBody`, `InfoBubble` |
 | Modal footer | Forms: stacked, primary then secondary; the "x" is their cancel. Confirmations: two buttons side by side, cancel on the left. Left out where there is no action, as when choosing an option already confirms it | `ModalActions` |
 | `Screen` | Scroll container, `background`, padding 16, max content width (section 8); optional footer fixed below the scroll, `surface` with a top `border`; optional jump-to-top and jump-to-bottom buttons for long forms | Root `View`/`ScrollView` of each screen |
-| `ListRow` | At least 48 high: icon in `textSecondary`, title in `default` (italic for scientific names), description in `small` `textSecondary`, element on the right; a checked row works as a radio option. In forms, a radio or checkbox mark at the start shows also while unchecked. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
-| `StatRow` | Label left in `textSecondary`, value right in `smallBold` | Detail screens |
+| `ListRow` | At least 48 high: icon in `textSecondary`, title in `default` (italic for scientific names), description in `small` `textSecondary`, element on the right. An element of the screen's own may take the place of the icon (the 28 round point number, `primaryContainer`), and a `caption` text may end the title line (the date of a point), going below when it does not fit. A checked row works as a radio option. In forms, a radio or checkbox mark at the start shows also while unchecked. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
+| `StatRow` | Label left in `textSecondary`, value right in `smallBold`. Where they do not fit side by side, the value goes to the next line, still at the right, so a label is never broken inside a word | Detail screens |
+| Map layer blocks | Two blocks side by side in the project details (`surfaceRaised`, radius 12, padding 12): icon, name and state. While the layer is missing the whole block adds it, with a "+"; once added it has a `primarySoft` border and a delete action in a 48 touch area. A full-width primary button below opens the map | The layer rows of the project details |
 | `ProgressBar` | Height 8, round, `surfaceRaised` track, `primary` fill, `warning` or `danger` as a limit gets close | Paper `ProgressBar` |
 | `EmptyState` | Optional `subtitle` title and one sentence in `textSecondary` saying what to do | Empty lists |
 | `MapButton` | Round, 48, `surface`, `primary` icon, with a shadow (section 3); the two jump buttons of long forms use it too | Floating `IconButton` over the maps and `ScrollJumpButtons` |

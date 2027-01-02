@@ -130,6 +130,8 @@ export const size = {
   control: 48,
   marking: 44,
   chip: 40,
+  /** Round number at the start of a list row. */
+  badge: 28,
 } as const;
 
 /** Window widths where the medium and the expanded classes start (design system, section 8). */

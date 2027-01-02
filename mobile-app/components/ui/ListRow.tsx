@@ -13,6 +13,10 @@ export interface ListRowProps {
   /** For titles that are read as italic, such as a scientific name. */
   italicTitle?: boolean;
   icon?: IconName;
+  /** An element of the screen's own at the start of the row, in place of the icon. */
+  leading?: React.ReactNode;
+  /** Small text at the end of the title line, such as a date. */
+  meta?: string;
   /** Text under the title. May contain AppText spans, for a colored part. */
   description?: React.ReactNode;
   /** Justifies the description, when it is a paragraph rather than a value. */
@@ -41,6 +45,8 @@ export function ListRow({
   title,
   italicTitle = false,
   icon,
+  leading,
+  meta,
   description,
   justified = false,
   right,
@@ -54,6 +60,9 @@ export function ListRow({
   const option = checked !== undefined || indicator !== undefined;
   const pressable = onPress !== undefined && !disabled;
   const muted = disabled ? { opacity: opacity.disabled } : null;
+  const titleText = (
+    <AppText style={[meta ? styles.title : null, italicTitle && styles.italic, muted]}>{title}</AppText>
+  );
 
   return (
     <Pressable
@@ -78,11 +87,21 @@ export function ListRow({
           style={muted}
         />
       ) : null}
-      {icon ? (
-        <MaterialCommunityIcons name={icon} size={24} color={tokens.textSecondary} style={muted} />
-      ) : null}
+      {leading ??
+        (icon ? (
+          <MaterialCommunityIcons name={icon} size={24} color={tokens.textSecondary} style={muted} />
+        ) : null)}
       <View style={styles.texts}>
-        <AppText style={[italicTitle && styles.italic, muted]}>{title}</AppText>
+        {meta ? (
+          <View style={styles.titleLine}>
+            {titleText}
+            <AppText variant="caption" color="textSecondary">
+              {meta}
+            </AppText>
+          </View>
+        ) : (
+          titleText
+        )}
         {description ? (
           <AppText justified={justified} variant="small" color="textSecondary">
             {description}
@@ -108,6 +127,17 @@ const styles = StyleSheet.create({
   },
   texts: {
     flex: 1,
+  },
+  // Where both do not fit, the small text goes to the next line.
+  titleLine: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: spacing.two,
+  },
+  title: {
+    flexGrow: 1,
+    flexShrink: 1,
   },
   italic: {
     fontStyle: "italic",
