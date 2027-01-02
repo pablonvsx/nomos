@@ -52,21 +52,19 @@
   },
   "settings": {
     "title": "Configuración",
-    "subtitle": "Personaliza tu experiencia en la aplicación",
     "appearance": "Apariencia",
     "theme": "Tema",
     "themeDark": "Oscuro",
     "themeLight": "Claro",
-    "themeSystem": "Seguir el sistema",
+    "themeSystem": "Sistema",
     "language": "Idioma",
-    "languageDesc": "Cambiar idioma de la aplicación",
     "languageChanged": "Idioma Cambiado",
     "languageChangedDesc": "El idioma de la aplicación se ha cambiado con éxito. Las pantallas se actualizarán automáticamente.\n\nImportante: Los datos de los proyectos se generarán según el idioma activo en el momento del llenado.",
-    "integrationsAPIs": "Integraciones y APIs",
-    "collaboration": "Colaboración",
-    "systemInfo": "Acerca del Sistema",
+    "accountIntegrations": "Cuenta e integraciones",
+    "systemInfo": "Acerca de",
     "appVersion": "Versión de la App",
     "database": "Base de Datos",
+    "databaseValue": "SQLite local",
     "codeDocsTitle": "Código y Documentación"
   },
   "location": {
@@ -721,7 +719,7 @@
     "source": "Fuente",
     "speciesAdded": "¡Especie agregada con éxito!",
     "speciesCatalog": "Catálogo de Especies",
-    "speciesLinkDescription": "Datos robustos enfocados en biodiversidad brasileña",
+    "speciesLinkDescription": "Biodiversidad brasileña",
     "speciesLinkIntegration": "Integración SpeciesLink",
     "speciesLinkNetwork": "Red SpeciesLink, CRIA",
     "speciesLinkNotConfigured": "SpeciesLink no configurado",
@@ -770,6 +768,7 @@
   "collectorCode": {
     "settingsTitle": "Código de Colector",
     "description": "Un código de 4 caracteres usado para identificar quién recolectó cada punto exportado al responsable del proyecto.",
+    "settingsDescription": "Identifica tus puntos en la colaboración",
     "modalTitle": "Código de Colector",
     "inputLabel": "Código (4 caracteres)",
     "invalidLength": "El código debe tener exactamente 4 caracteres.",
@@ -804,7 +803,6 @@
     "rejectionReasonShown": "Motivo del rechazo: {{reason}}"
   },
   "googleAccount": {
-    "sectionTitle": "Cuenta de Google",
     "settingsItemTitle": "Cuenta de Google",
     "notConnected": "Ninguna cuenta conectada",
     "connectedAs": "Conectado como:",
@@ -990,7 +988,6 @@
   "sampleData": {
     "sectionTitle": "Desarrollo",
     "title": "Generar datos de ejemplo",
-    "description": "Crea un proyecto PAISAGEO con 3 puntos ficticios",
     "done": "Proyecto de ejemplo creado con 3 puntos.",
     "failed": "No se pudieron crear los datos de ejemplo.",
     "projectName": "Proyecto de ejemplo",
@@ -1019,7 +1016,6 @@
     "openReject": "Rechazar punto",
     "title": "Galería de componentes",
     "open": "Galería de componentes",
-    "openDesc": "Los componentes base en todos los estados",
     "theme": "Tema",
     "light": "Claro",
     "dark": "Oscuro",

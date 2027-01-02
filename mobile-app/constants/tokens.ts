@@ -85,6 +85,8 @@ export const radius = {
   small: 12,
   button: 14,
   card: 20,
+  /** The square behind the icon of a settings row. */
+  iconBox: 10,
   full: 999,
 } as const;
 
@@ -106,6 +108,8 @@ export const borderWidth = {
 /** Text scale on the system font. */
 export const typography = {
   title: { fontSize: 32, lineHeight: 40, fontWeight: "700" },
+  /** The title of a screen without a header. */
+  heading: { fontSize: 24, lineHeight: 30, fontWeight: "700" },
   subtitle: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
   default: { fontSize: 16, lineHeight: 24, fontWeight: "500" },
   small: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
@@ -132,6 +136,10 @@ export const size = {
   chip: 40,
   /** Round number at the start of a list row. */
   badge: 28,
+  /** The square behind the icon of a settings row. */
+  iconBox: 32,
+  /** A segmented control, its segments being 48 of it. */
+  segmented: 52,
 } as const;
 
 /** Window widths where the medium and the expanded classes start (design system, section 8). */

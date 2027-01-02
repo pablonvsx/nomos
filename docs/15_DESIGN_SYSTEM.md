@@ -86,7 +86,7 @@ All text pairs in 2.1 and 2.2 are at or above 4.5:1 on the three surfaces.
 | Spacing | `half` 2, `one` 4, `two` 8, `three` 16, `four` 24, `five` 32, `six` 64 |
 | Border | hairline; 1 px on an impact magnitude tag and on an added map layer; 2 px on a selected option |
 | Elevation | none. Exception: buttons floating over the map keep a shadow to stay visible |
-| Touch targets | buttons and fields 48, marking buttons 44, chips 40 |
+| Touch targets | buttons and fields 48, marking buttons 44, chips 40; a segmented control is 52 high |
 
 Screen padding `three`, gap between blocks `three`, bottom padding `six`. Card padding `three`, gap between items `two`. Label, field and message are separated by `one`.
 
@@ -97,13 +97,14 @@ System font, as today. No font files are added. Every text style comes from one 
 | Style | Size / line | Weight | Use |
 |---|---|---|---|
 | `title` | 32 / 40 | 700 | Large numbers |
+| `heading` | 24 / 30 | 700 | Title of the Settings screen, which has no header |
 | `subtitle` | 20 / 28 | 600 | Card, section and modal titles |
 | `default` | 16 / 24 | 500 | Body text, list names, typed text |
 | `small` | 14 / 20 | 500 | Labels, captions, chips, errors |
 | `smallBold` | 14 / 20 | 700 | Button labels, highlighted values |
 | `caption` | 12 / 16 | 500 | Dense grids (Küchler matrix), section descriptions and compact link buttons. Smallest size allowed, except for the 10 of the Küchler matrix (section 6) |
 
-**Reading density.** The two details screens (survey point and project) are mostly read and use tighter sizes, set by a context each screen provides (`ReadingDensityContext`), so the components inside them, the read-only views of the modules and of custom protocols included, take them too:
+**Reading density.** The two details screens (survey point and project) are mostly read, and the Settings screen is scanned; they use tighter sizes, set by a context each screen provides (`ReadingDensityContext`), so the components inside them, the read-only views of the modules and of custom protocols included, take them too:
 
 | Style | Size / line in this density |
 |---|---|
@@ -112,7 +113,7 @@ System font, as today. No font files are added. Every text style comes from one 
 | `smallBold` | 13 / 18, bold |
 | `caption` (group subtitles, legends and the labels of the two names) | 12 / 16, unchanged |
 
-Row labels are `textSecondary` and values bold. Card padding is 12 and the space between rows 4; boxes inside cards follow. List rows take 4 of vertical padding and keep their 48 height. A collapsible header that is the title of its card takes the title size, and the title of an empty state takes 13 bold. Buttons, chips and modal sheets turn the density off, and icons keep their 48 touch area. Size 13 is used only in this density.
+Row labels are `textSecondary` and values bold. Card padding is 12 and the space between rows 4; boxes inside cards follow. List rows take 4 of vertical padding and keep their 48 height. A collapsible header that is the title of its card takes the title size, and the title of an empty state takes 13 bold. Buttons, chips and modal sheets turn the density off, and icons keep their 48 touch area. In Settings the row descriptions are `caption`. Size 13 is used only in this density.
 
 Text is aligned left. Long paragraphs are justified, with the `justified` prop of the text component, which also hyphenates words on Android:
 
@@ -142,6 +143,8 @@ New components live in `components/ui/`. `react-native-paper` stays underneath f
 | `ModalSheet` | Scrim, centered sheet, `surface`, border, radius 20, margin 16, padding 16, max height 85%, max width 560, `subtitle` title with an optional close "x" at its end (bare 24 icon, `textSecondary`, 48 touch area, `common.close` label; a long title wraps beside it), scrolling body (not scrolling when the content is a list that scrolls by itself) | Custom modals, `ModalBody`, `InfoBubble` |
 | Modal footer | Forms: stacked, primary then secondary; the "x" is their cancel. Confirmations: two buttons side by side, cancel on the left. Left out where there is no action, as when choosing an option already confirms it | `ModalActions` |
 | `Screen` | Scroll container, `background`, padding 16, max content width (section 8); optional footer fixed below the scroll, `surface` with a top `border`; optional jump-to-top and jump-to-bottom buttons for long forms | Root `View`/`ScrollView` of each screen |
+| `SegmentedControl` | A single choice among a few options in one row: equal parts, icon over the text, at least 52 high, `surfaceRaised` track, radius 14; the chosen part is `primary` with `onPrimary`. Read as a radio group | The theme chips of Settings |
+| `SettingsRow` | `ListRow` with its icon on a 32 square (`surfaceRaised`, radius 10), a short value at the end of the title line, a `caption` description and a chevron on what opens something (`open-in-new` on a link that leaves the app); a line between rows | Rows of the Settings screen |
 | `ListRow` | At least 48 high: icon in `textSecondary`, title in `default` (italic for scientific names), description in `small` `textSecondary`, element on the right. An element of the screen's own may take the place of the icon (the 28 round point number, `primaryContainer`), and a `caption` text may end the title line (the date of a point), going below when it does not fit. A checked row works as a radio option. In forms, a radio or checkbox mark at the start shows also while unchecked. Disabled: icon and title at 0.4, description stays readable | Paper `List.Item`, `RadioButton.Item` |
 | `StatRow` | Label left in `textSecondary`, value right in `smallBold`. Where they do not fit side by side, the value goes to the next line, still at the right, so a label is never broken inside a word | Detail screens |
 | Map layer blocks | Two blocks side by side in the project details (`surfaceRaised`, radius 12, padding 12): icon, name and state. While the layer is missing the whole block adds it, with a "+"; once added it has a `primarySoft` border and a delete action in a 48 touch area. A full-width primary button below opens the map | The layer rows of the project details |

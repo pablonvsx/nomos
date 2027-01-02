@@ -19,6 +19,8 @@ export interface ListRowProps {
   meta?: string;
   /** Text under the title. May contain AppText spans, for a colored part. */
   description?: React.ReactNode;
+  /** "caption" for a description smaller than the usual one. */
+  descriptionVariant?: "small" | "caption";
   /** Justifies the description, when it is a paragraph rather than a value. */
   justified?: boolean;
   /** Shown at the end of the row, such as the current value. */
@@ -48,6 +50,7 @@ export function ListRow({
   leading,
   meta,
   description,
+  descriptionVariant = "small",
   justified = false,
   right,
   checked,
@@ -103,7 +106,7 @@ export function ListRow({
           titleText
         )}
         {description ? (
-          <AppText justified={justified} variant="small" color="textSecondary">
+          <AppText justified={justified} variant={descriptionVariant} color="textSecondary">
             {description}
           </AppText>
         ) : null}

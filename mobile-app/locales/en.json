@@ -52,21 +52,19 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Customize your app experience",
     "appearance": "Appearance",
     "theme": "Theme",
     "themeDark": "Dark",
     "themeLight": "Light",
-    "themeSystem": "Follow system",
+    "themeSystem": "System",
     "language": "Language",
-    "languageDesc": "Change application language",
     "languageChanged": "Language Changed",
     "languageChangedDesc": "The application language has been changed successfully. Screens will update automatically.\n\nImportant: Project data will be generated according to the active language at the time of filling.",
-    "integrationsAPIs": "Integrations and APIs",
-    "collaboration": "Collaboration",
-    "systemInfo": "About System",
+    "accountIntegrations": "Account and integrations",
+    "systemInfo": "About",
     "appVersion": "App Version",
     "database": "Database",
+    "databaseValue": "Local SQLite",
     "codeDocsTitle": "Code and Documentation"
   },
   "location": {
@@ -721,7 +719,7 @@
     "source": "Source",
     "speciesAdded": "Species added successfully!",
     "speciesCatalog": "Species Catalog",
-    "speciesLinkDescription": "Robust data focused on Brazilian biodiversity",
+    "speciesLinkDescription": "Brazilian biodiversity",
     "speciesLinkIntegration": "SpeciesLink Integration",
     "speciesLinkNetwork": "SpeciesLink Network, CRIA",
     "speciesLinkNotConfigured": "SpeciesLink not configured",
@@ -770,6 +768,7 @@
   "collectorCode": {
     "settingsTitle": "Collector Code",
     "description": "A 4-character code used to identify who collected each point exported to the project owner.",
+    "settingsDescription": "Identifies your points in collaboration",
     "modalTitle": "Collector Code",
     "inputLabel": "Code (4 characters)",
     "invalidLength": "The code must be exactly 4 characters.",
@@ -804,7 +803,6 @@
     "rejectionReasonShown": "Rejection reason: {{reason}}"
   },
   "googleAccount": {
-    "sectionTitle": "Google Account",
     "settingsItemTitle": "Google Account",
     "notConnected": "No account connected",
     "connectedAs": "Connected as:",
@@ -990,7 +988,6 @@
   "sampleData": {
     "sectionTitle": "Development",
     "title": "Generate sample data",
-    "description": "Creates a PAISAGEO project with 3 made-up points",
     "done": "Sample project created with 3 points.",
     "failed": "The sample data could not be created.",
     "projectName": "Sample project",
@@ -1019,7 +1016,6 @@
     "openReject": "Reject point",
     "title": "Component gallery",
     "open": "Component gallery",
-    "openDesc": "The base components in every state",
     "theme": "Theme",
     "light": "Light",
     "dark": "Dark",

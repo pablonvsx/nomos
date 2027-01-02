@@ -19,6 +19,7 @@ import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Screen } from "@/components/ui/Screen";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/SelectField";
 import { StatRow } from "@/components/ui/StatRow";
 import { TextField } from "@/components/ui/TextField";
@@ -60,6 +61,7 @@ function Gallery() {
   const [optional, setOptional] = useState<string | null>(null);
   const [multiple, setMultiple] = useState<string[]>(["a"]);
   const [chipOn, setChipOn] = useState(true);
+  const [segment, setSegment] = useState<"dark" | "light" | "auto">("dark");
   const [open, setOpen] = useState(false);
   const [texts, setTexts] = useState<Record<string, string>>({ filled: t("gallery.filledValue") });
   const [selected, setSelected] = useState<string | null>(null);
@@ -179,6 +181,19 @@ function Gallery() {
           label={t("gallery.longOption")}
           onRemove={noop}
           removeLabel={`${t("common.remove")}: ${t("gallery.longOption")}`}
+        />
+      </Card>
+
+      <Card title="SegmentedControl">
+        <SegmentedControl
+          accessibilityLabel={t("settings.theme")}
+          options={[
+            { value: "dark", label: t("settings.themeDark"), icon: "moon-waning-crescent" },
+            { value: "light", label: t("settings.themeLight"), icon: "white-balance-sunny" },
+            { value: "auto", label: t("settings.themeSystem"), icon: "cellphone" },
+          ]}
+          value={segment}
+          onChange={setSegment}
         />
       </Card>
 
