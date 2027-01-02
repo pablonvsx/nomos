@@ -16,6 +16,7 @@ import {
   searchProjectSpeciesCatalogAutocomplete,
   getProjectSpeciesCatalogByProject,
 } from "./project-species";
+import { VISIBLE_POINT_CONDITION } from "./points";
 
 function normalizeSpeciesKey(scientificName?: string, commonNames?: string[]): string {
   const commonKey = (commonNames ?? [])
@@ -111,6 +112,19 @@ export async function getSpeciesByPoint(pointId: number): Promise<Species[]> {
     console.error("Error fetching species by point:", error);
     throw error;
   }
+}
+
+/**
+ * The species registered in the points that count for a project: the visible ones, as in
+ * getSpeciesOccurrence.
+ */
+export async function getSpeciesOfVisiblePoints(projectId: number): Promise<Species[]> {
+  const rows = await db.getAllAsync<SpeciesDbRow>(
+    `SELECT * FROM species WHERE project_id = ?
+       AND point_id IN (SELECT id FROM points WHERE project_id = ? AND ${VISIBLE_POINT_CONDITION})`,
+    [projectId, projectId],
+  );
+  return rows.map(mapSpeciesFromDb);
 }
 
 /**

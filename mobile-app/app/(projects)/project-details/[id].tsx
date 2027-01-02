@@ -24,6 +24,9 @@ import { gridRowStyle } from "@/core/ui/grid";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { IconName } from "@/components/ui/Button";
 import { IconBlock, IconBlocks } from "@/components/ui/IconBlock";
+import { SpeciesCatalogSummary } from "@/components/species/SpeciesCatalogSummary";
+import { speciesInCustomModules, summarizeSpecies, type SpeciesName } from "@/core/species-catalog/catalog-summary";
+import { getSpeciesOfVisiblePoints } from "@/db/queries/species";
 import { countLabel } from "@/core/ui/count";
 import { IconAction } from "@/components/ui/IconAction";
 import { ListRow } from "@/components/ui/ListRow";
@@ -51,6 +54,7 @@ import {
 } from "@/db/queries/projects";
 import {
   getPointsByProject,
+  getPointsWithRawModulesByProject,
   classifyProjectPoints,
   getPointsWithModulesByProject,
   getPendingPointsByProject,
@@ -200,8 +204,7 @@ function UnifiedProjectDetailsScreen() {
   const [hasVegetationModule, setHasVegetationModule] = useState(false);
 
   // Species Management States
-  const [projectSpeciesCount, setProjectSpeciesCount] = useState(0);
-  const [topFamilies, setTopFamilies] = useState<{ family: string; count: number }[]>([]);
+  const [speciesSummary, setSpeciesSummary] = useState(() => summarizeSpecies([], []));
   const [hasSpeciesField, setHasSpeciesField] = useState(false);
 
   // FAB and Edit Dialog states
@@ -321,31 +324,35 @@ function UnifiedProjectDetailsScreen() {
         : true;
       setHasSpeciesField(projectHasSpeciesField);
 
-      // Load species catalog count only for protocols that have species fields
+      // Numbers of the species catalog card, only for protocols that have species fields
       if (projectHasSpeciesField) {
+        // The species of the points: in the species table, or inside the data of the
+        // sections of a custom protocol.
+        let pointSpecies: SpeciesName[] = [];
+        try {
+          if (isCustom) {
+            const points = await getPointsWithRawModulesByProject(parseInt(id));
+            const visible = points.filter((p) => !p.approval_status || p.approval_status === "approved");
+            pointSpecies = speciesInCustomModules(
+              customProtocol?.schema.sections ?? [],
+              visible.flatMap((p) => p.rawModules),
+            );
+          } else {
+            pointSpecies = await getSpeciesOfVisiblePoints(parseInt(id));
+          }
+        } catch (speciesError) {
+          console.error("Error loading the species of the points:", speciesError);
+        }
+
         try {
           const speciesCatalog = await getProjectSpeciesCatalogByProject(parseInt(id));
-          setProjectSpeciesCount(speciesCatalog.length);
-
-          const familyCounts = new Map<string, number>();
-          for (const sp of speciesCatalog) {
-            if (!sp.family) continue;
-            familyCounts.set(sp.family, (familyCounts.get(sp.family) ?? 0) + 1);
-          }
-          setTopFamilies(
-            Array.from(familyCounts.entries())
-              .map(([family, count]) => ({ family, count }))
-              .sort((a, b) => b.count - a.count)
-              .slice(0, 3),
-          );
+          setSpeciesSummary(summarizeSpecies(speciesCatalog, pointSpecies));
         } catch (speciesError) {
           console.error("Error loading species catalog:", speciesError);
-          setProjectSpeciesCount(0);
-          setTopFamilies([]);
+          setSpeciesSummary(summarizeSpecies([], pointSpecies));
         }
       } else {
-        setProjectSpeciesCount(0);
-        setTopFamilies([]);
+        setSpeciesSummary(summarizeSpecies([], []));
       }
 
       try {
@@ -1162,6 +1169,12 @@ function UnifiedProjectDetailsScreen() {
     />
   );
 
+  const openSpeciesCatalog = () => {
+    const lat = surveyPoints.length > 0 ? surveyPoints[0].lat || 0 : 0;
+    const lng = surveyPoints.length > 0 ? surveyPoints[0].lon || 0 : 0;
+    router.push(`/species-catalog/${id}?lat=${lat}&lng=${lng}` as any);
+  };
+
   const nothingOnMap = !project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0;
 
   // What the block of the custom classification says under its name.
@@ -1300,37 +1313,10 @@ function UnifiedProjectDetailsScreen() {
               action={{
                 icon: "pencil",
                 accessibilityLabel: t("common.edit"),
-                onPress: () => {
-                  const lat = surveyPoints.length > 0 ? surveyPoints[0].lat || 0 : 0;
-                  const lng = surveyPoints.length > 0 ? surveyPoints[0].lon || 0 : 0;
-                  router.push(`/species-catalog/${id}?lat=${lat}&lng=${lng}` as any);
-                },
+                onPress: openSpeciesCatalog,
               }}
             >
-              {projectSpeciesCount > 0 ? (
-                <>
-                  <View style={styles.countRow}>
-                    <MaterialCommunityIcons name="leaf" size={20} color={tokens.primarySoft} />
-                    <AppText style={styles.flex}>
-                      {projectSpeciesCount}{" "}
-                      {t(projectSpeciesCount === 1 ? "species.speciesCountSingular" : "species.speciesCountPlural")}
-                    </AppText>
-                  </View>
-
-                  {topFamilies.length > 0 && (
-                    <>
-                      <AppText variant="caption" color="textSecondary">
-                        {t("species.topFamilies")}
-                      </AppText>
-                      {topFamilies.map(({ family, count }) => (
-                        <StatRow key={family} label={family} value={String(count)} />
-                      ))}
-                    </>
-                  )}
-                </>
-              ) : (
-                <EmptyState title={t("species.noCatalog")} message={t("species.addSpeciesSuggestion")} />
-              )}
+              <SpeciesCatalogSummary summary={speciesSummary} onAdd={openSpeciesCatalog} />
             </Card>
           )}
 

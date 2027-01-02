@@ -115,8 +115,10 @@ export const typography = {
   small: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
   smallBold: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
-  /** Only the state under the name of a map layer. */
+  /** The state under the name of a small block, and the caption of a figure. */
   micro: { fontSize: 11, lineHeight: 14, fontWeight: "500" },
+  /** A number that stands out in a small block. */
+  figure: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
 } as const;
 
 /** The tighter sizes of a screen that is only read (design system, section 4). */
