@@ -48,6 +48,7 @@ const project = {
 };
 let point: FakePoint;
 
+jest.mock("@/db/queries/species", () => ({ getSpeciesByPoint: async () => [] }));
 jest.mock("@/db/queries/points", () => ({
   getPoint: jest.fn(async () => ({ point, modules: [] })),
   getBackupEligiblePointsByProject: jest.fn(async () => (point.drive_synced_at ? [] : [point])),

@@ -9,6 +9,8 @@ import {
   getPointsWithRawModulesByProject,
   updatePoint,
 } from "@/db/queries/points";
+import { getSpeciesByProject } from "@/db/queries/species";
+import { groupSpeciesByPoint, toPackageSpecies, type PackageSpecies } from "@/core/points/point-species";
 import { parsePhotoUris, parseAudioNotes } from "@/db/mappers/json-utils";
 import { assertProjectActionAllowed } from "@/core/project-sharing/action-visibility";
 import {
@@ -49,6 +51,11 @@ export interface PointPackageEntry {
   modules: Record<string, string>;
   photos: string[];
   audio_notes: PointPackageAudioNote[];
+  /**
+   * The point's rows in the species table. Absent in packages and backups written
+   * before they were carried; [] means the point has none.
+   */
+  species?: PackageSpecies[];
 }
 
 export interface PointsPackage {
@@ -96,6 +103,7 @@ async function buildAndSharePointsPackage(
   const moduleMediaFields = await getModuleMediaFields(project.protocol_id, project.protocol_source);
   const labels = await loadMediaLabelIndex(project.protocol_id, project.protocol_source);
   const skippedMedia: string[] = [];
+  const speciesByPoint = groupSpeciesByPoint(await getSpeciesByProject(projectId));
 
   const stagingDir = new Directory(Paths.cache, `points_export_${Date.now()}`);
   if (stagingDir.exists) await stagingDir.delete();
@@ -198,6 +206,7 @@ async function buildAndSharePointsPackage(
         modules,
         photos: photoFilenames,
         audio_notes: audioFilenames,
+        species: toPackageSpecies(speciesByPoint.get(point.id) ?? []),
       });
     }
 

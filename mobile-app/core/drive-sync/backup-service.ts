@@ -16,6 +16,8 @@ import {
   updatePoint,
 } from "@/db/queries/points";
 import { getProjectById } from "@/db/queries/projects";
+import { getSpeciesByPoint } from "@/db/queries/species";
+import { toPackageSpecies } from "@/core/points/point-species";
 import type { Point } from "@/types/database";
 import {
   getModuleMediaFields,
@@ -330,6 +332,7 @@ export async function backupPoint(
     modules: modulesRecord,
     photos: photoPaths,
     audio_notes: audioEntries,
+    species: toPackageSpecies(await getSpeciesByPoint(numericId)),
   };
 
   // Uploading the point's data is the last step and still fails the whole

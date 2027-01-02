@@ -28,6 +28,8 @@ import {
   setVegetationClassificationUuid,
 } from "@/db/queries/vegetation-classifications";
 import { createPoint } from "@/db/queries/points";
+import { replaceSpeciesOfPoint } from "@/db/queries/species";
+import { sanitizePackageSpecies } from "@/core/points/point-species";
 import {
   parseImportedCommonNames,
   sanitizeSpeciesSource,
@@ -282,7 +284,7 @@ export async function restoreOwnProjectFromDrive(driveFolderId: string): Promise
         const downloaded = await downloadPointMedia(folders, folder, entry, moduleMediaFields);
         mediaDownloaded += downloaded.count;
 
-        await createPoint({
+        const pointId = await createPoint({
           project_id: newProjectId,
           protocol_id: localProtocolId,
           lat: entry.lat,
@@ -300,6 +302,8 @@ export async function restoreOwnProjectFromDrive(driveFolderId: string): Promise
           created_by: entry.created_by,
           drive_synced_at: modifiedTime ?? new Date().toISOString(),
         });
+        const species = sanitizePackageSpecies(entry.species);
+        if (pointId !== null && species?.length) await replaceSpeciesOfPoint(pointId, species);
         imported += 1;
       }
     }

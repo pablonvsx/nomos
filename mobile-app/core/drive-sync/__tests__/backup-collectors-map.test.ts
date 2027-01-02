@@ -1,4 +1,5 @@
 // collectMapFiles: the route / layer files as text, only when they are there and valid.
+// collectPointItems: the species table is part of what makes a point pending.
 
 import { FakeFile, resetFakeFs, fsState } from "../../project-sharing/__tests__/fixtures/fake-environment";
 
@@ -10,13 +11,32 @@ jest.mock("@/db/queries/points", () => ({ getBackupCandidatePointsByProject: jes
 let project: { geojson_layer?: string; geojson_field_route?: string } | null = null;
 jest.mock("@/db/queries/projects", () => ({ getProjectById: async () => project }));
 
-import { collectMapFiles } from "../backup-collectors";
+let speciesOfProject: Array<Record<string, unknown>> = [];
+jest.mock("@/db/queries/species", () => ({ getSpeciesByProject: async () => speciesOfProject }));
+
+import { collectMapFiles, collectPointItems } from "../backup-collectors";
+import { getBackupCandidatePointsByProject, getPointModulesByProject } from "@/db/queries/points";
+import { getModuleMediaFields } from "@/core/project-sharing/module-media";
 
 const VALID = JSON.stringify({ type: "FeatureCollection", features: [] });
 
 beforeEach(() => {
   resetFakeFs();
   project = {};
+});
+
+describe("collectPointItems", () => {
+  it("reads the project's species, so editing only them changes the point's fingerprint", async () => {
+    jest.mocked(getBackupCandidatePointsByProject).mockResolvedValue([{ id: 1, point_number: 1, lat: 0, lon: 0 } as never]);
+    jest.mocked(getPointModulesByProject).mockResolvedValue([]);
+    jest.mocked(getModuleMediaFields).mockResolvedValue([]);
+
+    speciesOfProject = [{ point_id: 1, scientific_name: "Cereus jamacaru", abundance: 1 }];
+    const before = (await collectPointItems(1)).items[0].fingerprint;
+    speciesOfProject = [{ point_id: 1, scientific_name: "Cereus jamacaru", abundance: 2 }];
+
+    expect((await collectPointItems(1)).items[0].fingerprint).not.toBe(before);
+  });
 });
 
 describe("collectMapFiles", () => {

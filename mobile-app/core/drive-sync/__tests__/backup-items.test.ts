@@ -1,5 +1,5 @@
 import { buildPointItems, buildProjectDataItems, pointItemKey } from "../backup-items";
-import type { Point, PointModule } from "@/types/database";
+import type { Point, PointModule, Species } from "@/types/database";
 import type { ProjectConfigPackage } from "@/core/project-sharing/project-config-package";
 
 function point(overrides: Partial<Point> = {}): Point {
@@ -160,5 +160,52 @@ describe("buildProjectDataItems", () => {
     const { payloads } = buildProjectDataItems(pkg());
     expect(payloads.get("species:s1")).toMatchObject({ uuid: "s1" });
     expect(payloads.get("manifest")).toMatchObject({ project_name: "Campo", protocol_id: "nomos-paisageo-v1" });
+  });
+});
+
+describe("buildPointItems - the species of a point", () => {
+  const species = (overrides: Partial<Species> = {}): Species => ({
+    id: 1,
+    project_id: 1,
+    point_id: 1,
+    scientific_name: "Cereus jamacaru",
+    abundance: 2,
+    created_at: "2026-01-01T00:00:00.000Z",
+    last_updated: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  });
+
+  async function fingerprintWith(rows?: Species[]) {
+    const [built] = await buildPointItems({
+      points: [point()],
+      modules: [],
+      species: rows,
+      mediaIdentity: identity,
+      moduleMediaUris: async () => [],
+    });
+    return built.fingerprint;
+  }
+
+  it("keeps the fingerprint a point without species already has, so it does not turn pending", async () => {
+    const before = await fingerprintOfPoint(point());
+    expect(await fingerprintWith([])).toBe(before);
+    expect(await fingerprintWith([species({ point_id: 99 })])).toBe(before);
+  });
+
+  it("changes when a species is added or edited", async () => {
+    const none = await fingerprintWith([]);
+    const one = await fingerprintWith([species()]);
+    expect(one).not.toBe(none);
+    expect(await fingerprintWith([species({ abundance: 3 })])).not.toBe(one);
+  });
+
+  it("does not change when the same rows are deleted and created again, in another order", async () => {
+    const other = species({ id: 2, scientific_name: "Cenostigma pyramidale" });
+    const before = await fingerprintWith([species(), other]);
+    const recreated = await fingerprintWith([
+      { ...other, id: 10, created_at: "2026-02-01T00:00:00.000Z" },
+      species({ id: 11, last_updated: "2026-02-01T00:00:00.000Z" }),
+    ]);
+    expect(recreated).toBe(before);
   });
 });

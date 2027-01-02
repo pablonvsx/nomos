@@ -10,7 +10,8 @@
 
 import { fingerprintOf, type BackupItem } from "@/core/drive-sync/change-detection";
 import { parseAudioNotes, parsePhotoUris } from "@/db/mappers/json-utils";
-import type { Point, PointModule } from "@/types/database";
+import type { Point, PointModule, Species } from "@/types/database";
+import { groupSpeciesByPoint, toPackageSpecies } from "@/core/points/point-species";
 import type { ProjectConfigPackage } from "@/core/project-sharing/project-config-package";
 import { MAP_LAYER_KEY, MAP_ROUTE_KEY } from "@/core/drive-sync/map-index";
 
@@ -21,6 +22,8 @@ export interface PointItemInput {
   mediaIdentity(uri: string): string;
   /** Media uris found inside a module's data (custom protocols); [] when the module has none. */
   moduleMediaUris(module: PointModule): Promise<string[]>;
+  /** The rows of the species table of these points (PAISAGEO). */
+  species?: Species[];
   /** Called every so many points so the caller can yield to the UI thread. */
   yieldToUi?(): Promise<void>;
 }
@@ -37,6 +40,8 @@ export async function buildPointItems(input: PointItemInput): Promise<BackupItem
     modulesByPoint.set(module.point_id, list);
   }
 
+  const speciesByPoint = groupSpeciesByPoint(input.species ?? []);
+
   const items: BackupItem[] = [];
   for (const [index, point] of input.points.entries()) {
     if (index > 0 && index % YIELD_EVERY === 0) await input.yieldToUi?.();
@@ -46,6 +51,7 @@ export async function buildPointItems(input: PointItemInput): Promise<BackupItem
     for (const module of modules) {
       for (const uri of await input.moduleMediaUris(module)) moduleMedia.push(input.mediaIdentity(uri));
     }
+    const species = toPackageSpecies(speciesByPoint.get(point.id) ?? []);
 
     items.push({
       key: pointItemKey(point.id),
@@ -70,6 +76,8 @@ export async function buildPointItems(input: PointItemInput): Promise<BackupItem
         })),
         modules: modules.map((m) => ({ id: m.module_id, schema: m.schema_version, data: m.data_json })),
         moduleMedia,
+        // Only when there are any, so a point without species keeps the fingerprint it already has.
+        ...(species.length > 0 ? { species } : {}),
       }),
     });
   }

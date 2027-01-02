@@ -271,6 +271,11 @@ jest.mock("@/db/queries/vegetation-classifications", () => ({
     setVegetationClassificationUuidMock(id, uuid),
 }));
 
+const replaceSpeciesOfPointMock = jest.fn(async (pointId: number, species: unknown) => undefined);
+jest.mock("@/db/queries/species", () => ({
+  replaceSpeciesOfPoint: (pointId: number, species: unknown) => replaceSpeciesOfPointMock(pointId, species),
+}));
+
 const createPointMock = jest.fn(async (input: unknown) => 1);
 jest.mock("@/db/queries/points", () => ({
   createPoint: (input: unknown) => createPointMock(input),
@@ -664,6 +669,25 @@ describe("restoreOwnProjectFromDrive - points and media (always a full restore)"
     getManifestMock.mockResolvedValue(baseManifest());
     addPointFolder(P1, samplePointEntry());
     createPointMock.mockRejectedValueOnce(new Error("disk full"));
+
+    await expect(restore("folder-1")).rejects.toThrow("disk full");
+
+    expect(projects).toHaveLength(0);
+  });
+
+  it("a backup written before species were carried restores the point without touching species", async () => {
+    getManifestMock.mockResolvedValue(baseManifest());
+    addPointFolder(P1, samplePointEntry());
+
+    await expect(restore("folder-1")).resolves.toMatchObject({ imported: 1 });
+
+    expect(replaceSpeciesOfPointMock).not.toHaveBeenCalled();
+  });
+
+  it("a failure saving a point's species also undoes the whole restore", async () => {
+    getManifestMock.mockResolvedValue(baseManifest());
+    addPointFolder(P1, samplePointEntry({ species: [{ scientific_name: "Cereus jamacaru", abundance: 1 }] }));
+    replaceSpeciesOfPointMock.mockRejectedValueOnce(new Error("disk full"));
 
     await expect(restore("folder-1")).rejects.toThrow("disk full");
 

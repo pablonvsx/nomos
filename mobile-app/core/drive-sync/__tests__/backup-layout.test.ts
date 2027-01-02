@@ -30,6 +30,7 @@ let points: ScenarioPointRow[] = [];
 let modulesByPoint = new Map<number, ScenarioModuleRow[]>();
 let project: ScenarioProject;
 
+jest.mock("@/db/queries/species", () => ({ getSpeciesByPoint: async () => [] }));
 jest.mock("@/db/queries/points", () => ({
   getPoint: async (id: number) => {
     const point = points.find((p) => p.id === id);

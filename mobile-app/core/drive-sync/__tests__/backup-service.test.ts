@@ -172,6 +172,7 @@ const updatePointMock = jest.fn(async (id: number, updates: any) => {
   return true;
 });
 
+jest.mock("@/db/queries/species", () => ({ getSpeciesByPoint: async () => [] }));
 jest.mock("@/db/queries/points", () => ({
   getPoint: (id: number) => getPointMock(id),
   getBackupEligiblePointsByProject: (projectId: number) =>

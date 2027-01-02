@@ -13,6 +13,8 @@ import {
   fsState,
   projects,
   points,
+  speciesQueries,
+  speciesRows,
   type FakePointRow,
 } from "./fixtures/fake-environment";
 
@@ -98,6 +100,8 @@ const updatePointMock = jest.fn(async (id: number, updates: any) => {
   if (updates.created_by !== undefined) row.created_by = updates.created_by;
   return true;
 });
+
+jest.mock("@/db/queries/species", () => speciesQueries);
 
 jest.mock("@/db/queries/points", () => ({
   ensurePointUuid: jest.fn(async (id: number) => {
@@ -422,5 +426,94 @@ describe("importPointsPackage — unzip safety", () => {
 
     const result = await importPointsPackage(project.id);
     expect(result).toBeNull();
+  });
+});
+
+describe("importPointsPackage — the species of a point", () => {
+  const namesOf = (pointId: number) =>
+    speciesRows.filter((row) => row.point_id === pointId).map((row) => row.scientific_name).sort();
+
+  /** Rewrites what every point of the exported package says about its species. */
+  function setPackageSpecies(zipUri: string, species: unknown) {
+    const zipEntry = fsState.get(zipUri)!;
+    const zip = readFakeZip(zipEntry.content!);
+    const key = Object.keys(zip.entries).find((k) => k.endsWith("/points.json"))!;
+    const pkg = JSON.parse(zip.entries[key].content!);
+    for (const entry of pkg.points) entry.species = species; // undefined drops the field
+    zip.entries[key].content = JSON.stringify(pkg);
+    zipEntry.content = writeFakeZip(zip);
+  }
+
+  /** An owner project with one point that has one species, and that point exported to a zip. */
+  async function exportPointWithSpecies() {
+    const project = seedOwnerProject();
+    const point = seedPoint(project.id);
+    speciesRows.push({ project_id: project.id, point_id: point.id, scientific_name: "Sent", abundance: 4 });
+    const zipUri = await exportAndCaptureZipUri(project.id);
+    return { project, point, zipUri };
+  }
+
+  /** Same, then imported back over the same point, which by now has another species. */
+  async function duplicateWithLocalSpecies(species?: { fromPackage: unknown }) {
+    const { project, point, zipUri } = await exportPointWithSpecies();
+    if (species) setPackageSpecies(zipUri, species.fromPackage);
+    speciesRows.length = 0;
+    speciesRows.push({ project_id: project.id, point_id: point.id, scientific_name: "Local", abundance: null });
+    pickZip(zipUri);
+    const result = await importPointsPackage(project.id);
+    return { point, duplicate: result!.duplicates[0] };
+  }
+
+  it("a new point is saved with the species that came in the package", async () => {
+    const { project, zipUri } = await exportPointWithSpecies();
+    points.length = 0;
+    speciesRows.length = 0;
+    pickZip(zipUri);
+
+    await importPointsPackage(project.id);
+
+    expect(speciesRows).toEqual([
+      { project_id: project.id, point_id: points[0].id, scientific_name: "Sent", abundance: 4 },
+    ]);
+  });
+
+  it("'replace' swaps the local species for the package's", async () => {
+    const { point, duplicate } = await duplicateWithLocalSpecies();
+    expect(namesOf(point.id)).toEqual(["Local"]); // nothing changes before the decision
+
+    await resolvePointDuplicate(duplicate, "replace");
+
+    expect(namesOf(point.id)).toEqual(["Sent"]);
+  });
+
+  it("'replace' with an empty list leaves the point with no species", async () => {
+    const { point, duplicate } = await duplicateWithLocalSpecies({ fromPackage: [] });
+    await resolvePointDuplicate(duplicate, "replace");
+    expect(namesOf(point.id)).toEqual([]);
+  });
+
+  it("'replace' from a package written before species were carried keeps the local ones", async () => {
+    const { point, duplicate } = await duplicateWithLocalSpecies({ fromPackage: undefined });
+    await resolvePointDuplicate(duplicate, "replace");
+    expect(namesOf(point.id)).toEqual(["Local"]);
+  });
+
+  it("'discard' keeps the local species", async () => {
+    const { point, duplicate } = await duplicateWithLocalSpecies();
+    await resolvePointDuplicate(duplicate, "discard");
+    expect(namesOf(point.id)).toEqual(["Local"]);
+  });
+
+  it("drops the entries that are not valid species and imports the rest", async () => {
+    const { project, zipUri } = await exportPointWithSpecies();
+    setPackageSpecies(zipUri, [null, { family: "No name" }, { scientific_name: 5 }, { scientific_name: "Valid" }]);
+    points.length = 0;
+    speciesRows.length = 0;
+    pickZip(zipUri);
+
+    const result = await importPointsPackage(project.id);
+
+    expect(result?.imported).toBe(1);
+    expect(speciesRows.map((row) => row.scientific_name)).toEqual(["Valid"]);
   });
 });

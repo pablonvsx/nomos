@@ -122,7 +122,21 @@ jest.mock("@/db/queries/points", () => ({
   },
   createPoint: async (input: unknown) => {
     createdPoints.push(input);
-    return createdPoints.length;
+    // Never the source point's id, so what is restored cannot be mistaken for it.
+    return 100 + createdPoints.length;
+  },
+}));
+// The species table, in memory: only PAISAGEO points use it.
+const speciesRows: Array<Record<string, unknown> & { point_id: number }> = [];
+jest.mock("@/db/queries/species", () => ({
+  getSpeciesByPoint: async (pointId: number) => speciesRows.filter((row) => row.point_id === pointId),
+  replaceSpeciesOfPoint: async (pointId: number, species: object[]) => {
+    // Restored points are numbered from 101, in the order they were created.
+    const projectId = createdPoints[pointId - 101]?.project_id;
+    for (let i = speciesRows.length - 1; i >= 0; i -= 1) {
+      if (speciesRows[i].point_id === pointId) speciesRows.splice(i, 1);
+    }
+    for (const entry of species) speciesRows.push({ ...entry, project_id: projectId, point_id: pointId });
   },
 }));
 const geoJsonColumns: { layer?: string; route?: string } = {};
@@ -176,6 +190,7 @@ beforeEach(() => {
   resetFakeFs();
   mockDrive.reset();
   createdPoints.length = 0;
+  speciesRows.length = 0;
   pointRow.drive_synced_at = null;
   for (const [uri, content] of Object.entries(MEDIA)) fsState.set(uri, { isDir: false, content });
   // The project folder on Drive already holds approved/ and protocol-package.json (written at backup activation).
@@ -221,6 +236,43 @@ describe("backup -> restore round trip", () => {
 
     // Already on Drive: the restored point must not be offered for backup again.
     expect(restored.drive_synced_at).toBe("2026-05-06T07:08:09.000Z");
+  });
+});
+
+describe("backup -> restore round trip: the species of a point", () => {
+  it("a restored point gets back the species registered in it", async () => {
+    speciesRows.push(
+      {
+        id: 1,
+        project_id: 1,
+        point_id: 1,
+        scientific_name: "Cenostigma pyramidale",
+        common_names: ["catingueira"],
+        genus: "Cenostigma",
+        family: "Fabaceae",
+        abundance: 3,
+      },
+      { id: 2, project_id: 1, point_id: 1, common_names: ["mandacaru"], abundance: null },
+    );
+
+    expect((await backupPoint("1")).success).toBe(true);
+    await restoreOwnProjectFromDrive("root");
+
+    const restored = speciesRows.filter((row) => row.point_id === 101);
+    expect(restored).toHaveLength(2);
+    expect(restored).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          project_id: 2,
+          scientific_name: "Cenostigma pyramidale",
+          common_names: ["catingueira"],
+          genus: "Cenostigma",
+          family: "Fabaceae",
+          abundance: 3,
+        }),
+        expect.objectContaining({ project_id: 2, common_names: ["mandacaru"], abundance: null }),
+      ]),
+    );
   });
 });
 

@@ -17,6 +17,7 @@ import {
   getProjectSpeciesCatalogByProject,
 } from "./project-species";
 import { VISIBLE_POINT_CONDITION } from "./points";
+import type { PackageSpecies } from "@/core/points/point-species";
 
 function normalizeSpeciesKey(scientificName?: string, commonNames?: string[]): string {
   const commonKey = (commonNames ?? [])
@@ -112,6 +113,27 @@ export async function getSpeciesByPoint(pointId: number): Promise<Species[]> {
     console.error("Error fetching species by point:", error);
     throw error;
   }
+}
+
+/** The species of every point of a project, whatever the point's approval status. */
+export async function getSpeciesByProject(projectId: number): Promise<Species[]> {
+  const rows = await db.getAllAsync<SpeciesDbRow>("SELECT * FROM species WHERE project_id = ?", [projectId]);
+  return rows.map(mapSpeciesFromDb);
+}
+
+/** Leaves a point with exactly these species (what arrived in a package or a backup). */
+export async function replaceSpeciesOfPoint(pointId: number, species: PackageSpecies[]): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    const point = await db.getFirstAsync<{ project_id: number }>("SELECT project_id FROM points WHERE id = ?", [
+      pointId,
+    ]);
+    if (!point) throw new Error(`Point ${pointId} not found`);
+
+    await db.runAsync("DELETE FROM species WHERE point_id = ?", [pointId]);
+    for (const entry of species) {
+      await createSpecies({ ...entry, project_id: point.project_id, point_id: pointId });
+    }
+  });
 }
 
 /**

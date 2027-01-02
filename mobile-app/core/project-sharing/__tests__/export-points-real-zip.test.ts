@@ -18,6 +18,7 @@ import {
 } from "./fixtures/real-fs-environment";
 import {
   resetFakeDb,
+  speciesQueries,
   seedCollaboratorProject,
   seedPoint,
   projects,
@@ -51,6 +52,8 @@ jest.mock("@/db/queries/projects", () => ({
     return row.project_uuid;
   }),
 }));
+
+jest.mock("@/db/queries/species", () => speciesQueries);
 
 jest.mock("@/db/queries/points", () => ({
   ensurePointUuid: jest.fn(async (id: number) => {

@@ -4,6 +4,8 @@ import { unzip } from "@/core/platform/zip-archive";
 import { hasZipSignature, ZIP_SIGNATURE_LENGTH } from "@/core/project-sharing/zip-signature";
 import { ensureProjectUuid, getProjectById } from "@/db/queries/projects";
 import { createPoint, getPointByProjectAndUuid, updatePoint } from "@/db/queries/points";
+import { replaceSpeciesOfPoint } from "@/db/queries/species";
+import { sanitizePackageSpecies } from "@/core/points/point-species";
 import { getConnectedGoogleAccountEmail } from "@/core/local-identity/connected-account";
 import {
   InvalidPackageError,
@@ -305,7 +307,7 @@ export async function importPointsPackage(
         const restored = await restoreModuleMedia(entry.modules, moduleMediaFields, copied);
         missingMedia += restored.missing;
 
-        await createPoint({
+        const pointId = await createPoint({
           project_id: targetProjectId,
           protocol_id: targetProject.protocol_id,
           lat: entry.lat,
@@ -322,6 +324,8 @@ export async function importPointsPackage(
           approval_status: "pending",
           created_by: entry.created_by,
         });
+        const species = sanitizePackageSpecies(entry.species);
+        if (pointId !== null && species?.length) await replaceSpeciesOfPoint(pointId, species);
         imported += 1;
       } else {
         const stagedDir = new Directory(Paths.document, `${PENDING_DUPLICATES_DIR}/${entry.point_uuid}`);
@@ -370,7 +374,7 @@ export async function resolvePointDuplicate(
   const { photoUris, audioNotes } = resolvePointMedia(entry, files);
   const restored = await restoreModuleMedia(entry.modules, duplicate.moduleMediaFields, files);
 
-  await updatePoint(duplicate.existingPointId, {
+  const updated = await updatePoint(duplicate.existingPointId, {
     lat: entry.lat,
     lon: entry.lon,
     altitude: entry.altitude ?? null,
@@ -384,4 +388,8 @@ export async function resolvePointDuplicate(
     created_by: entry.created_by,
     approval_status: "pending",
   });
+
+  // A package that says nothing about species leaves the local ones alone.
+  const species = sanitizePackageSpecies(entry.species);
+  if (updated && species) await replaceSpeciesOfPoint(duplicate.existingPointId, species);
 }

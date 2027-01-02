@@ -12,6 +12,8 @@ import {
   readFakeZip,
   projects,
   points,
+  speciesQueries,
+  speciesRows,
 } from "./fixtures/fake-environment";
 
 jest.mock("expo-file-system", () => ({
@@ -46,6 +48,8 @@ jest.mock("@/db/queries/projects", () => ({
     return row.project_uuid;
   }),
 }));
+
+jest.mock("@/db/queries/species", () => speciesQueries);
 
 jest.mock("@/db/queries/points", () => ({
   ensurePointUuid: jest.fn(async (id: number) => {
@@ -174,5 +178,34 @@ describe("exportAllPointsPackage / exportPointsPackage", () => {
     localCollectorCode = "OTHR";
     await exportAllPointsPackage(project.id);
     expect(point.created_by).toBe("WXYZ"); // static since first creation/export, per spec section 11
+  });
+});
+
+describe("exportAllPointsPackage - species", () => {
+  it("carries the species of each point, and an empty list for a point without any", async () => {
+    localCollectorCode = "ABCD";
+    const project = seedCollaboratorProject();
+    const withSpecies = seedPoint(project.id);
+    seedPoint(project.id);
+    speciesRows.push(
+      {
+        project_id: project.id,
+        point_id: withSpecies.id,
+        scientific_name: "Cereus jamacaru",
+        family: "Cactaceae",
+        abundance: 2,
+      },
+      { project_id: project.id, point_id: withSpecies.id, common_names: ["catingueira"], abundance: null },
+    );
+
+    await exportAllPointsPackage(project.id);
+
+    const pkg = readPackageFromSharedZip();
+    expect(pkg.points[0].species).toEqual([
+      { common_names: ["catingueira"], abundance: null },
+      { scientific_name: "Cereus jamacaru", family: "Cactaceae", abundance: 2 },
+    ]);
+    // [] and not a missing field: "this point has no species" is not "this package does not say".
+    expect(pkg.points[1].species).toEqual([]);
   });
 });

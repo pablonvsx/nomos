@@ -1,3 +1,4 @@
+import type { PackageSpecies } from "@/core/points/point-species";
 /**
  * Shared fake filesystem + zip/unzip + db state used by the points package
  * export/import tests. Not a test file itself (no *.test.ts suffix), so
@@ -226,7 +227,23 @@ export function nextFakeUuid(prefix: string): string {
   return `${prefix}-uuid-${uuidCounter}`;
 }
 
+/** The species table (PAISAGEO points), for the suites that export and import them. */
+export let speciesRows: Array<PackageSpecies & { project_id: number; point_id: number }> = [];
+
+/** Stands in for @/db/queries/species. */
+export const speciesQueries = {
+  getSpeciesByProject: jest.fn(async (projectId: number) => speciesRows.filter((row) => row.project_id === projectId)),
+  replaceSpeciesOfPoint: jest.fn(async (pointId: number, species: PackageSpecies[]) => {
+    const projectId = points.find((p) => p.id === pointId)!.project_id;
+    speciesRows = [
+      ...speciesRows.filter((row) => row.point_id !== pointId),
+      ...species.map((entry) => ({ ...entry, project_id: projectId, point_id: pointId })),
+    ];
+  }),
+};
+
 export function resetFakeDb(): void {
+  speciesRows = [];
   projects = [];
   nextProjectId = 1;
   points = [];

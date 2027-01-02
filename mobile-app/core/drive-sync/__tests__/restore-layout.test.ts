@@ -58,6 +58,7 @@ let project: ScenarioProject;
 const createdPoints: any[] = [];
 const deleteProjectMock = jest.fn(async () => true);
 
+jest.mock("@/db/queries/species", () => ({ getSpeciesByPoint: async () => [] }));
 jest.mock("@/db/queries/points", () => ({
   getPoint: async (id: number) => {
     const point = points.find((p) => p.id === id);

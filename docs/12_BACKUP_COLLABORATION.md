@@ -53,7 +53,7 @@ doesn't match the currently connected account.
 | Applied by | same file, `applyProjectConfigPackage` | `core/project-sharing/import-points.ts` (`importPointsPackage`) |
 | Format | single `.json` | `.zip` (`points.json` + `media/<point_uuid>/...`, in the shared media layout) |
 | Always produces | a local project with `collaboration_role = 'collaborator'` | new/duplicate points inside an existing local project |
-| Carries | `project_uuid`, `protocol_id`/`protocol_source` (+ the custom protocol's schema, if any), the full species catalog, every vegetation classification, `active_vegetation_classification`, `owner_email` | `project_uuid`, `protocol_id`/`protocol_source`, `collector_code`, `owner_email`, one entry per point |
+| Carries | `project_uuid`, `protocol_id`/`protocol_source` (+ the custom protocol's schema, if any), the full species catalog, every vegetation classification, `active_vegetation_classification`, `owner_email` | `project_uuid`, `protocol_id`/`protocol_source`, `collector_code`, `owner_email`, one entry per point (its species included, see below) |
 
 **Media in the points package.** Every media file of a point, wherever it
 lives locally (the `points.photos` / `points.audio_notes` columns, or the
@@ -78,6 +78,24 @@ lives locally (the `points.photos` / `points.audio_notes` columns, or the
   `listModuleMediaUris`, both in `core/project-sharing/module-media.ts` and
   shared by every consumer below; shared-module sections (`moduleRef`) carry no
   such fields.
+
+**Species of a point.** A PAISAGEO point keeps its species in the `species`
+table, not inside module data, so each entry carries them in an optional
+`species` field: `{ scientific_name?, common_names?, genus?, family?,
+abundance }` (`core/points/point-species.ts`). The Drive backup's `point.json`
+is the same entry and carries the same field. Custom protocols keep their
+species inside module data, so their list is simply empty.
+
+- The field is always written, `[]` included. **Absent** means the package or
+  backup was written before species were carried and says nothing about them;
+  **`[]`** means the point has none.
+- Adding it did not change `format_version`: older files are still accepted,
+  and an older app reads a newer file but **ignores the species** without any
+  warning. Whoever receives a package or restores a backup needs an up-to-date
+  app.
+- What comes back is read from an external file, so it is checked
+  (`sanitizePackageSpecies`): entries without a name or with a field of the
+  wrong type are dropped, and a list with nothing valid left counts as absent.
 
 Both packages carry a `format_version` and are rejected outright if that field
 is missing or doesn't match, before any other field is even read. The
@@ -232,7 +250,9 @@ the **entire** package, nothing is inserted
   `components/project-sharing/PointDuplicatesModal.tsx` after the import
   finishes, one row per duplicate, with **Substituir** (overwrite the
   local point's data, reset it to `'pending'` for re-review) or
-  **Descartar** (keep the local point exactly as it is).
+  **Descartar** (keep the local point exactly as it is). "Substituir" also
+  replaces the point's species, except when the package says nothing about
+  them (see "Species of a point"), in which case the local ones stay.
 
 The pass over the duplicates (`core/project-sharing/duplicates-session.ts`)
 lives in `project-details/[id].tsx`, not in the modal: the modal receives
@@ -433,6 +453,7 @@ Media is part of the collection, so a point is **all-or-nothing**:
   also what keeps a first backup cheap. The per-point backup action is
   disabled only while the point is up to date: it is enabled again when the
   point changed after its backup (`project-details/[id].tsx`).
+- `point.json` also carries the point's species (see "Species of a point").
 - `point.json` is written **last**. A failure of any folder or media leaves
   the point without `point.json` and without `drive_synced_at`; the folders
   already created stay, and the next attempt reuses them.
@@ -631,7 +652,12 @@ not a security hash). The collectors (`backup-collectors.ts`,
 offline. Two rules matter: `points.updated_at` and `drive_synced_at` are **not**
 part of a point's fingerprint (the backup itself rewrites both, which would
 flip every point back to pending), and media is identified by path, size and
-modification time (`File.info()`), never by reading the bytes.
+modification time (`File.info()`), never by reading the bytes. A point's
+species are part of its fingerprint **only when it has some**, independently of
+row ids and order: editing only the species makes the point pending, and a
+point without species keeps the fingerprint it already had. Points with species
+that were backed up before species were carried therefore show as pending
+once, and are sent again with their media.
 
 The **snapshot** is local to the device and never uploaded: tables
 `drive_backup_items (project_id, scope, item_key, fingerprint, synced_at)` and
@@ -858,6 +884,9 @@ without it would be re-uploaded without it by the next backup:
   `_<uuid>` suffix matters, so editing the label part of a folder name does
   not stop a restore. A folder without `point.json` (a backup that never
   finished) is skipped, and so is one whose `point.json` carries another uuid.
+- Each point's species are written right after the point. A backup made before
+  they were carried restores the points without species; a failure writing them
+  undoes the restore like any other.
 - Points are restored **oldest first** (`created_at` in `point.json`, ties by
   folder name). Local point numbers are handed out in insertion order and
   Drive lists children in no defined order, so this keeps the numbering the

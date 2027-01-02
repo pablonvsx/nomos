@@ -14,6 +14,7 @@ import { getModuleMediaFields, mapModuleMediaUris } from "@/core/project-sharing
 import { buildProjectConfigPackage } from "@/core/project-sharing/project-config-package";
 import { getBackupCandidatePointsByProject, getPointModulesByProject } from "@/db/queries/points";
 import { getProjectById } from "@/db/queries/projects";
+import { getSpeciesByProject } from "@/db/queries/species";
 import { parseFeatureCollection } from "@/core/utils/geojson";
 import type { Point, PointModule } from "@/types/database";
 
@@ -50,10 +51,12 @@ export async function collectPointItems(projectId: number): Promise<CurrentPoint
   const points = await getBackupCandidatePointsByProject(projectId);
   const modules = await getPointModulesByProject(projectId);
   const fields = await getModuleMediaFields(project.protocol_id, project.protocol_source);
+  const species = await getSpeciesByProject(projectId);
 
   const items = await buildPointItems({
     points,
     modules,
+    species,
     mediaIdentity,
     yieldToUi,
     moduleMediaUris: async (module: PointModule) => {
