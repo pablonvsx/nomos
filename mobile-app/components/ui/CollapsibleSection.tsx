@@ -19,6 +19,8 @@ export interface CollapsibleSectionProps {
   info?: { onPress: () => void; accessibilityLabel: string };
   /** False when the section opens a card, where the top line would separate nothing. */
   bordered?: boolean;
+  /** "subtitle" when the header is the title of its card. */
+  titleVariant?: "smallBold" | "subtitle";
   children: React.ReactNode;
 }
 
@@ -31,6 +33,7 @@ export function CollapsibleSection({
   badge,
   info,
   bordered = true,
+  titleVariant = "smallBold",
   children,
 }: CollapsibleSectionProps) {
   const tokens = useTokens();
@@ -50,7 +53,7 @@ export function CollapsibleSection({
             color={tokens.primarySoft}
           />
           <View style={styles.title}>
-            <AppText variant="smallBold">{title}</AppText>
+            <AppText variant={titleVariant}>{title}</AppText>
             {description ? (
               <AppText variant="caption" color="textSecondary">
                 {description}

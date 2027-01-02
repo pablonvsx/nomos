@@ -49,7 +49,9 @@ export function DriveBackupRows({
 
   return (
     <View style={styles.block}>
-      <AppText variant="smallBold">{t("driveBackup.cardTitle")}</AppText>
+      <AppText variant="caption" style={styles.heading}>
+        {t("driveBackup.cardTitle")}
+      </AppText>
       {!available && (
         <AppText variant="small" color="textSecondary">
           {t("common.unavailableInExpoGo")}
@@ -85,6 +87,7 @@ export function DriveBackupRows({
 
 const styles = StyleSheet.create({
   block: { gap: spacing.two },
+  heading: { fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.three },
   rowInfo: { flex: 1, gap: spacing.half },
   rowTitle: { flexDirection: "row", alignItems: "center", gap: spacing.two },

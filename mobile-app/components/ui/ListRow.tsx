@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React from "react";
+import React, { useContext } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
 import type { IconName } from "@/components/ui/Button";
-import { opacity, size, spacing } from "@/constants/tokens";
+import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
+import { opacity, readingDensity, size, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 
 export interface ListRowProps {
@@ -49,6 +50,7 @@ export function ListRow({
   onPress,
 }: ListRowProps) {
   const tokens = useTokens();
+  const reading = useContext(ReadingDensityContext);
   const option = checked !== undefined || indicator !== undefined;
   const pressable = onPress !== undefined && !disabled;
   const muted = disabled ? { opacity: opacity.disabled } : null;
@@ -62,7 +64,11 @@ export function ListRow({
       accessibilityState={{ disabled, ...(option ? { checked: checked === true } : null) }}
       disabled={!pressable}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { opacity: opacity.pressed }]}
+      style={({ pressed }) => [
+        styles.row,
+        reading && styles.reading,
+        pressed && { opacity: opacity.pressed },
+      ]}
     >
       {indicator ? (
         <MaterialCommunityIcons
@@ -96,6 +102,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.three,
+  },
+  reading: {
+    paddingVertical: readingDensity.gap,
   },
   texts: {
     flex: 1,

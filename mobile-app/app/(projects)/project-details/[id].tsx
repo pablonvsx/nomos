@@ -18,6 +18,7 @@ import { useExclusiveOperation } from "@/hooks/use-exclusive-operation";
 import { OperationProgressBanner } from "@/components/ui/OperationProgressBanner";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
+import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { ResponsiveList } from "@/components/ui/ResponsiveList";
 import { gridRowStyle } from "@/core/ui/grid";
 import { ChipGroup } from "@/components/ui/Chip";
@@ -29,7 +30,7 @@ import { ModalSheet } from "@/components/ui/ModalSheet";
 import { Screen } from "@/components/ui/Screen";
 import { StatRow } from "@/components/ui/StatRow";
 import { TextField } from "@/components/ui/TextField";
-import { radius, spacing } from "@/constants/tokens";
+import { radius, readingDensity, spacing } from "@/constants/tokens";
 import { useTokens } from "@/hooks/use-tokens";
 import { useTheme } from "@/contexts/theme-context";
 import { closeModalThenShow } from "@/core/ui/close-then-show";
@@ -1127,7 +1128,7 @@ function UnifiedProjectDetailsScreen() {
       icon={icon}
       title={title}
       description={
-        <AppText variant="small" color={added ? "primarySoft" : "textSecondary"}>
+        <AppText variant="caption" color={added ? "primarySoft" : "textSecondary"}>
           {added ? t("projectView.added") : t("projectView.notAdded")}
         </AppText>
       }
@@ -1173,164 +1174,167 @@ function UnifiedProjectDetailsScreen() {
 
       <OperationProgressBanner operation={operation} />
 
-      {/* The bottom padding clears the floating FAB.Group. */}
-      <Screen grid contentStyle={{ paddingBottom: bottomPadding }}>
-        {/* Info Card */}
-        <Card title={t("projectView.projectInfo")}>
-          <StatRow label={t("projectView.name")} value={project.name} />
-          <StatRow label={t("projectView.protocol")} value={protocolLabel} />
-          {project.description ? <AppText justified>{project.description}</AppText> : null}
-        </Card>
+      {/* This screen is only read: tighter texts and cards, the buttons aside. */}
+      <ReadingDensityContext.Provider value>
+        {/* The bottom padding clears the floating FAB.Group. */}
+        <Screen grid contentStyle={{ paddingBottom: bottomPadding }}>
+          {/* Info Card */}
+          <Card title={t("projectView.projectInfo")}>
+            <StatRow label={t("projectView.name")} value={project.name} />
+            <StatRow label={t("projectView.protocol")} value={protocolLabel} />
+            {project.description ? <AppText justified>{project.description}</AppText> : null}
+          </Card>
 
-        {/* Backup and collaboration (owner only, section 10.0): Drive backup block + point queue, collapsed by default */}
-        {visibility.backup && (
-          <BackupCollaborationCard
-            projectStatus={projectDataBackup.status}
-            pointsStatus={pointsBackup.status}
-            busy={busy || isBackupBusy()}
-            onBackupProject={handleBackupProjectData}
-            onBackupPoints={handleBackupAllPoints}
-            pendingCount={pendingApprovalsCount}
-            rejectedCount={rejectedPointsCount}
-            showPendingApprovals={visibility.pendingApprovals}
-            showRejectedPoints={visibility.rejectedPoints}
-            onOpenPendingApprovals={() => router.push(`/project-pending-approvals/${id}` as any)}
-            onOpenRejectedPoints={() => router.push(`/project-rejected/${id}` as any)}
-          />
-        )}
-
-        {/* Map Visualization */}
-        <Card
-          title={t("projectView.visualization")}
-          action={{
-            icon: "map",
-            accessibilityLabel: t("common.map"),
-            onPress: handleViewMap,
-            disabled: !project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0,
-          }}
-        >
-          {renderLayerRow(
-            "map-outline",
-            t("projectView.previousMapping"),
-            Boolean(project.geojson_layer),
-            handleAddLayer,
-            handleRemoveLayer,
+          {/* Backup and collaboration (owner only, section 10.0): Drive backup block + point queue, collapsed by default */}
+          {visibility.backup && (
+            <BackupCollaborationCard
+              projectStatus={projectDataBackup.status}
+              pointsStatus={pointsBackup.status}
+              busy={busy || isBackupBusy()}
+              onBackupProject={handleBackupProjectData}
+              onBackupPoints={handleBackupAllPoints}
+              pendingCount={pendingApprovalsCount}
+              rejectedCount={rejectedPointsCount}
+              showPendingApprovals={visibility.pendingApprovals}
+              showRejectedPoints={visibility.rejectedPoints}
+              onOpenPendingApprovals={() => router.push(`/project-pending-approvals/${id}` as any)}
+              onOpenRejectedPoints={() => router.push(`/project-rejected/${id}` as any)}
+            />
           )}
-          {renderLayerRow(
-            "routes",
-            t("projectView.fieldRoute"),
-            Boolean(project.geojson_field_route),
-            handleAddFieldRoute,
-            handleRemoveFieldRoute,
-          )}
-        </Card>
 
-        {/* Vegetation Classification — shown whenever the project's active modules include "vegetation" */}
-        {hasVegetationModule && (
+          {/* Map Visualization */}
           <Card
-            title={t("vegetationClassification.vegetationData")}
+            title={t("projectView.visualization")}
             action={{
-              icon: "pencil",
-              accessibilityLabel: t("common.edit"),
-              onPress: () => setVegClassesModalVisible(true),
+              icon: "map",
+              accessibilityLabel: t("common.map"),
+              onPress: handleViewMap,
+              disabled: !project?.geojson_layer && !project?.geojson_field_route && surveyPoints.length === 0,
             }}
           >
-            <AppText variant="small" color="textSecondary">
-              {t("vegetationClassification.classificationTypes")}
-            </AppText>
-            <ChipGroup<"standard" | "custom">
-              options={[
-                { value: "standard", label: t("vegetationClassification.standardClassification") },
-                {
-                  value: "custom",
-                  label: t("vegetationClassification.customClassification"),
-                  disabled: customVegClassifications.length === 0,
-                },
-              ]}
-              value={vegClassificationType}
-              onChange={handleClassificationTypeChange}
-            />
-
-            {/* Show active custom classification if applied */}
-            {vegClassificationType === "custom" && activeVegClassification && (
-              <View style={[styles.box, { backgroundColor: tokens.surfaceRaised }]}>
-                <StatRow
-                  label={t("vegetationClassification.activeClassification")}
-                  value={activeVegClassification.name}
-                  detail={`${activeVegClassification.classes.length} ${t("vegetationClassification.classes")}`}
-                />
-              </View>
+            {renderLayerRow(
+              "map-outline",
+              t("projectView.previousMapping"),
+              Boolean(project.geojson_layer),
+              handleAddLayer,
+              handleRemoveLayer,
+            )}
+            {renderLayerRow(
+              "routes",
+              t("projectView.fieldRoute"),
+              Boolean(project.geojson_field_route),
+              handleAddFieldRoute,
+              handleRemoveFieldRoute,
             )}
           </Card>
-        )}
 
-        {/* Species Catalog — Paisageo, or any custom protocol with a "Floristic Record" field */}
-        {hasSpeciesField && (
+          {/* Vegetation Classification — shown whenever the project's active modules include "vegetation" */}
+          {hasVegetationModule && (
+            <Card
+              title={t("vegetationClassification.vegetationData")}
+              action={{
+                icon: "pencil",
+                accessibilityLabel: t("common.edit"),
+                onPress: () => setVegClassesModalVisible(true),
+              }}
+            >
+              <AppText variant="caption" color="textSecondary">
+                {t("vegetationClassification.classificationTypes")}
+              </AppText>
+              <ChipGroup<"standard" | "custom">
+                options={[
+                  { value: "standard", label: t("vegetationClassification.standardClassification") },
+                  {
+                    value: "custom",
+                    label: t("vegetationClassification.customClassification"),
+                    disabled: customVegClassifications.length === 0,
+                  },
+                ]}
+                value={vegClassificationType}
+                onChange={handleClassificationTypeChange}
+              />
+
+              {/* Show active custom classification if applied */}
+              {vegClassificationType === "custom" && activeVegClassification && (
+                <View style={[styles.box, { backgroundColor: tokens.surfaceRaised }]}>
+                  <StatRow
+                    label={t("vegetationClassification.activeClassification")}
+                    value={activeVegClassification.name}
+                    detail={`${activeVegClassification.classes.length} ${t("vegetationClassification.classes")}`}
+                  />
+                </View>
+              )}
+            </Card>
+          )}
+
+          {/* Species Catalog — Paisageo, or any custom protocol with a "Floristic Record" field */}
+          {hasSpeciesField && (
+            <Card
+              title={t("species.speciesCatalog")}
+              action={{
+                icon: "pencil",
+                accessibilityLabel: t("common.edit"),
+                onPress: () => {
+                  const lat = surveyPoints.length > 0 ? surveyPoints[0].lat || 0 : 0;
+                  const lng = surveyPoints.length > 0 ? surveyPoints[0].lon || 0 : 0;
+                  router.push(`/species-catalog/${id}?lat=${lat}&lng=${lng}` as any);
+                },
+              }}
+            >
+              {projectSpeciesCount > 0 ? (
+                <>
+                  <View style={styles.countRow}>
+                    <MaterialCommunityIcons name="leaf" size={20} color={tokens.primarySoft} />
+                    <AppText style={styles.flex}>
+                      {projectSpeciesCount}{" "}
+                      {t(projectSpeciesCount === 1 ? "species.speciesCountSingular" : "species.speciesCountPlural")}
+                    </AppText>
+                  </View>
+
+                  {topFamilies.length > 0 && (
+                    <>
+                      <AppText variant="caption" color="textSecondary">
+                        {t("species.topFamilies")}
+                      </AppText>
+                      {topFamilies.map(({ family, count }) => (
+                        <StatRow key={family} label={family} value={String(count)} />
+                      ))}
+                    </>
+                  )}
+                </>
+              ) : (
+                <EmptyState title={t("species.noCatalog")} message={t("species.addSpeciesSuggestion")} />
+              )}
+            </Card>
+          )}
+
+          {/* Survey Points */}
           <Card
-            title={t("species.speciesCatalog")}
+            style={gridRowStyle}
+            title={`${t("projectView.surveyPoints")} (${surveyPoints.length})`}
             action={{
-              icon: "pencil",
-              accessibilityLabel: t("common.edit"),
+              icon: "plus",
+              accessibilityLabel: t("common.add"),
               onPress: () => {
-                const lat = surveyPoints.length > 0 ? surveyPoints[0].lat || 0 : 0;
-                const lng = surveyPoints.length > 0 ? surveyPoints[0].lon || 0 : 0;
-                router.push(`/species-catalog/${id}?lat=${lat}&lng=${lng}` as any);
+                if (isNavigating) return;
+                setIsNavigating(true);
+                router.push(`/insert-location?projectId=${id}` as any);
+                setTimeout(() => setIsNavigating(false), 1000);
               },
             }}
           >
-            {projectSpeciesCount > 0 ? (
-              <>
-                <View style={styles.countRow}>
-                  <MaterialCommunityIcons name="leaf" size={20} color={tokens.primarySoft} />
-                  <AppText style={styles.flex}>
-                    {projectSpeciesCount}{" "}
-                    {t(projectSpeciesCount === 1 ? "species.speciesCountSingular" : "species.speciesCountPlural")}
-                  </AppText>
-                </View>
-
-                {topFamilies.length > 0 && (
-                  <>
-                    <AppText variant="small" color="textSecondary">
-                      {t("species.topFamilies")}
-                    </AppText>
-                    {topFamilies.map(({ family, count }) => (
-                      <StatRow key={family} label={family} value={String(count)} />
-                    ))}
-                  </>
-                )}
-              </>
-            ) : (
-              <EmptyState title={t("species.noCatalog")} message={t("species.addSpeciesSuggestion")} />
-            )}
+            <ResponsiveList
+              data={surveyPoints}
+              keyExtractor={item => item.id.toString()}
+              renderItem={renderSurveyPoint}
+              ItemSeparatorComponent={() => (
+                <View style={[styles.separator, { backgroundColor: tokens.border }]} />
+              )}
+              scrollEnabled={false}
+            />
           </Card>
-        )}
-
-        {/* Survey Points */}
-        <Card
-          style={gridRowStyle}
-          title={`${t("projectView.surveyPoints")} (${surveyPoints.length})`}
-          action={{
-            icon: "plus",
-            accessibilityLabel: t("common.add"),
-            onPress: () => {
-              if (isNavigating) return;
-              setIsNavigating(true);
-              router.push(`/insert-location?projectId=${id}` as any);
-              setTimeout(() => setIsNavigating(false), 1000);
-            },
-          }}
-        >
-          <ResponsiveList
-            data={surveyPoints}
-            keyExtractor={item => item.id.toString()}
-            renderItem={renderSurveyPoint}
-            ItemSeparatorComponent={() => (
-              <View style={[styles.separator, { backgroundColor: tokens.border }]} />
-            )}
-            scrollEnabled={false}
-          />
-        </Card>
-      </Screen>
+        </Screen>
+      </ReadingDensityContext.Provider>
 
       <FAB.Group
         open={fabOpen}
@@ -1636,7 +1640,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   rowEnd: { flexDirection: "row", alignItems: "center" },
   countRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
-  box: { borderRadius: radius.small, padding: spacing.three },
+  box: { borderRadius: radius.small, padding: readingDensity.cardPadding },
   separator: { height: StyleSheet.hairlineWidth },
 });
 

@@ -22,7 +22,7 @@ export function StatRow({ label, value, detail }: StatRowProps) {
           {value}
         </AppText>
         {detail ? (
-          <AppText variant="small" color="textSecondary" style={styles.right}>
+          <AppText variant="caption" color="textSecondary" style={styles.right}>
             {detail}
           </AppText>
         ) : null}

@@ -3,6 +3,7 @@ import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
+import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { opacity, radius, size, spacing } from "@/constants/tokens";
 import { toggleChoice, toggleValue, type ChoiceOption } from "@/core/ui/selection";
 import { useTokens } from "@/hooks/use-tokens";
@@ -22,10 +23,13 @@ export function Chip({ label, selected = false, onPress, disabled = false }: Chi
     backgroundColor: selected ? tokens.primary : tokens.surfaceRaised,
     borderColor: selected ? tokens.primary : tokens.border,
   };
+  // A chip is a control: like a button, it keeps its size where the screen is denser.
   const content = (
-    <AppText variant="small" color={selected ? "onPrimary" : "text"} style={styles.label}>
-      {label}
-    </AppText>
+    <ReadingDensityContext.Provider value={false}>
+      <AppText variant="small" color={selected ? "onPrimary" : "text"} style={styles.label}>
+        {label}
+      </AppText>
+    </ReadingDensityContext.Provider>
   );
 
   if (!onPress) {
@@ -70,9 +74,11 @@ export function RemovableChip({
         { backgroundColor: tokens.surfaceRaised, borderColor: tokens.border },
       ]}
     >
-      <AppText variant="small" style={styles.removableLabel}>
-        {label}
-      </AppText>
+      <ReadingDensityContext.Provider value={false}>
+        <AppText variant="small" style={styles.removableLabel}>
+          {label}
+        </AppText>
+      </ReadingDensityContext.Provider>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={removeLabel}

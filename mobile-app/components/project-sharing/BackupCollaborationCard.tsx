@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 
 import { DriveBackupRows, formatBackupDate } from "@/components/drive-sync/DriveBackupRows";
 import { Card } from "@/components/ui/Card";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { ListRow } from "@/components/ui/ListRow";
+import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { useI18n } from "@/contexts/i18n-context";
 import { backupSummaryText, getPendingQueueBadge } from "@/core/drive-sync/backup-summary";
 import type { BackupStatus } from "@/core/drive-sync/change-detection";
@@ -48,6 +49,7 @@ export function BackupCollaborationCard({
   available,
 }: Props) {
   const { t } = useI18n();
+  const reading = useContext(ReadingDensityContext);
   const [expanded, setExpanded] = useState(false);
   const [queueExpanded, setQueueExpanded] = useState(false);
 
@@ -60,6 +62,8 @@ export function BackupCollaborationCard({
     <Card>
       <CollapsibleSection
         bordered={false}
+        // It is the title of the card, and follows the other titles of a denser screen.
+        titleVariant={reading ? "subtitle" : "smallBold"}
         title={t("backupCollaboration.title")}
         description={expanded ? undefined : t(summary.key, summary.params)}
         badge={badge ? t(badge.key, badge.params) : undefined}
