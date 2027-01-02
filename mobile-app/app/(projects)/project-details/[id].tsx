@@ -2,7 +2,7 @@
 // Paisageo / official protocol project details screen
 import { loadMediaLabelIndex } from "@/core/project-sharing/module-media";
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import { View, StyleSheet, Pressable, useWindowDimensions } from "react-native";
+import { View, StyleSheet, Pressable } from "react-native";
 import { ActivityIndicator, FAB } from "react-native-paper";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
@@ -20,8 +20,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { ReadingDensityContext } from "@/components/ui/ReadingDensityContext";
 import { ResponsiveList } from "@/components/ui/ResponsiveList";
-import { gridRowStyle, pairFitsInCard } from "@/core/ui/grid";
-import { useColumns } from "@/hooks/use-window-class";
+import { gridRowStyle } from "@/core/ui/grid";
 import { ChipGroup } from "@/components/ui/Chip";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { IconName } from "@/components/ui/Button";
@@ -144,8 +143,6 @@ function buildProjectRef(project: Project): ProjectRef {
 function UnifiedProjectDetailsScreen() {
   const router = useRouter();
   const tokens = useTokens();
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const layersSideBySide = pairFitsInCard(windowWidth, useColumns(), fontScale);
   const { isDarkMode } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { confirm, alert } = useAlertDialog();
@@ -1261,7 +1258,7 @@ function UnifiedProjectDetailsScreen() {
               disabled: nothingOnMap,
             }}
           >
-            <View style={[styles.layers, layersSideBySide && styles.layersSideBySide]}>
+            <View style={styles.layers}>
               {renderLayerBlock(
                 "map-outline",
                 t("projectView.previousMapping"),
@@ -1289,9 +1286,6 @@ function UnifiedProjectDetailsScreen() {
                 onPress: () => setVegClassesModalVisible(true),
               }}
             >
-              <AppText variant="caption" color="textSecondary">
-                {t("vegetationClassification.classificationTypes")}
-              </AppText>
               <ChipGroup<"standard" | "custom">
                 options={[
                   { value: "standard", label: t("vegetationClassification.standardClassification") },
@@ -1693,10 +1687,9 @@ const styles = StyleSheet.create({
   countRow: { flexDirection: "row", alignItems: "center", gap: spacing.two },
   box: { borderRadius: radius.small, padding: readingDensity.cardPadding },
   separator: { height: StyleSheet.hairlineWidth },
-  // One under the other, or side by side where there is room. No wrapping row: it can
-  // leave empty space under the blocks.
-  layers: { gap: spacing.two },
-  layersSideBySide: { flexDirection: "row" },
+  // Always side by side: where room is short, the texts wrap and the blocks grow. No
+  // wrapping row: it can leave empty space under the blocks.
+  layers: { flexDirection: "row", gap: spacing.two },
   // The border is always there, so a block keeps its size when its layer is added.
   layerBlock: {
     flexGrow: 1,

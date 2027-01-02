@@ -592,7 +592,6 @@
     "selectClassification": "Vegetation Classification",
     "selectClass": "Select Vegetation Class",
     "activeClassification": "Active Classification",
-    "classificationTypes": "Classification Type",
     "standardClassification": "Standard (Nomos)",
     "customClassification": "Custom",
     "classificationMode": "Classification Mode",
